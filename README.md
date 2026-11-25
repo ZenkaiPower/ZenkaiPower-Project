@@ -12,7 +12,10 @@ Three localized versions of the game were released on two different consoles bet
 
 ### Sparking! METEOR
 
-<img src="./figs/SLPS-25815-front.jpg" height="120"/>
+<div style="display: flex; gap: 16px; flex-wrap: wrap;">
+  <img src="./figs/SLPS-25815-front.jpg" height="120"/>
+  <img src="./figs/RDSJAF-front.png" height="120"/>
+</div>
 
 Originally released on October 4, 2007, for the PlayStation 2 and Nintendo Wii. It includes several textures that were changed in the Western releases. Its main distinction is a soundtrack featuring original music from the anime, with four more tracks than the Western versions.
 
@@ -23,12 +26,13 @@ Originally released on October 4, 2007, for the PlayStation 2 and Nintendo Wii. 
   <img src="./figs/SLES-54945-front.jpg" height="120"/>
 </div>
 
-The Western version was released in Europe as PAL and in North America as NTSC. In addition to its different title, this version includes a unique 20-track soundtrack composed specifically for the game, along with an English voice option. Besides the 50 Hz versus 60 Hz refresh rates, the main differences are that the European version includes four additional text languages alongside English: German, Spanish, French, and Italian.
+The Western version was released in Europe as PAL and in North America as NTSC. In addition to its different title, both releases feature a unique 20-track soundtrack composed specifically for the game, an English voice option, and different text font textures compared to the Japanese version. Besides the 50 Hz versus 60 Hz refresh rates, the European release features the Japanese vocal version in the opening theme and includes four additional text languages alongside English: German, Spanish, French, and Italian.
 
 ### Nintendo Wii Versions
 
 <div style="display: flex; gap: 16px; flex-wrap: wrap;">
   <img src="./figs/RDSJAF-front.png" height="120"/>
+  <img src="./figs/RDSE70-front.jpg" height="120"/>
   <img src="./figs/RDSPAF-front.jpg" height="120"/>
 </div>
 
@@ -126,7 +130,7 @@ New options have been added directly to the game's Options Menu, providing more 
 
 ### Game Edition Selection
 
-You can switch between **Sparking! METEOR** and **Budokai Tenkaichi 3**, including each version's exclusive soundtrack and textures.
+You can switch between **Sparking! METEOR** and **Budokai Tenkaichi 3**, including each version's exclusive soundtrack and textures. Switching editions does not affect save data or game progress. However, additional BGM can be unlocked in **Sparking! METEOR**, just as in the original release.
 
 <img src="./figs/game-mode.gif" alt="Game edition selection" width="320" data-carousel-caption="Switch between Sparking! METEOR and Budokai Tenkaichi 3."/>
 
@@ -203,13 +207,13 @@ Gamepad support is available for Android devices, allowing players to use a cont
 
 ## Original-Game Fixes
 
-The original game contains some bugs and glitches, including missing electrical auras after rematches, unavailable fighter slots that can still be selected, incorrect CPU behavior, and audio and text errors. **ZENKAI Power!** corrects these issues and adds safeguards against crashes and memory corruption, as listed below.
+The original game contains some bugs and glitches, including missing electrical auras after rematches, unavailable fighter slots that can still be selected, incorrect CPU behavior, and audio and text errors. **ZENKAI Power!** corrects some of these issues and adds safeguards against crashes and memory corruption, as listed below.
 
 | Area | Fix |
 |---|---|
-| Mission 100 team selection | Prevents selecting unavailable fighter slots when moving backward from Done, including the fifth slot in four-fighter missions. |
-| Electrical auras | Restores missing lightning effects after Duel rematches. |
-| Team switching | Allows CPU and player teammate switches in Duel when transformations are disabled, while preserving the other switching requirements. |
+| Mission 100 team selection | Prevents selecting the fifth slot in four-fighter missions. |
+| Electrical auras | Restores missing lightning effects after battle rematches. |
+| Team switching | Allows CPU and player teammate switches in Duel when transformations are disabled. |
 | Character AI | Applies each character's correct default AI when initializing equipped items. |
 | Random number generation | Restores a missing step in the original random number generator. |
 | Sound effects | Prevents play and stop commands from being dropped when the sound queue fills. |
@@ -217,7 +221,7 @@ The original game contains some bugs and glitches, including missing electrical 
 | File loading | Prevents a crash when the file-request queue fills. |
 | Stereo music | Preserves left/right separation instead of collapsing stereo BGM to mono. |
 | English text | Corrects dialogue grammar, Frieza/Nuova Shenron/Super Saiyan spelling, the Kaioken Kamehameha and Gigantic Rock Throw move names, and a duplicated phrase in Super Saiyan 4 Gogeta's biography. |
-| Mission 100 missing BGM | Mission 80, Mission 100 and Survival's third course now play the opening Super Survival (Instrumental) theme as looping battle music. 🎵 |
+| Ultimate Battle missing BGM | Mission 80, Mission 100 and Survival's third course now play the opening Super Survival (Instrumental) theme as looping battle music. 🎵 |
 
 🎵 Both **Sparking! METEOR** and **Budokai Tenkaichi 3** use 24 built-in battle BGM slots, numbered **0–23**, although the Western music selection exposes only 20. Slots 20–23 contain **Super Survivor** variations in the Japanese release but silent audio in the Western release. Mission 80 and Survival’s third course select slot 21, while Mission 100 selects slot 20, leaving these battles without music. Although the original developers’ intent is unknown, **ZENKAI Power!** treats this omission as an oversight and plays the existing Super Survivor instrumental opening theme as looping battle music in those missions, without adding a selectable BGM entry in other modes. Installing the Japanese disc content and selecting **Sparking! METEOR** edition mode plays the corresponding Japanese tracks instead.
 

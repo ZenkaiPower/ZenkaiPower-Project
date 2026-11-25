@@ -36,6 +36,7 @@
           <li><a href="#added-features">Added Features</a></li>
           <li><a href="#dragon-net-battle">Dragon Net Battle</a></li>
           <li><a href="#mobile-version">Mobile Version</a></li>
+          <li><a href="#original-game-fixes">Original-Game Fixes</a></li>
           <li><a href="#sparking-changes">Sparking! Changes</a></li>
           <li><a href="#installation">Installation</a></li>
           <li><a href="#licenses">Licenses</a></li>
@@ -79,7 +80,7 @@
       <div class="content-sections">
         {% for section in sections offset: 1 %}
           {% assign section_heading = section | split: '</h2>' | first %}
-          <section class="{% if forloop.first or section_heading contains 'id="sparking-changes"' or section_heading contains 'id="minor-modifications"' or section_heading contains 'id="installation"' or section_heading contains 'id="licenses"' or section_heading contains 'id="legal"' %}content-wide{% else %}content-column{% endif %}">
+          <section class="{% if forloop.first or section_heading contains 'id="original-game-fixes"' or section_heading contains 'id="sparking-changes"' or section_heading contains 'id="minor-modifications"' or section_heading contains 'id="installation"' or section_heading contains 'id="licenses"' or section_heading contains 'id="legal"' %}content-wide{% else %}content-column{% endif %}">
             <h2{{ section }}
           </section>
         {% endfor %}
