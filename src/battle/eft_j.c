@@ -1516,7 +1516,7 @@ void EftBlast_Draw(EftJTask *task) {
 extern s32 Port_BtlSpiritBombCharge(s32 objId);
 extern f32 Port_BtlSpiritBombScale(s32 objId, f32 base);
 extern f32 BtlStage_GetTop(void);
-extern void Port_EftEmitWorldDepth(EftJSet *set, void *emit, s32 group, s32 part);
+extern void Port_EftSpiritBombStyle(EftJSet *set, void *emit, s32 group, s32 part);
 extern void Port_EftEmitHoldScale(EftJSet *set, void *emit, s32 group, s32 part);
 extern void EftEmit_Spawn(EftJSet *set, void *emit, void *nodes, void *pos,
     void *dir, s32 objId, s32 node, s32 own, s32 group, s32 part, s32 flags, f32 scale);
@@ -1592,7 +1592,7 @@ static void Port_SpiritBombUpdate(EftBlastMgr *mgr) {
             if (flags) EftEmit_Spawn(&mgr->set, w->emit, &mgr->spiritNodes,
                 &w->head, &w->dir, src->objId20, src->def->unk6, 1,
                 g, j, flags, w->drawScale);
-            Port_EftEmitWorldDepth(&mgr->set, w->emit, g, j);
+            Port_EftSpiritBombStyle(&mgr->set, w->emit, g, j);
         }
     }
 }

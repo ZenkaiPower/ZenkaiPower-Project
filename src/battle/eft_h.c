@@ -1262,13 +1262,29 @@ f32 Port_EftSpiritBombBottom(EftSet *set, f32 scale, s32 phase, f32 dirY) {
     return bottom;
 }
 
-void Port_EftEmitWorldDepth(EftSet *set, EftSetState *st, s32 group, s32 index) {
+void Port_EftSpiritBombStyle(EftSet *set, EftSetState *st, s32 group, s32 index) {
     extern s32 Port_EftBillWorldDepth(void *task);
-    s32 n, half;
+    extern void Port_EftBillUseColor(void *task, const void *def, const void *colors);
+    EftSetGroup *g;
+    EftSetPair *fired = NULL;
+    s32 n, half, i;
+
     if (group != 16) return;
-    n = set->group[group].firstPart + index;
-    for (half = 0; half < 2; half++)
-        Port_EftBillWorldDepth(st->handle[half][n]);
+    g = &set->group[group];
+    n = g->firstPart + index;
+    if (set->parts[n].phase != 0) return;
+    for (i = 0; i < g->entry->nParts; i++) {
+        if (set->parts[g->firstPart + i].phase == 1) {
+            fired = &set->pair[g->firstPair + i];
+            break;
+        }
+    }
+    for (half = 0; half < 2; half++) {
+        void *bill = st->handle[half][n];
+        if (Port_EftBillWorldDepth(bill) && fired != NULL && fired->a != NULL && fired->b != NULL) {
+            Port_EftBillUseColor(bill, fired->a, fired->b);
+        }
+    }
 }
 
 #endif

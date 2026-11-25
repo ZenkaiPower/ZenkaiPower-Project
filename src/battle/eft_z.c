@@ -954,6 +954,28 @@ s32 Port_EftBillWorldDepth(EftZTask *task) {
     w->flags &= ~EFT_BILL_FRONT;
     return 1;
 }
+
+/* Copy the fired billboard's color and brightness pulse onto the stage core. */
+void Port_EftBillUseColor(void *task, const void *def, const void *colors) {
+    EftBill *w = EftBill_GetWork(task);
+    const EftLineDef *line = def;
+    const EftLineDef2 *keys = colors;
+    const s32 key = 2; /* The fired core uses the final key for its whole flight. */
+
+    if (w == NULL) return;
+    w->key.color.x = keys->color[key].x;
+    w->key.color.y = keys->color[key].y;
+    w->key.color.z = keys->color[key].z;
+    w->key.color.w = keys->color[key].w;
+    /* The billboard reuses the line key's U, V and Q ranges as RGB pulse ranges. */
+    w->key.pulseCol[0] = keys->u[key][0];
+    w->key.pulseCol[1] = keys->v[key][0];
+    w->key.pulseCol[2] = keys->q[key][0];
+    w->key.pulseColAmp[0] = keys->u[key][1] - keys->u[key][0];
+    w->key.pulseColAmp[1] = keys->v[key][1] - keys->v[key][0];
+    w->key.pulseColAmp[2] = keys->q[key][1] - keys->q[key][0];
+    w->key.pulseColTime = (line->flags & 0x10) ? keys->scroll[key] * 30.0f : 0.0f;
+}
 #endif
 
 

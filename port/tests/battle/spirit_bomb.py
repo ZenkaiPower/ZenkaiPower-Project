@@ -60,7 +60,7 @@ int BtlSuper_GetId(BtlCharApiChr *p,int cls) { return 0x268; }
 ''' + gate + r'''
 static int starts, kills, updates, spawns, holds;
 static void Port_EftEmitHoldScale(EftJSet *s,void *e,int group,int part) { holds++; }
-static void Port_EftEmitWorldDepth(EftJSet *s,void *e,int group,int part) {}
+static void Port_EftSpiritBombStyle(EftJSet *s,void *e,int group,int part) {}
 static float Port_EftSpiritBombBottom(EftJSet *s,float scale,int phase,float dirY) { return 100.0f*scale; }
 /* The real stage cache survives technique/cinematic pauses. */
 static int Port_SpiritBombStageCharge(int side) {
