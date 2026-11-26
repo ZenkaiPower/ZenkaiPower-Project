@@ -12,6 +12,7 @@
 #define PORT_VIRTUAL_CONTROLLER_ENTRY 23
 #define PORT_PLAYER1_CONTROLLER_ENTRY 28
 #define PORT_PLAYER2_CONTROLLER_ENTRY 29
+#define PORT_STYLE_CONTROLLER_ENTRY 30
 #define PORT_GAMEPAD_BINDINGS 17
 /* Up to three simultaneous gamepad inputs, sorted for stable comparisons. */
 #define PORT_GAMEPAD_CHORD 0x01000000
@@ -41,6 +42,8 @@ int Port_ClashSquare(void);
 void Port_ClashSquareApply(int on);
 int Port_VirtualGamepad(void);
 void Port_VirtualGamepadApply(int on);
+int Port_ControllerStyle(void);
+void Port_ControllerStyleApply(int xbox);
 void PortInput_GamepadGet(int *bindings);
 void PortInput_GamepadSet(const int *bindings);
 /* Name/capture action = action index + player (0/1) * PORT_PC_STORAGE_ACTIONS. */

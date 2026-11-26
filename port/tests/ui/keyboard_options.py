@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[3]
+options_page = (root / 'include/menu/port_options_page.h').read_text()
+picker = options_page[options_page.index('enum { PORT_OPTION_CUSTOM_PICKER'):
+                      options_page.index('static s32 sOptionVideoEditing')]
 menu = (root / 'src/menu/menu_x_c.c').read_text()
 # Derive the page from the native transition, rather than duplicating its value.
 entry = menu.index('} else if (gOption->state == OPT_ITEM_CTRL) {')
@@ -41,6 +44,9 @@ static struct { int state,cursor,dirty,page,voiceLine,resetStep,value,picker;voi
 static int sOptionPcPlayer,sOptionPcPlayerMenu;
 static int sOptionPcGamepad,gamepadCapture=-1,pcDefaults,padDefaults;
 static int sOptionPackConfirm,clashSquare,virtualGamepad;
+static int controllerStyle;
+extern "C" int Port_ControllerStyle(void) { return controllerStyle; }
+extern "C" void Port_ControllerStyleApply(int on) { controllerStyle=on; }
 extern "C" int Port_ClashSquare(void) { return clashSquare; }
 extern "C" void Port_ClashSquareApply(int on) { clashSquare=on; }
 extern "C" int Port_VirtualGamepad(void) { return virtualGamepad; }
@@ -59,7 +65,9 @@ int Port_ZenkaiEnabled(void) { return zenkai; }
 static int viewport;
 void Port_FlashOptionsViewport(int mode) { viewport=mode; }
 void Snd_PlaySe(int a,int b) { lastSound=b; }
-void Flash_GotoLabel(void *m,const char *label,int restart) { assert(!strcmp(label,"fl_menu_change")); }
+void Flash_GotoLabel(void *m,const char *label,int restart) {
+    assert(!strcmp(label,"fl_menu_change") || !strcmp(label,"fl_value_in") || !strcmp(label,"fl_value_out"));
+}
 extern "C" void PortInput_PcCaptureStart(int action) { capture=action; }
 extern "C" void PortInput_GamepadCaptureStart(int action) { gamepadCapture=action; }
 extern "C" void PortInput_GamepadBindingName(int action,char *out,int size) { snprintf(out,size,"Left Trigger"); }
@@ -67,7 +75,8 @@ extern "C" int PortInput_PcCapturePoll(void) { int r=result;result=0;return r; }
 extern "C" void PortInput_PcBindingName(int action,char *out,int size) { snprintf(out,size,"%s",unbound ? "Unbound":"Left Shift"); }
 int Port_FlashMenuMouseHit(int scope,const char *name,int w,int h,int pivot,float x,float y) { return y>=280 && !strcmp(name,gOption->state==PORT_PC_OPTIONS_PAGE ? "mc_video_default":"mc_bottom_plate_1"); }
 int Option_PortHit(PortMenuMouse *m,float y0,float y1) { return !m->wheel && (m->moved || m->confirm) && m->y>=y0 && m->y<y1; }
-void Port_FlashOptionsVideoPicker(int row) { assert(row==-1); }
+static int pickerRow;
+void Port_FlashOptionsVideoPicker(int row) { pickerRow=row; }
 void Port_FlashOptionsVideoFooter(int mode) { footer=mode; }
 void Option_SetBottomText(void *,MFlashRef *,const char *,MFlashUv uv) { assert(uv.x1==256); }
 static int voiceCount,lastVoice,plateChanges,sOptionPlateSelected[4],sOptionPlateMovies[4];
@@ -108,6 +117,7 @@ void Option_PortWrapHelp(const char *text,u16 *out,int size,int) {
 }
 void Option_PortPickerMouse(PortMenuMouse *) {}
 void Option_UpdateReset(void);
+''' + picker + r'''
 #include "menu/port_keyboard_options.h"
 #define PORT 1
 #define MPACK_AT(a,b) 0
@@ -147,7 +157,17 @@ int main(void) {
     prepare_viewport();assert(viewport==1); /* native rows must remain visible */
     assert(key(0,PADG_CROSS)==0); /* native Vibration picker */
     key(PADG_DOWN,0);assert(option.cursor==PORT_CLASH_CONTROLLER_ENTRY);
-    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_STYLE_CONTROLLER_ENTRY && sOptionControllerFirst==1);
+    key(0,PADG_CROSS);assert(option.value==0 && sOptionPcClashPicker);
+    assert(Option_PcFooter() && Option_PortPickerCaption()==-4);
+    key(PADG_RIGHT,0);assert(option.value==1 && !controllerStyle);
+    key(0,PADG_TRIANGLE);assert(!controllerStyle);
+    key(0,0);assert(Option_PortPickerCaption()==-4);key(0,PADG_CROSS);key(PADG_RIGHT,0);key(0,PADG_CROSS);
+    assert(controllerStyle && option.dirty);
+    option.dirty=0;
+    key(0,0);
+    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_CTRL_RESET);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY && sOptionControllerFirst==0);
     key(0,PADG_CROSS);assert(sOptionPcPlayerMenu && !sOptionPcPlayer && option.cursor==PORT_PC_CONTROLLER_ENTRY);
     assert(Option_PcHelp() && Option_PcDraw() && draws==2 && focuses==1);
     key(0,PADG_CROSS);assert(option.state==PORT_PC_OPTIONS_PAGE);
@@ -207,8 +227,11 @@ int main(void) {
     key(0,PADG_CROSS);key(0,PADG_CROSS);assert(capture==PORT_PC_STORAGE_ACTIONS);
     result=-1;key(0,0);key(0,PADG_TRIANGLE);key(0,PADG_TRIANGLE);
     sOptionPcPlayer=0;
-    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_CTRL_RESET && lastVoice==10);
     key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_VIB && lastVoice==24);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_CLASH_CONTROLLER_ENTRY);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_STYLE_CONTROLLER_ENTRY);
+    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_CTRL_RESET && lastVoice==10);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY);
     option.cursor=PORT_PC_CONTROLLER_ENTRY;key(0,PADG_CROSS);
     key(0,PADG_TRIANGLE);assert(option.state==OPT_ITEM_CTRL && lastSound==2);
     option.cursor=PORT_PC_CONTROLLER_ENTRY;key(0,PADG_CROSS);
@@ -223,6 +246,12 @@ int main(void) {
       defaults.confirm=0;defaults.cancel=1;Option_PcMouse(&defaults);Option_PcInput();
       assert(option.state==OPT_ITEM_CTRL && lastSound==2);
     }
+    option.state=OPT_ITEM_CTRL_RESET;option.resetStep=0;
+    Option_UpdateReset();dialogAnswer=-1;Option_UpdateReset();Option_UpdateReset();Option_UpdateReset();
+    assert(controllerStyle);
+    option.state=OPT_ITEM_CTRL_RESET;option.resetStep=0;
+    Option_UpdateReset();dialogAnswer=1;Option_UpdateReset();Option_UpdateReset();
+    assert(!controllerStyle);
     /* Real native reset/confirmation lifecycle used by Classic Mode. */
     option.state=PORT_OPTION_VIDEO_RESET;option.resetStep=0;sOptionPackConfirm=1;
     Option_UpdateReset();assert(dialogCursor==1 && option.resetStep==1 && !packCommits);

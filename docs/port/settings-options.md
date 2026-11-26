@@ -6,8 +6,8 @@ In debug builds, launch with `--settings` to enable the F1 external menu. Releas
 
 ## Menu structure
 
-Controller Options contains Vibration, Clash Input, **1P Controller**, and
-**2P Controller**, followed by the native Default footer. Each player submenu contains
+Controller Options lists **1P Controller**, **2P Controller**, Vibration, Clash
+Input and **Button Style**, followed by the native Default footer. Each player submenu contains
 Mouse/Keyboard and Gamepad. Back from a binding page returns to that player's
 submenu; Back again returns to Controller with the player entry selected.
 The player submenu hides the parent Default footer; each binding page retains
@@ -22,15 +22,24 @@ respective battle input. Player 1 keeps the existing defaults; player 2 starts
 with default gamepad bindings and unbound keyboard/mouse actions to avoid
 controlling both fighters with the same keys. Bindings can intentionally overlap.
 On Android, Mouse/Keyboard remains hidden in both player submenus. The parent
-Controller page also includes Virtual Gamepad and scrolls after four rows;
-its scroll arrows support touch as well as controller navigation.
+Controller page also includes Virtual Gamepad. The page scrolls after four
+rows on both platforms, with arrows that support pointer and controller input.
+Button Style uses the native two-choice selector. PlayStation is the default and uses
+the original game artwork. Xbox applies the bundled hash-named textures in
+`controller-xbox.pak` as soon as the choice is confirmed. Android's virtual pad
+uses the same package for Xbox buttons, press frames, and stick poses, and
+restores its original artwork when PlayStation is selected. The choice applies
+independently of input bindings and custom texture pack settings.
+Back cancels the provisional choice and Controller Default restores
+PlayStation after confirmation. Bit 1 of native companion byte 2 stores Button Style.
+Desktop and Android release packers build the package from `assets/controller/xbox/`.
 Virtual Gamepad uses the native animated Off/On selector and defaults to On.
 Hover/Left/Right only changes the provisional choice; confirm applies it and
 marks Options dirty, while Back cancels. Controller Default restores On after
 confirmation. The setting is saved with the normal ZENKAI Options flow when
 leaving Options, not in a separate Android preference file.
 
-The Virtual Gamepad preference uses reserved byte 2 of the companion's native
+The Virtual Gamepad preference uses bit 0 of byte 2 of the companion's native
 mirror (`0` = On, `1` = Off), next to Clash Input in byte 1. Existing companions
 therefore retain On without a format/version change. The host preserves this
 field when loading and rebuilding snapshots on any platform; only Android

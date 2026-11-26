@@ -7,10 +7,12 @@
 #include <unistd.h>
 #include "../../src/gs/gs_texpack.c"
 const char *Port_GetEnv(const char *name) { return NULL; }
+static int zenkai = 1;
+int Port_ZenkaiEnabled(void) { return zenkai; }
 static uint8_t block[256];
 const uint8_t *Gs_BlockPtr(uint32_t a,uint32_t b,uint32_t c,uint32_t d,uint32_t e) { return block; }
 uint32_t Gs_VramRead(uint32_t a,uint32_t b,uint32_t c,uint32_t x,uint32_t y) { return 0x80000000u | (x + y*16)*0x010101u; }
-int main(void) {
+int main(int argc, char **argv) {
     char name[64], expected[64];
     uint32_t alpha, clut[256], bits;
     uint64_t tex;
@@ -41,6 +43,27 @@ int main(void) {
     TexPack_Name(name,0,1,0x14,32,16,1,0,0);assert(name[0]);
     TexPack_Name(name,0,1,0x13,8,8,1,0,0);assert(!name[0]);
     TexPack_Name(name,0,1,2,16,16,1,0,0);assert(!name[0]);
+    {
+        Entry variants[2] = { entry, entry };
+        variants[1].bits ^= 0x4000u;
+        sEntries = variants;
+        sCount = 2;
+        sXboxCount = 1;
+        sBucket = buckets;
+        sBuckets = 1024;
+        assert(!TexPack_ControllerEnabled());
+        Port_ControllerStyleApply(1);
+        assert(TexPack_ControllerEnabled() && TexPack_Count()==1);
+        assert(TexPack_LookupController(0,1,0x13,16,16,1,0,0,&alpha,0)==1);
+        assert(TexPack_Lookup(0,1,0x13,16,16,1,0,0,&alpha)==0);
+        zenkai = 0;
+        assert(!TexPack_ControllerEnabled());
+        zenkai = 1;
+        Port_ControllerStyleApply(0);
+        sEntries = NULL;
+        sCount = sXboxCount = sBuckets = 0;
+        sBucket = NULL;
+    }
     /* Wii pixels use a distinct namespace and still pass the pack filename parser. */
     {
         const uint8_t pixels[] = {255, 10, 20, 128, 30, 40, 50, 128};
@@ -86,5 +109,29 @@ int main(void) {
         assert(chdir(cwd) == 0 && rmdir(dir) == 0);
         free(cwd);
     }
-    puts("Texture filename and PNG export checks passed (original pixels, alpha, no overwrite).");
+    if (argc > 1) {
+        int i;
+        assert(snprintf(sXboxArchive,sizeof(sXboxArchive),"%s",argv[1]) < (int)sizeof(sXboxArchive));
+        for (i=0;;i++) {
+            char filename[1200];
+            FILE *fp=Port_NamedPackage(sXboxArchive,"xbox",NULL,NULL,i,filename,sizeof(filename));
+            if (fp==NULL) break;
+            fclose(fp);
+            add("xbox/",filename);
+        }
+        sXboxCount=sCount;
+        assert(sXboxCount>0 && TexPack_Count()==0);
+        for (i=0;i<(int)sXboxCount;i++) {
+            Entry *e=&sEntries[i];
+            TexPackImage decoded;
+            assert(find_xbox(e->tex,e->clut,e->bits,e->pal)==i && load_entry((uint32_t)i,&decoded));
+            assert(decoded.w==(1u<<((e->bits>>6)&15)) && decoded.h==(1u<<((e->bits>>10)&15)));
+            assert(decoded.format==0 && decoded.levels>=1);
+            image_free(&decoded);
+            free(e->path);
+        }
+        free(sEntries);
+        printf("Decoded all %u bundled Xbox textures at original dimensions.\n",sXboxCount);
+    }
+    puts("Texture filename, controller style and PNG export checks passed.");
 }

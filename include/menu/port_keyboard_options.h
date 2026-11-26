@@ -6,9 +6,10 @@ static s32 sOptionPcReset;
 static s32 sOptionControllerFirst;
 static s32 sOptionPcRow,sOptionPcFirst,sOptionPcWaiting,sOptionPcFooterSelected=-1;
 static s32 sOptionPcClashPicker,sOptionPcClashClosing;
-static s32 sOptionPcVirtualPicker;
+static s32 sOptionPcPickerRow;
 static s32 Option_PcPickerValue(void) {
-    return sOptionPcVirtualPicker ? Port_VirtualGamepad():Port_ClashSquare();
+    if(sOptionPcPickerRow==PORT_STYLE_CONTROLLER_ENTRY) return Port_ControllerStyle();
+    return sOptionPcPickerRow==PORT_VIRTUAL_CONTROLLER_ENTRY ? Port_VirtualGamepad():Port_ClashSquare();
 }
 extern void Port_FlashOptionsCaptionMotion(s32 layer,f32 *x,f32 *y);
 extern s32 Port_FlashOptionsCaptionStyle(s32 layer,u32 *tint);
@@ -16,19 +17,19 @@ extern f32 Port_FlashOptionsRowSlide(void *movie,s32 row);
 static void Option_PcControllerSelect(s32 cursor) {
     if(cursor==gOption->cursor) return;
     if(gOption->cursor!=PORT_PLAYER1_CONTROLLER_ENTRY && gOption->cursor!=PORT_PLAYER2_CONTROLLER_ENTRY && gOption->cursor!=PORT_PC_CONTROLLER_ENTRY && gOption->cursor!=PORT_GAMEPAD_CONTROLLER_ENTRY &&
-       gOption->cursor!=PORT_CLASH_CONTROLLER_ENTRY && gOption->cursor!=PORT_VIRTUAL_CONTROLLER_ENTRY)
+       gOption->cursor!=PORT_CLASH_CONTROLLER_ENTRY && gOption->cursor!=PORT_VIRTUAL_CONTROLLER_ENTRY && gOption->cursor!=PORT_STYLE_CONTROLLER_ENTRY)
         Option_PlateGoto(0,gOption->cursor==OPT_ITEM_CTRL_RESET ? OPT_CLIP_BOTTOM:OPT_CLIP_ROW_CTRL,"fl_off_start");
     gOption->cursor=cursor;
     if(cursor!=PORT_PLAYER1_CONTROLLER_ENTRY && cursor!=PORT_PLAYER2_CONTROLLER_ENTRY && cursor!=PORT_PC_CONTROLLER_ENTRY && cursor!=PORT_GAMEPAD_CONTROLLER_ENTRY &&
-       cursor!=PORT_CLASH_CONTROLLER_ENTRY && cursor!=PORT_VIRTUAL_CONTROLLER_ENTRY) {
+       cursor!=PORT_CLASH_CONTROLLER_ENTRY && cursor!=PORT_VIRTUAL_CONTROLLER_ENTRY && cursor!=PORT_STYLE_CONTROLLER_ENTRY) {
         Option_PlateGoto(0,cursor==OPT_ITEM_CTRL_RESET ? OPT_CLIP_BOTTOM:OPT_CLIP_ROW_CTRL,"fl_on_start");
         gOption->voiceLine=cursor==OPT_ITEM_KEYS ? 23:cursor==OPT_ITEM_VIB ? 24:10;
         OPT_VOICE(gOption->voiceLine);
     }
     Snd_PlaySe(1,0);
 }
-static const s32 sOptionControllerOrder[]={OPT_ITEM_VIB,
-    PORT_CLASH_CONTROLLER_ENTRY,PORT_PLAYER1_CONTROLLER_ENTRY,PORT_PLAYER2_CONTROLLER_ENTRY,
+static const s32 sOptionControllerOrder[]={PORT_PLAYER1_CONTROLLER_ENTRY,PORT_PLAYER2_CONTROLLER_ENTRY,
+    OPT_ITEM_VIB,PORT_CLASH_CONTROLLER_ENTRY,PORT_STYLE_CONTROLLER_ENTRY,
 #ifdef __ANDROID__
     PORT_VIRTUAL_CONTROLLER_ENTRY,
 #endif
@@ -67,7 +68,8 @@ static s32 Option_PcInput(void) {
         } else if(gPad[0].gamePressed&(PADG_CROSS|PADG_TRIANGLE)) {
             if(gPad[0].gamePressed&PADG_CROSS) {
                 if(gOption->value!=Option_PcPickerValue()) {
-                    if(sOptionPcVirtualPicker) Port_VirtualGamepadApply(gOption->value);
+                    if(sOptionPcPickerRow==PORT_STYLE_CONTROLLER_ENTRY) Port_ControllerStyleApply(gOption->value);
+                    else if(sOptionPcPickerRow==PORT_VIRTUAL_CONTROLLER_ENTRY) Port_VirtualGamepadApply(gOption->value);
                     else Port_ClashSquareApply(gOption->value);
                     gOption->dirty=1;
                 }
@@ -84,7 +86,7 @@ static s32 Option_PcInput(void) {
     }
     if(sOptionPcClashClosing && gOption->state==OPT_ITEM_CTRL) { sOptionPcClashClosing=0;return 1; }
     if(gOption->state==OPT_ITEM_CTRL) {
-        if(gOption->cursor==OPT_ITEM_KEYS) gOption->cursor=OPT_ITEM_VIB;
+        if(gOption->cursor==OPT_ITEM_KEYS) gOption->cursor=PORT_PLAYER1_CONTROLLER_ENTRY;
         if(sOptionPcPlayerMenu && (gPad[0].gamePressed&PADG_TRIANGLE)) {
             sOptionPcPlayerMenu=0;gOption->cursor=sOptionPcPlayer ? PORT_PLAYER2_CONTROLLER_ENTRY:PORT_PLAYER1_CONTROLLER_ENTRY;
             Flash_GotoLabel(gOption->flash,"fl_menu_change",1);Snd_PlaySe(1,2);return 1;
@@ -100,13 +102,15 @@ static s32 Option_PcInput(void) {
             sOptionPcPlayerMenu=1;sOptionControllerFirst=0;gOption->cursor=Option_PcControllerRow(0);
             Flash_GotoLabel(gOption->flash,"fl_menu_change",1);Snd_PlaySe(1,1);return 1;
         }
-        if((gOption->cursor==PORT_CLASH_CONTROLLER_ENTRY
+        if((gOption->cursor==PORT_CLASH_CONTROLLER_ENTRY || gOption->cursor==PORT_STYLE_CONTROLLER_ENTRY
 #ifdef __ANDROID__
             || gOption->cursor==PORT_VIRTUAL_CONTROLLER_ENTRY
 #endif
            ) && (gPad[0].gamePressed&PADG_CROSS)) {
-            sOptionPcVirtualPicker=gOption->cursor==PORT_VIRTUAL_CONTROLLER_ENTRY;
-            sOptionPcClashPicker=1;gOption->picker=3;
+            sOptionPcPickerRow=gOption->cursor;
+            sOptionPcClashPicker=1;
+            Option_PortOpenPicker(sOptionPcPickerRow==PORT_STYLE_CONTROLLER_ENTRY ? -4:
+                sOptionPcPickerRow==PORT_VIRTUAL_CONTROLLER_ENTRY ? -3:-2);
             gOption->value=0;Option_PlateGoto(0,OPT_CLIP_PICK,"fl_off_start");
             gOption->value=1;Option_PlateGoto(0,OPT_CLIP_PICK,"fl_off_start");
             gOption->value=Option_PcPickerValue();Option_PlateGoto(0,OPT_CLIP_PICK,"fl_on_start");
@@ -197,12 +201,10 @@ static void Option_PcMouse(PortMenuMouse *mouse) {
 static s32 Option_PcFooter(void) {
     MFlashRef ref;MFlashUv uv;
     if(!Port_ZenkaiEnabled()) return 0;
-    if(gOption->state==OPT_ITEM_CTRL && (sOptionPcClashPicker || sOptionPcClashClosing)) {
-        Port_FlashOptionsVideoPicker(sOptionPcVirtualPicker ? -3:-2);return 1;
-    }
+    if(gOption->state==OPT_ITEM_CTRL && (sOptionPcClashPicker || sOptionPcClashClosing)) return 1;
     if(gOption->state==OPT_ITEM_CTRL && sOptionPcPlayerMenu) { Port_FlashOptionsVideoFooter(3);return 1; }
     if(gOption->state!=PORT_PC_OPTIONS_PAGE) return 0;
-    Port_FlashOptionsVideoPicker(-1);Port_FlashOptionsVideoFooter(1);
+    Port_FlashOptionsVideoFooter(1);
     uv.x0=uv.y0=0;uv.x1=256;uv.y1=32;
     Option_SetBottomText(gOption->flash,&ref,"mc_bottom_plate_1",uv);
     Option_SetBottomText(gOption->flash,&ref,"mc_bottom_plate_2",uv);
@@ -222,10 +224,12 @@ static s32 Option_PcDraw(void) {
             s32 row=Option_PcControllerRow(sOptionControllerFirst+i);
             const char *id=row==OPT_ITEM_VIB ? "controls/vibration":row==PORT_PLAYER1_CONTROLLER_ENTRY ? "controls/player1/title":
                 row==PORT_PLAYER2_CONTROLLER_ENTRY ? "controls/player2/title":row==PORT_PC_CONTROLLER_ENTRY ? "controls/column/mouse-keyboard":
-                row==PORT_GAMEPAD_CONTROLLER_ENTRY ? "controls/column/gamepad":row==PORT_CLASH_CONTROLLER_ENTRY ? "controls/clash-mode/title":"controls/virtual-gamepad/title";
+                row==PORT_GAMEPAD_CONTROLLER_ENTRY ? "controls/column/gamepad":row==PORT_CLASH_CONTROLLER_ENTRY ? "controls/clash-mode/title":
+                row==PORT_STYLE_CONTROLLER_ENTRY ? "controls/style/title":"controls/virtual-gamepad/title";
             const char *name=row==OPT_ITEM_VIB ? "Vibration":row==PORT_PLAYER1_CONTROLLER_ENTRY ? "1P Controller":
                 row==PORT_PLAYER2_CONTROLLER_ENTRY ? "2P Controller":row==PORT_PC_CONTROLLER_ENTRY ? "Mouse/Keyboard":
-                row==PORT_GAMEPAD_CONTROLLER_ENTRY ? "Gamepad":row==PORT_CLASH_CONTROLLER_ENTRY ? "Clash Input":"Virtual Gamepad";
+                row==PORT_GAMEPAD_CONTROLLER_ENTRY ? "Gamepad":row==PORT_CLASH_CONTROLLER_ENTRY ? "Clash Input":
+                row==PORT_STYLE_CONTROLLER_ENTRY ? "Button Style":"Virtual Gamepad";
             char label[128];
             MenuTranslation_PortTextCopy(id,name,label,sizeof(label));
             Option_PortButton(i,NULL,92-i*20+Port_FlashOptionsRowSlide(gOption->flash,i),72+i*44,label,gOption->cursor==row ? 1:0);
@@ -305,6 +309,8 @@ static s32 Option_PcHelp(void) {
     } else if(gOption->state==OPT_ITEM_CTRL && (gOption->cursor==PORT_PLAYER1_CONTROLLER_ENTRY || gOption->cursor==PORT_PLAYER2_CONTROLLER_ENTRY)) {
         id=gOption->cursor==PORT_PLAYER1_CONTROLLER_ENTRY ? "controls/player1/help":"controls/player2/help";
         line=gOption->cursor==PORT_PLAYER1_CONTROLLER_ENTRY ? "Configure 1P controller.":"Configure 2P controller.";
+    } else if(gOption->state==OPT_ITEM_CTRL && gOption->cursor==PORT_STYLE_CONTROLLER_ENTRY) {
+        id="controls/style/help";line="Choose the style of in-game controller icons.";
     } else if(gOption->state==OPT_ITEM_CTRL && gOption->cursor==PORT_VIRTUAL_CONTROLLER_ENTRY) {
         id="controls/virtual-gamepad/help";
         line="Show or hide the virtual gamepad during battle.";

@@ -51,6 +51,7 @@
 static FILE *sLog;
 static int (*sTouchControlsActive)(void);
 static int (*sTouchVibration)(void);
+static int (*sTouchXboxStyle)(void);
 static int (*sBattleActive)(void);
 static int (*sCameraMode)(void);
 static void (*sCameraDrag)(int,float,float);
@@ -92,6 +93,12 @@ Java_com_zenkaipower_android_GameActivity_nativeTouchVibration(JNIEnv *env, jcla
     (void)env; (void)type;
     int (*query)(void)=__atomic_load_n(&sTouchVibration,__ATOMIC_ACQUIRE);
     return query ? query() : 0;
+}
+JNIEXPORT jboolean JNICALL
+Java_com_zenkaipower_android_GameActivity_nativeTouchXboxStyle(JNIEnv *env, jclass type) {
+    (void)env; (void)type;
+    int (*query)(void)=__atomic_load_n(&sTouchXboxStyle,__ATOMIC_ACQUIRE);
+    return query && query() ? JNI_TRUE : JNI_FALSE;
 }
 static int sPipe[2];
 
@@ -497,6 +504,8 @@ int SDL_main(int argc, char **argv) {
         (int (*)(void))dlsym(handle, "Port_AndroidTouchControlsActive"), __ATOMIC_RELEASE);
     __atomic_store_n(&sTouchVibration,
         (int (*)(void))dlsym(handle, "Port_AndroidTouchVibration"), __ATOMIC_RELEASE);
+    __atomic_store_n(&sTouchXboxStyle,
+        (int (*)(void))dlsym(handle, "TexPack_ControllerEnabled"), __ATOMIC_RELEASE);
     __atomic_store_n(&sBattleActive,
         (int (*)(void))dlsym(handle,"Port_AndroidBattleActive"),__ATOMIC_RELEASE);
     __atomic_store_n(&sPauseRequest,
@@ -509,6 +518,7 @@ int SDL_main(int argc, char **argv) {
     int result = entry(2, args);
     __atomic_store_n(&sTouchControlsActive, NULL, __ATOMIC_RELEASE);
     __atomic_store_n(&sTouchVibration,NULL,__ATOMIC_RELEASE);
+    __atomic_store_n(&sTouchXboxStyle,NULL,__ATOMIC_RELEASE);
     __atomic_store_n(&sBattleActive,NULL,__ATOMIC_RELEASE);
     __atomic_store_n(&sCameraMode,NULL,__ATOMIC_RELEASE);
     __atomic_store_n(&sCameraDrag,NULL,__ATOMIC_RELEASE);

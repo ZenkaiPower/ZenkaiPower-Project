@@ -1674,12 +1674,14 @@ extern "C" void Port_OptionsSaveLoad(void *save) {
        apply its language-only companion as native settings or bindings. */
     if(found==1 && Port_OptionsFileLanguageOnly(payload)) found=0;
     memset(sOptionsSnapshot,0,sizeof(sOptionsSnapshot));
+    Port_ControllerStyleApply(0);
     if(found<0 || (found==1 ? !Port_OptionsFileDecode(payload,values):!Port_OptionsSaveDecode(save,values))) return;
     int bindings[PORT_PC_BINDINGS];
     if(found==1) {
         Port_OptionsFileApplyNative(payload,save);
         Port_ClashSquareApply(Port_OptionsFileClashMode(payload));
         Port_VirtualGamepadApply(Port_OptionsFileVirtualGamepad(payload));
+        Port_ControllerStyleApply(Port_OptionsFileControllerStyle(payload));
         PortInput_GamepadSlotsSet(Port_OptionsFileGamepadSlots(payload));
         if(Port_OptionsFileDecodeBindings(payload,bindings)) PortInput_PcSet(bindings);
         int gamepad[PORT_GAMEPAD_BINDINGS];
@@ -1692,6 +1694,7 @@ extern "C" void Port_OptionsSaveLoad(void *save) {
     Port_OptionsFileEncode(sOptionsSnapshot,save,values);
     Port_OptionsFileSetClashMode(sOptionsSnapshot,Port_ClashSquare());
     Port_OptionsFileSetVirtualGamepad(sOptionsSnapshot,Port_VirtualGamepad());
+    Port_OptionsFileSetControllerStyle(sOptionsSnapshot,Port_ControllerStyle());
     Port_OptionsFileSetGamepadSlots(sOptionsSnapshot,PortInput_GamepadSlotsGet());
     if(found==1) {
         char playerName[PORT_OPTIONS_PLAYER_NAME_BYTES];
@@ -1730,6 +1733,7 @@ extern "C" int Port_OptionsSaveSync(void *save) {
     Port_OptionsFileEncode(snapshot,save,values);
     Port_OptionsFileSetClashMode(snapshot,Port_ClashSquare());
     Port_OptionsFileSetVirtualGamepad(snapshot,Port_VirtualGamepad());
+    Port_OptionsFileSetControllerStyle(snapshot,Port_ControllerStyle());
     Port_OptionsFileSetGamepadSlots(snapshot,PortInput_GamepadSlotsGet());
     /* Rebuilding the native snapshot must not erase the online identity. */
     char playerName[PORT_OPTIONS_PLAYER_NAME_BYTES];

@@ -208,14 +208,22 @@ static void Port_OptionsFileSetGamepadSlots(void *data,int slots) {
     unsigned char *p=(unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
     p[3]=(unsigned char)slots;
 }
-/* Reserved byte 2: zero preserves On for existing companions. */
+/* Reserved byte 2: bit 0 disables Virtual Gamepad, bit 1 selects Xbox art. */
 static int Port_OptionsFileVirtualGamepad(const void *data) {
     const unsigned char *p=(const unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
-    return p[2]!=1;
+    return !(p[2]&1);
 }
 static void Port_OptionsFileSetVirtualGamepad(void *data,int enabled) {
     unsigned char *p=(unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
-    p[2]=enabled ? 0:1;
+    p[2]=(p[2]&~1)|(enabled ? 0:1);
+}
+static int Port_OptionsFileControllerStyle(const void *data) {
+    const unsigned char *p=(const unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
+    return (p[2]&2)!=0;
+}
+static void Port_OptionsFileSetControllerStyle(void *data,int xbox) {
+    unsigned char *p=(unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
+    p[2]=(p[2]&~2)|(xbox ? 2:0);
 }
 static void Port_OptionsFileApplyNative(const void *data,void *save) {
     const unsigned char *p=(const unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;

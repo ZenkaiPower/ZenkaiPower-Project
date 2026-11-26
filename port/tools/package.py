@@ -13,6 +13,7 @@ Contents:  ZenkaiPower, ZenkaiPower.dat   the game without the data tables of th
 
            fonts.pak       the fonts of F1 > UI with their licences (port/third_party/fonts as it is)
            translations.pak       bundled label, UI, and port language catalogs
+           controller-xbox.pak    Xbox controller texture replacements
            licenses/
 The installer reads all four discs natively; no Python installation is required. Wii disc reading is linked into the installer. Nothing from the disc is in the zip."""
 import os, pathlib, re, shutil, subprocess, sys, zipfile, tempfile, json
@@ -221,6 +222,43 @@ def take_translations(out):
     pack_directory(target)
 
 
+def take_controller_style(out):
+    """Bundle the hash-named Xbox textures without packing their source artwork."""
+    from data_package import pack_directory
+    with tempfile.TemporaryDirectory(prefix="zenkai-controller-") as temporary:
+        stage = pathlib.Path(temporary)
+        target = stage / "xbox"
+        target.mkdir()
+        for source in sorted((ROOT / "assets/controller/xbox").glob("*.png")):
+            if re.fullmatch(r"[0-9a-f]{1,16}-[0-9a-f]{1,16}-[0-9a-f]{8}\.png", source.name):
+                shutil.copy2(source, target / source.name)
+        # Android reuses these same textures. Face-button atlases have two
+        # 32-pixel cells, while the other controls use their entire image.
+        buttons = {
+            "triangle": "37cdcb6d2b230878", "circle": "1471b3fb4c510a54",
+            "cross": "c6ab8e2dbff3dcca", "square": "c7602d8005685d70",
+            "l1": "d1f6defba4c7f5dd", "l2": "eed0ae8a3874e777",
+            "r1": "9158edc6a2a0d59c", "r2": "44c26665fc871bd6",
+            "l3": "9aa6a758a57db5b1", "r3": "6f57c245ba42a917",
+            "select": "d8115bb326f8a102", "start": "1bc834f5d9395443",
+        }
+        sticks = ("d47b48b3c65314ae", "255183fc78518691", "34b6f6929ae4297",
+                  "6f2792324b1b00d9", "582152fd2841ff0d", "a0385dff38497a9")
+        buttons.update({f"analog-{i}": stem for i, stem in enumerate(sticks)})
+        by_hash = {p.name.split("-", 1)[0]: p.name for p in target.iterdir()}
+        aliases = []
+        for name, stem in buttons.items():
+            entry = f"xbox/{by_hash[stem]}"
+            if name in ("triangle", "circle", "cross", "square"):
+                aliases.extend((f"{name}.png\t{entry}\t0", f"{name}-pressed.png\t{entry}\t1"))
+            else:
+                aliases.append(f"{name}.png\t{entry}\t-1")
+        android = stage / "android"
+        android.mkdir()
+        (android / "overlay.tsv").write_text("\n".join(aliases) + "\n", encoding="ascii")
+        return pack_directory(stage, keep_loose=True, package=out / "controller-xbox.pak")
+
+
 def take_fonts(out, lic):
     """Ship fonts in fonts.pak and retain external license notices."""
     src = ROOT / "port/third_party/fonts"
@@ -279,6 +317,7 @@ def main_win():
     from pack_game_info import pack_game_info
     pack_game_info(out)
     take_translations(out)
+    take_controller_style(out)
     shutil.copy2(setup, out / "ZenkaiPower-setup.exe")
     take_setup_text(out)
     shutil.copy2(dll, out / "SDL3.dll")
@@ -323,6 +362,7 @@ def main():
     from pack_game_info import pack_game_info
     pack_game_info(OUT)
     take_translations(OUT)
+    take_controller_style(OUT)
     shutil.copy2(setup, OUT / "ZenkaiPower-setup")
     take_setup_text(OUT)
     (OUT / "lib").mkdir()

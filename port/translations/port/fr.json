@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "labels_version": 4,
-  "translation_version": 9,
-  "labels_count": 423,
+  "translation_version": 11,
+  "labels_count": 427,
   "locale": "fr",
   "name": "Français",
   "order": 4,
@@ -694,6 +694,22 @@
     "controls/section/gamepad": {
       "original": "Gamepad",
       "text": "Manette"
+    },
+    "controls/style/title": {
+      "original": "Button Style",
+      "text": "Style des touches"
+    },
+    "controls/style/help": {
+      "original": "Choose the style of in-game controller icons.",
+      "text": "Choisissez le style des icônes de manette dans le jeu."
+    },
+    "controls/style/playstation": {
+      "original": "PlayStation",
+      "text": "PlayStation"
+    },
+    "controls/style/xbox": {
+      "original": "Xbox",
+      "text": "Xbox"
     },
     "controls/virtual-gamepad/help": {
       "original": "Show or hide the virtual gamepad during battle.",

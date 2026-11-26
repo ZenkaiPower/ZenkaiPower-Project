@@ -90,7 +90,7 @@ tasks.register('checkEngine') {
             if (!file("src/main/jniLibs/arm64-v8a/$it").isFile())
                 throw new GradleException('Build the engine first: python3 port/tools/android.py')
         }
-        ['fonts.pak', 'translations.pak', 'game-info.pak', 'setup.pak', 'dragon-net-battle.pak', 'setup/engine.pak'].each {
+        ['fonts.pak', 'translations.pak', 'controller-xbox.pak', 'game-info.pak', 'setup.pak', 'dragon-net-battle.pak', 'setup/engine.pak'].each {
             if (!file("src/main/assets/engine/$it").isFile())
                 throw new GradleException('Packed engine assets are missing; run port/tools/android_resources.py.')
         }

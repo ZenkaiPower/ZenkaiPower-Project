@@ -23,6 +23,17 @@ static int Option_PortAvailable(int row) {
 }
 static s32 sOptionVideoRow,sOptionVideoFirst;
 static s32 sOptionPickerClosing;
+/* Keep the caption with the movie's picker kind until a native picker replaces
+ * it. The movie can accept input before its outgoing plates finish drawing. */
+enum { PORT_OPTION_CUSTOM_PICKER = -1 };
+static s32 sOptionPickerCaptionRow;
+static void Option_PortOpenPicker(s32 captionRow) {
+    gOption->picker=PORT_OPTION_CUSTOM_PICKER;
+    sOptionPickerCaptionRow=captionRow;
+}
+static s32 Option_PortPickerCaption(void) {
+    return Port_ZenkaiEnabled() && gOption->picker==PORT_OPTION_CUSTOM_PICKER ? sOptionPickerCaptionRow:-1;
+}
 static s32 sOptionVideoEditing,sOptionVideoOriginal;
 static s32 sOptionSettingsCategory; /* Index into the shared category descriptors. */
 static s32 sOptionPortArtReady;
@@ -378,8 +389,9 @@ static s32 Option_PortInput(void) {
             else if(gPad[0].gameRepeat&(PADG_LEFT|PADG_RIGHT)) Snd_PlaySe(1,0);
         } else if(sOptionVideoRow<Option_PortSettingCount() && Option_PortDescriptor(sOptionVideoRow)->count==2 &&
                   (gPad[0].gamePressed&PADG_CROSS)) {
-            /* Stereo/Mono mode hides the controller-only third/fourth buttons. */
-            gOption->state=PORT_OPTION_VIDEO_PICKER;sOptionPickerClosing=0;gOption->picker=3;
+            /* Use the native two-choice picker animation. */
+            gOption->state=PORT_OPTION_VIDEO_PICKER;sOptionPickerClosing=0;
+            Option_PortOpenPicker(Option_PortSettingRow(sOptionVideoRow));
             gOption->value=0;Option_PlateGoto(0,OPT_CLIP_PICK,"fl_off_start");
             gOption->value=1;Option_PlateGoto(0,OPT_CLIP_PICK,"fl_off_start");
             gOption->value=Option_PortSettingGet(sOptionVideoRow);
@@ -555,12 +567,12 @@ static const char *Option_PortHeading(void) {
 }
 /* Use the original footer, including its authored movement and foreground order. */
 static void Option_PortPrepareFooter(void) {
+    Port_FlashOptionsVideoPicker(Option_PortPickerCaption());
     if(Option_PcFooter()) return;
     s32 active=Port_ZenkaiEnabled() &&
         (gOption->state==PORT_OPTION_MORE_PAGE || gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER);
     s32 page=gOption->state==PORT_OPTION_MORE_PAGE ? PORT_OPTION_MORE_PAGE:
         (sOptionVideoPhase<0 ? sOptionFromPage:gOption->state);
-    Port_FlashOptionsVideoPicker(gOption->state==PORT_OPTION_VIDEO_PICKER || sOptionPickerClosing ? Option_PortSettingRow(sOptionVideoRow):-1);
     /* Both footer plates belong to the native page-change timeline. */
     Port_FlashOptionsVideoFooter(sOptionReturningTop ? 2:
         (active && page!=OPT_ST_TOP ? (page==PORT_OPTION_MORE_PAGE ? 2:1):0));

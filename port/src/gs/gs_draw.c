@@ -1001,6 +1001,8 @@ static GsTex texture_get(int ctx) {
     TexPackImage pack;
     uint32_t packMaxAlpha = 255, rw = tw, rh = th, *menuTextIdentity = NULL;
     int replaced = 0, menuText = 0, sharedText = 0, battleText = 0, nativeHud = 0, isText = 0, packWait = -1;
+    int userPack = sTexPackOn && TexPack_Count() != 0;
+    int xbox = TexPack_ControllerEnabled();
 
     if (tw > 1024) { tw = 1024; }
     if (th > 1024) { th = 1024; }
@@ -1023,9 +1025,10 @@ static GsTex texture_get(int ctx) {
     if(infoScale>textScale) textScale=infoScale;
     gen ^= MenuText_TexKey((int)tw, (int)th, bits <= 8, (int)tbp, (int)cbp, textScale);
     gen ^= bits <= 8 ? MenuLabels_ArtKey() : 0; /* the chosen language's menu art ready: decoded again */
-    if (sTexPackOn && TexPack_Count() != 0) {
+    if (userPack) {
         gen ^= 0x5BD1E995u; /* with the pack and without it are different textures: switching it takes effect at once */
     }
+    if (xbox) gen ^= 0x58424F58u; /* Style changes must bypass cached original glyphs. */
     if (bits<=8 && th==64 && (tw==64 || tw==256) && ZenkaiNative_HudShapes()) gen^=0x5A4E4801u;
     if (sLast != NULL && sLast->tex0 == t0 && sLast->texa == texa && sLast->gen == gen) {
         if (sLast->pack >= 0 && sLast->last != gGsFrame) {
@@ -1081,8 +1084,10 @@ static GsTex texture_get(int ctx) {
     }
     tex_t0 = gpu_now();
     /* a texture pack's replacement for this texture, if there is one (gs_texpack.c) */
-    if (sTexPackOn && TexPack_Count() != 0) {
-        int id = TexPack_Lookup(tbp, tbw, psm, tw, th, (uint32_t)((t0 >> 34) & 1), cbp, cpsm, &packMaxAlpha);
+    if (xbox || userPack) {
+        uint32_t tcc = (uint32_t)((t0 >> 34) & 1);
+        int id = xbox ? TexPack_LookupController(tbp, tbw, psm, tw, th, tcc, cbp, cpsm, &packMaxAlpha, userPack)
+                      : TexPack_Lookup(tbp, tbw, psm, tw, th, tcc, cbp, cpsm, &packMaxAlpha);
         int got = id >= 0 ? TexPack_Get(id, &pack) : -1;
         if (got > 0 && sBackend->texSlotsLeft() >= pack.levels) {
             replaced = 1;

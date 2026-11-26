@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "labels_version": 4,
-  "translation_version": 8,
-  "labels_count": 426,
+  "translation_version": 10,
+  "labels_count": 430,
   "locale": "en",
   "name": "English",
   "order": 1,
@@ -698,6 +698,22 @@
     "controls/section/gamepad": {
       "original": "Gamepad",
       "text": "Gamepad"
+    },
+    "controls/style/title": {
+      "original": "Button Style",
+      "text": "Button Style"
+    },
+    "controls/style/help": {
+      "original": "Choose the style of in-game controller icons.",
+      "text": "Choose the style of in-game controller icons."
+    },
+    "controls/style/playstation": {
+      "original": "PlayStation",
+      "text": "PlayStation"
+    },
+    "controls/style/xbox": {
+      "original": "Xbox",
+      "text": "Xbox"
     },
     "controls/virtual-gamepad/title": {
       "original": "Virtual Gamepad",

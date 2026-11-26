@@ -15,23 +15,39 @@ import android.view.MotionEvent;
 import android.view.View;
 import org.libsdl.app.TouchPadBridge;
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 
 /** Multitouch gamepad; pointer IDs keep movement independent of action buttons. */
 final class VirtualPadView extends View {
-    private static final class Button {
-        final String label;
-        final int key, axis;
-        final Bitmap image;
-        final Bitmap pressedImage;
-        final Bitmap directionImage;
-        final Bitmap directionPressedImage;
-        final Rect directionCrop;
-        final Rect directionPressedCrop;
-        final int directionKey;
-        final boolean sequential;
-        final Rect imageCrop, pressedCrop;
+    private static final class Art {
+        final Bitmap image, pressedImage, directionImage, directionPressedImage;
+        final Rect imageCrop, pressedCrop, directionCrop, directionPressedCrop;
         final float artSize;
+        Art(Bitmap image, Bitmap pressedImage, Bitmap directionImage, Bitmap directionPressedImage) {
+            this.image = image;
+            this.pressedImage = pressedImage;
+            this.directionImage = directionImage;
+            this.directionPressedImage = directionPressedImage;
+            imageCrop = crop(image);
+            pressedCrop = crop(pressedImage);
+            directionCrop = crop(directionImage);
+            directionPressedCrop = crop(directionPressedImage);
+            artSize = Math.max(1, Math.max(Math.max(imageCrop.width(), imageCrop.height()),
+                    Math.max(pressedCrop.width(), pressedCrop.height())));
+        }
+    }
+
+    private static final class Button {
+        final String label, name, direction;
+        final int key, axis, directionKey;
+        final boolean sequential;
+        final Art playStationArt;
+        Art xboxArt;
         final RectF bounds = new RectF();
         boolean held;
         boolean wanted;
@@ -47,38 +63,43 @@ final class VirtualPadView extends View {
         Button(File art, String label, int key, int axis, String direction, int directionKey) {
             this.directionKey = directionKey;
             sequential = key == KeyEvent.KEYCODE_BUTTON_Y && directionKey == KeyEvent.KEYCODE_BUTTON_R1;
-            directionImage = direction == null ? null : loadArt(art, direction + ".png");
-            directionPressedImage = direction == null ? null : loadArt(art, direction + "-pressed.png");
-            directionCrop = crop(directionImage);
-            directionPressedCrop = crop(directionPressedImage);
+            this.name = label;
+            this.direction = direction;
             this.label = direction == null ? label : label + " + " + direction;
             this.key = key;
             this.axis = axis;
-            image = loadArt(art, label + ".png");
-            pressedImage = loadArt(art, label + "-pressed.png");
-            imageCrop = crop(image);
-            pressedCrop = crop(pressedImage);
-            artSize = Math.max(1, Math.max(Math.max(imageCrop.width(), imageCrop.height()),
-                    Math.max(pressedCrop.width(), pressedCrop.height())));
+            playStationArt = new Art(loadArt(art, label + ".png"), loadArt(art, label + "-pressed.png"),
+                    direction == null ? null : loadArt(art, direction + ".png"),
+                    direction == null ? null : loadArt(art, direction + "-pressed.png"));
         }
-        private static Bitmap loadArt(File art, String name) {
-            try {
-                byte[] bytes = GamePak.read(GameIO.file(art.getPath() + ".pak"), name);
-                return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-            } catch (java.io.IOException e) { return null; }
+        void setXboxArt(Map<String, Bitmap> images) {
+            Bitmap image = images.get(name + ".png");
+            Bitmap secondary = direction == null ? null : images.get(direction + ".png");
+            if (image == null && secondary == null) return;
+            xboxArt = new Art(image != null ? image : playStationArt.image,
+                    image != null ? images.get(name + "-pressed.png") : playStationArt.pressedImage,
+                    secondary != null ? secondary : playStationArt.directionImage,
+                    secondary != null ? images.get(direction + "-pressed.png") : playStationArt.directionPressedImage);
         }
-        private static Rect crop(Bitmap image) {
-            if (image == null) return new Rect();
-            int left = image.getWidth(), top = image.getHeight(), right = 0, bottom = 0;
-            for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
-                if ((image.getPixel(x, y) >>> 24) > 12) {
-                    left = Math.min(left, x); top = Math.min(top, y);
-                    right = Math.max(right, x + 1); bottom = Math.max(bottom, y + 1);
-                }
+    }
+
+    private static Bitmap loadArt(File art, String name) {
+        try {
+            byte[] bytes = GamePak.read(GameIO.file(art.getPath() + ".pak"), name);
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (IOException e) { return null; }
+    }
+    private static Rect crop(Bitmap image) {
+        if (image == null) return new Rect();
+        int left = image.getWidth(), top = image.getHeight(), right = 0, bottom = 0;
+        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
+            if ((image.getPixel(x, y) >>> 24) > 12) {
+                left = Math.min(left, x); top = Math.min(top, y);
+                right = Math.max(right, x + 1); bottom = Math.max(bottom, y + 1);
             }
-            return right > left && bottom > top ? new Rect(left, top, right, bottom) :
-                    new Rect(0, 0, image.getWidth(), image.getHeight());
         }
+        return right > left && bottom > top ? new Rect(left, top, right, bottom) :
+                new Rect(0, 0, image.getWidth(), image.getHeight());
     }
 
     private final TouchMouseSurface surface;
@@ -92,7 +113,10 @@ final class VirtualPadView extends View {
     private final RectF artBounds = new RectF();
     private final RectF timerBounds = new RectF();
     private final Bitmap[] analogImages = new Bitmap[6];
-    private boolean analogArtwork = true;
+    private final Bitmap[] xboxAnalogImages = new Bitmap[6];
+    private final boolean analogArtwork;
+    private final File xboxPack;
+    private boolean xboxStyle, xboxLoaded;
     private boolean padMode, gesture, suppressUntilUp;
     private boolean battleActive;
     private int timerId=-1;
@@ -109,10 +133,13 @@ final class VirtualPadView extends View {
         vibration = new DeviceVibration(context);
         setContentDescription("Battle touch gamepad");
         File art = GameIO.file(gameRoot, "gamedata/touch-buttons");
+        xboxPack = GameIO.file(gameRoot, "controller-xbox.pak");
+        boolean hasAnalogArtwork = true;
         for (int frame = 0; frame < analogImages.length; frame++) {
-            analogImages[frame] = Button.loadArt(art, "analog-" + frame + ".png");
-            analogArtwork &= analogImages[frame] != null;
+            analogImages[frame] = loadArt(art, "analog-" + frame + ".png");
+            hasAnalogArtwork &= analogImages[frame] != null;
         }
+        analogArtwork = hasAnalogArtwork;
         add(art, "triangle", KeyEvent.KEYCODE_BUTTON_Y, -1);
         add(art, "circle", KeyEvent.KEYCODE_BUTTON_B, -1);
         add(art, "cross", KeyEvent.KEYCODE_BUTTON_A, -1);
@@ -133,6 +160,43 @@ final class VirtualPadView extends View {
                 "r1", KeyEvent.KEYCODE_BUTTON_R1));
     }
 
+    private void loadXboxArt() {
+        xboxLoaded = true;
+        Map<String, Bitmap> textures = new HashMap<>();
+        Map<String, Bitmap> images = new HashMap<>();
+        try {
+            byte[] manifest = GamePak.read(xboxPack, "android/overlay.tsv");
+            ArrayList<String[]> aliases = new ArrayList<>();
+            HashSet<String> names = new HashSet<>();
+            for (String row : new String(manifest, StandardCharsets.US_ASCII).split("\n")) {
+                String[] fields = row.split("\t");
+                if (fields.length != 3) continue;
+                aliases.add(fields);
+                names.add(fields[1]);
+            }
+            Map<String, byte[]> sprites = GamePak.read(xboxPack, names);
+            for (String[] fields : aliases) {
+                Bitmap texture = textures.get(fields[1]);
+                if (texture == null) {
+                    byte[] bytes = sprites.get(fields[1]);
+                    if (bytes == null) continue;
+                    texture = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (texture == null) continue;
+                    textures.put(fields[1], texture);
+                }
+                int frame = Integer.parseInt(fields[2]);
+                if (frame == -1) images.put(fields[0], texture);
+                else if (frame >= 0 && frame < texture.getWidth() / 32 && texture.getHeight() >= 32)
+                    images.put(fields[0], Bitmap.createBitmap(texture, frame * 32, 0, 32, 32));
+            }
+        } catch (IOException | NumberFormatException e) {
+            // Older packages and unavailable images fall back to the original artwork.
+        }
+        for (Button button : buttons) button.setXboxArt(images);
+        for (int frame = 0; frame < xboxAnalogImages.length; frame++)
+            xboxAnalogImages[frame] = images.get("analog-" + frame + ".png");
+    }
+
     private final Runnable pollBattle = new Runnable() {
         @Override public void run() {
             battleActive=hasWindowFocus() && GameActivity.nativeBattleActive();
@@ -146,6 +210,12 @@ final class VirtualPadView extends View {
                 invalidate();
             }
             if (active) {
+                boolean useXbox = GameActivity.nativeTouchXboxStyle();
+                if (useXbox != xboxStyle) {
+                    if (useXbox && !xboxLoaded) loadXboxArt();
+                    xboxStyle = useXbox;
+                    invalidate();
+                }
                 TouchPadBridge.attach();
                 // Keep the trigger axes at their released endpoint after attachment.
                 updatePadButtons();
@@ -441,8 +511,10 @@ final class VirtualPadView extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(stickId >= 0 ? 0x99aaaaaa : 0x66000000);
         canvas.drawCircle(stickX, stickY, radius, paint);
-        if (analogArtwork) {
-            int frame = analogFrame(stickDX, stickDY);
+        int frame = analogFrame(stickDX, stickDY);
+        Bitmap analog = xboxStyle ? xboxAnalogImages[frame] : null;
+        if (analog == null && analogArtwork) analog = analogImages[frame];
+        if (analog != null) {
             // Center the shared 64x64 canvas so changing poses keeps the
             // artwork aligned with the button background.
             float scale = radius * 1.44f / 64;
@@ -451,7 +523,7 @@ final class VirtualPadView extends View {
             paint.setAlpha(stickId >= 0 ? 255 : 210);
             canvas.save();
             if (stickDX < 0 && frame >= 2 && frame <= 4) canvas.scale(-1, 1, stickX, stickY);
-            canvas.drawBitmap(analogImages[frame], null, artBounds, paint);
+            canvas.drawBitmap(analog, null, artBounds, paint);
             canvas.restore();
             paint.setAlpha(255);
         }
@@ -462,22 +534,23 @@ final class VirtualPadView extends View {
         long now = SystemClock.uptimeMillis();
         boolean animating = false;
         for (Button button : buttons) {
+            Art art = xboxStyle && button.xboxArt != null ? button.xboxArt : button.playStationArt;
             boolean pressed = button.held || now < button.animationUntil;
             animating |= now < button.animationUntil;
             paint.setColor(pressed ? 0x99aaaaaa : 0x66000000);
             canvas.drawOval(button.bounds, paint);
             if (button.directionKey != 0) {
                 paint.setAlpha(pressed ? 255 : 200);
-                if (button.image != null && button.directionImage != null) {
+                if (art.image != null && art.directionImage != null) {
                     boolean faceCombo = button.axis < 0;
-                    boolean firstPressed = pressed && button.pressedImage != null;
-                    boolean secondPressed = pressed && button.directionPressedImage != null;
-                    drawComboArt(canvas, firstPressed ? button.pressedImage : button.image,
-                            firstPressed ? button.pressedCrop : button.imageCrop,
+                    boolean firstPressed = pressed && art.pressedImage != null;
+                    boolean secondPressed = pressed && art.directionPressedImage != null;
+                    drawComboArt(canvas, firstPressed ? art.pressedImage : art.image,
+                            firstPressed ? art.pressedCrop : art.imageCrop,
                             button.bounds.centerX() - button.bounds.width() * (faceCombo ? .23f : .17f),
                             button.bounds.centerY(), button.bounds.width() * .44f);
-                    drawComboArt(canvas, secondPressed ? button.directionPressedImage : button.directionImage,
-                            secondPressed ? button.directionPressedCrop : button.directionCrop,
+                    drawComboArt(canvas, secondPressed ? art.directionPressedImage : art.directionImage,
+                            secondPressed ? art.directionPressedCrop : art.directionCrop,
                             button.bounds.centerX() + button.bounds.width() * (faceCombo ? .23f : .25f),
                             button.bounds.centerY(), button.bounds.width() * (faceCombo ? .44f : .26f));
                 } else {
@@ -487,21 +560,21 @@ final class VirtualPadView extends View {
                             button.bounds.centerY() + unit * .06f, paint);
                 }
                 paint.setAlpha(255);
-            } else if (button.image != null) {
+            } else if (art.image != null) {
                 paint.setAlpha(pressed ? 255 : 200);
-                boolean usePressed = pressed && button.pressedImage != null;
-                Rect crop = usePressed ? button.pressedCrop : button.imageCrop;
+                boolean usePressed = pressed && art.pressedImage != null;
+                Rect crop = usePressed ? art.pressedCrop : art.imageCrop;
                 // Brief press-and-return motion, using the game's pressed artwork.
                 float pulse = 1f;
-                if (button.pressedImage != null && now < button.animationUntil) {
+                if (art.pressedImage != null && now < button.animationUntil) {
                     float progress = 1f - (button.animationUntil - now) / 120f;
                     pulse -= .12f * (float)Math.sin(Math.PI * progress);
                 }
-                float scale = button.bounds.width() * .72f * pulse / button.artSize;
+                float scale = button.bounds.width() * .72f * pulse / art.artSize;
                 float halfW = crop.width() * scale * .5f, halfH = crop.height() * scale * .5f;
                 artBounds.set(button.bounds.centerX() - halfW, button.bounds.centerY() - halfH,
                         button.bounds.centerX() + halfW, button.bounds.centerY() + halfH);
-                canvas.drawBitmap(usePressed ? button.pressedImage : button.image, crop, artBounds, paint);
+                canvas.drawBitmap(usePressed ? art.pressedImage : art.image, crop, artBounds, paint);
                 paint.setAlpha(255);
             } else {
                 paint.setColor(Color.WHITE);

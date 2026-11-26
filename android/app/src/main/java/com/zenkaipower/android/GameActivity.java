@@ -23,6 +23,7 @@ public class GameActivity extends SDLActivity {
     private BroadcastReceiver preparationCancel;
     static native boolean nativeTouchControlsActive();
     static native int nativeTouchVibration();
+    static native boolean nativeTouchXboxStyle();
     static native boolean nativeBattleActive();
     static native int nativeCameraMode();
     static native void nativeCameraDrag(int mode,float dx,float dy);

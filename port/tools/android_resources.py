@@ -4,7 +4,7 @@ import shutil
 import tempfile
 from data_package import pack_directory
 from pack_game_info import pack_game_info
-from package import take_fonts, take_translations, take_server, take_setup_text
+from package import take_controller_style, take_fonts, take_translations, take_server, take_setup_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -18,6 +18,7 @@ def prepare_resources(assets, metadata):
         licenses.mkdir()
         take_fonts(stage, licenses)
         take_translations(stage)
+        take_controller_style(stage)
         pack_game_info(stage)
         take_server(stage)
         take_setup_text(stage)

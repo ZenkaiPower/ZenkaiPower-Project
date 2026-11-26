@@ -103,7 +103,7 @@ public final class LauncherActivity extends Activity {
                 File stamp = GameIO.file(selected, "setup/.android-build");
                 String build = Long.toString(getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime);
                 boolean current = stamp.isFile() && new String(GameIO.readAllBytes(stamp), StandardCharsets.UTF_8).equals(build);
-                for (String name : new String[] {"fonts.pak", "translations.pak", "game-info.pak", "setup.pak", "setup/engine.pak", "dragon-net-battle.pak"})
+                for (String name : new String[] {"fonts.pak", "translations.pak", "controller-xbox.pak", "game-info.pak", "setup.pak", "setup/engine.pak", "dragon-net-battle.pak"})
                     current &= GameIO.file(selected, name).isFile();
                 if (!current) {
                     int total = countAssets("engine");

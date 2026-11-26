@@ -31,6 +31,8 @@
 #include "../../third_party/xxhash/xxhash.h"
 #include "gs_internal.h"
 #include "gs_texpack.h"
+#include "../port_pack.h"
+#include "../../../include/sys/port_zenkai.h"
 
 typedef struct Entry {
     uint64_t tex, clut;
@@ -45,6 +47,18 @@ typedef struct Entry {
 
 static Entry *sEntries;
 static uint32_t sCount, sCap, *sBucket, sBuckets;
+static uint32_t sXboxCount;
+static char sXboxArchive[1200];
+static int sControllerStyle;
+
+int Port_ControllerStyle(void) { return __atomic_load_n(&sControllerStyle, __ATOMIC_ACQUIRE); }
+void Port_ControllerStyleApply(int xbox) {
+    __atomic_store_n(&sControllerStyle, xbox != 0, __ATOMIC_RELEASE);
+}
+
+int TexPack_ControllerEnabled(void) {
+    return sXboxCount != 0 && Port_ControllerStyle() && Port_ZenkaiEnabled();
+}
 
 #define TEXPACK_BUDGET ((size_t)1024 << 20) /* the files kept in memory: one session's two fights took 289 MB */
 #define QUEUE 4096                          /* files waiting for the reader (a power of two) */
@@ -72,6 +86,17 @@ static int find(uint64_t tex, uint64_t clut, uint32_t bits, int pal) {
             return (int)sBucket[h] - 1;
         }
         h = (h + 1) & (sBuckets - 1);
+    }
+    return -1;
+}
+
+static int find_xbox(uint64_t tex, uint64_t clut, uint32_t bits, int pal) {
+    uint32_t i;
+    for (i = sCount - sXboxCount; i < sCount; i++) {
+        const Entry *e = &sEntries[i];
+        /* The same sprite can be drawn with or without texture alpha. */
+        if (e->tex == tex && e->clut == clut && ((e->bits ^ bits) & ~0x4000u) == 0 && e->pal == pal)
+            return (int)i;
     }
     return -1;
 }
@@ -140,6 +165,26 @@ static SDL_EnumerationResult SDLCALL walk(void *userdata, const char *dir, const
     return SDL_ENUM_CONTINUE;
 }
 
+static void init_xbox(void) {
+    const char *dirs[] = { SDL_GetBasePath(), "", "port/build/" };
+    size_t i;
+    for (i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+        char name[1200];
+        int file;
+        uint32_t first = sCount;
+        if (dirs[i] == NULL || snprintf(sXboxArchive, sizeof(sXboxArchive),
+            "%scontroller-xbox.pak", dirs[i]) >= (int)sizeof(sXboxArchive)) continue;
+        for (file = 0; file < 256; file++) {
+            FILE *fp = Port_NamedPackage(sXboxArchive, "xbox", NULL, NULL, file, name, sizeof(name));
+            if (fp == NULL) break;
+            fclose(fp);
+            add("xbox/", name);
+        }
+        sXboxCount = sCount - first;
+        if (sXboxCount != 0) return;
+    }
+}
+
 void TexPack_Init(void) {
     const char *root = getenv("ZENKAIPOWER_TEXTURES") != NULL ? getenv("ZENKAIPOWER_TEXTURES") : "textures";
     size_t n = strlen(root);
@@ -149,6 +194,7 @@ void TexPack_Init(void) {
 
     if (root[0] == '\0' || !SDL_GetPathInfo(root, &info) || info.type != SDL_PATHTYPE_DIRECTORY) {
         free(dir);
+        init_xbox();
         return;
     }
     strcpy(dir, root);
@@ -158,6 +204,7 @@ void TexPack_Init(void) {
     SDL_EnumerateDirectory(dir, walk, NULL);
     free(dir);
     if (sCount == 0) {
+        init_xbox();
         return;
     }
     for (sBuckets = 1024; sBuckets < sCount * 2; sBuckets *= 2) {
@@ -176,17 +223,18 @@ void TexPack_Init(void) {
         sBucket[h] = i + 1;
     }
     fprintf(stderr, "zenkaipower: texture pack: %u replacement textures in %s (%u more with a name already seen)\n", sCount - dup, root, dup);
+    init_xbox();
 }
 
 int TexPack_Count(void) {
-    return (int)sCount;
+    return (int)(sCount - sXboxCount);
 }
 
 const char *TexPack_Path(int id) {
     return id >= 0 && (uint32_t)id < sCount ? sEntries[id].path : NULL;
 }
 
-static int lookup_name(char *name, uint32_t tbp, uint32_t tbw, uint32_t psm, uint32_t tw, uint32_t th, uint32_t tcc, uint32_t cbp, uint32_t cpsm, uint32_t *maxAlpha) {
+static int lookup_name(char *name, uint32_t tbp, uint32_t tbw, uint32_t psm, uint32_t tw, uint32_t th, uint32_t tcc, uint32_t cbp, uint32_t cpsm, uint32_t *maxAlpha, int xbox, int user) {
     uint32_t bw, bh, x, y, i, lo = 255, hi = 0, bits, wl = 0, hl = 0;
     XXH3_state_t st;
     uint64_t tex;
@@ -231,7 +279,8 @@ static int lookup_name(char *name, uint32_t tbp, uint32_t tbw, uint32_t psm, uin
     bits = psm | wl << 6 | hl << 10 | (tcc & 1) << 14;
     if (!pal) {
         if (name) snprintf(name, 64, "%llx-%08x", (unsigned long long)tex, bits);
-        return find(tex, 0, bits, 0);
+        int id = xbox ? find_xbox(tex, 0, bits, 0) : -1;
+        return id < 0 && user ? find(tex, 0, bits, 0) : id;
     }
     if (cpsm != 0) {
         return -1; /* 16-bit palettes are expanded with TEXA there: not seen in this game */
@@ -253,9 +302,12 @@ static int lookup_name(char *name, uint32_t tbp, uint32_t tbw, uint32_t psm, uin
         }
         if (name) snprintf(name, 64, "%llx-%llx-%08x", (unsigned long long)tex,
                            (unsigned long long)XXH3_64bits(&clut[lo], (hi - lo + 1) * 4), bits);
-        id = find(tex, XXH3_64bits(&clut[lo], (hi - lo + 1) * 4), bits, 1);
-        if (id < 0) {
-            id = find(tex, XXH3_64bits(clut, count * 4), bits, 1);
+        uint64_t used = XXH3_64bits(&clut[lo], (hi - lo + 1) * 4);
+        id = xbox ? find_xbox(tex, used, bits, 1) : -1;
+        if (id < 0 && xbox) id = find_xbox(tex, XXH3_64bits(clut, count * 4), bits, 1);
+        if (id < 0 && user) {
+            id = find(tex, used, bits, 1);
+            if (id < 0) id = find(tex, XXH3_64bits(clut, count * 4), bits, 1);
         }
         if (name && id >= 0) {
             const char *base = strrchr(sEntries[id].path, '/');
@@ -279,12 +331,16 @@ static int lookup_name(char *name, uint32_t tbp, uint32_t tbw, uint32_t psm, uin
 }
 
 int TexPack_Lookup(uint32_t tbp, uint32_t tbw, uint32_t psm, uint32_t tw, uint32_t th, uint32_t tcc, uint32_t cbp, uint32_t cpsm, uint32_t *maxAlpha) {
-    return lookup_name(NULL, tbp, tbw, psm, tw, th, tcc, cbp, cpsm, maxAlpha);
+    return lookup_name(NULL, tbp, tbw, psm, tw, th, tcc, cbp, cpsm, maxAlpha, 0, 1);
+}
+
+int TexPack_LookupController(uint32_t tbp, uint32_t tbw, uint32_t psm, uint32_t tw, uint32_t th, uint32_t tcc, uint32_t cbp, uint32_t cpsm, uint32_t *maxAlpha, int user) {
+    return lookup_name(NULL, tbp, tbw, psm, tw, th, tcc, cbp, cpsm, maxAlpha, 1, user);
 }
 
 void TexPack_Name(char name[64], uint32_t tbp, uint32_t tbw, uint32_t psm, uint32_t tw, uint32_t th, uint32_t tcc, uint32_t cbp, uint32_t cpsm) {
     uint32_t alpha;
-    lookup_name(name, tbp, tbw, psm, tw, th, tcc, cbp, cpsm, &alpha);
+    lookup_name(name, tbp, tbw, psm, tw, th, tcc, cbp, cpsm, &alpha, 0, 1);
 }
 
 int TexPack_WiiLookup(char name[64], const uint8_t *rgba, uint32_t width, uint32_t height) {
@@ -329,8 +385,8 @@ int TexPack_Export(const char *name, const uint8_t *rgba, uint32_t width, uint32
 
 /* A PNG: decoded by SDL, and its smaller copies (mip levels) made here, each the average of 2 x 2 pixels of the one
    before. */
-static int load_png(const char *path, TexPackImage *img) {
-    SDL_Surface *png = SDL_LoadPNG(path), *rgba;
+static int load_png(SDL_Surface *png, TexPackImage *img) {
+    SDL_Surface *rgba;
     uint32_t w, h, total = 0, lw, lh, at = 0, x, y, c;
     int level, levels = 0;
     uint8_t *f;
@@ -354,6 +410,10 @@ static int load_png(const char *path, TexPackImage *img) {
         }
     }
     f = SDL_malloc(total);
+    if (f == NULL) {
+        SDL_DestroySurface(rgba);
+        return 0;
+    }
     for (y = 0; y < h; y++) {
         memcpy(f + y * w * 4, (const uint8_t *)rgba->pixels + y * (uint32_t)rgba->pitch, w * 4);
     }
@@ -395,7 +455,7 @@ static int load(const char *path, TexPackImage *img) {
 
     memset(img, 0, sizeof(*img));
     if (strlen(path) > 4 && SDL_strcasecmp(path + strlen(path) - 4, ".png") == 0) {
-        return load_png(path, img);
+        return load_png(SDL_LoadPNG(path), img);
     }
     f = SDL_LoadFile(path, &size);
     if (f == NULL || size < 128 || memcmp(f, "DDS ", 4) != 0) {
@@ -460,6 +520,29 @@ static int load(const char *path, TexPackImage *img) {
     return 1;
 }
 
+static int load_entry(uint32_t id, TexPackImage *img) {
+    FILE *fp;
+    int64_t offset, size;
+    void *bytes;
+    SDL_IOStream *io;
+    SDL_Surface *surface = NULL;
+    if (id < sCount - sXboxCount) return load(sEntries[id].path, img);
+    fp = Port_NamedPackage(sXboxArchive, sEntries[id].path, &offset, &size, -1, NULL, 0);
+    if (fp == NULL) return 0;
+    if (size <= 0 || size > 32 * 1024 * 1024) {
+        fclose(fp);
+        return 0;
+    }
+    bytes = SDL_malloc((size_t)size);
+    if (bytes != NULL && fread(bytes, 1, (size_t)size, fp) == (size_t)size) {
+        io = SDL_IOFromConstMem(bytes, (size_t)size);
+        if (io != NULL) surface = SDL_LoadPNG_IO(io, true);
+    }
+    fclose(fp);
+    SDL_free(bytes);
+    return load_png(surface, img);
+}
+
 static void image_free(TexPackImage *img) {
     SDL_free(img->file);
     img->file = NULL;
@@ -501,7 +584,7 @@ static int SDLCALL reader(void *unused) {
         }
         id = sQueue[sTail++ & (QUEUE - 1)];
         SDL_UnlockMutex(sLock);
-        ok = load(sEntries[id].path, &img);
+        ok = load_entry(id, &img);
         SDL_LockMutex(sLock);
         store(id, ok, &img);
         SDL_UnlockMutex(sLock);
@@ -557,9 +640,9 @@ int TexPack_Get(int id, TexPackImage *img) {
     e = &sEntries[id];
     SDL_LockMutex(sLock);
     e->used = ++sTick;
-    if (e->state == 0 && sSync) {
+    if (e->state == 0 && (sSync || (uint32_t)id >= sCount - sXboxCount)) {
         TexPackImage read;
-        int ok = load(e->path, &read);
+        int ok = load_entry((uint32_t)id, &read);
         store((uint32_t)id, ok, &read);
     } else if (e->state == 0 && sHead - sTail < QUEUE) {
         sQueue[sHead++ & (QUEUE - 1)] = (uint32_t)id;

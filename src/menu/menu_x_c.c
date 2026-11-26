@@ -558,13 +558,13 @@ s32 Option_Input(void) {
                 OPT_PLATE(OPT_CLIP_ROW, "fl_off_start");
 #ifdef PORT
                 sOptionPcPlayerMenu=0;
-                gOption->cursor = Port_ZenkaiEnabled() ? OPT_ITEM_VIB : OPT_ITEM_KEYS;
-                gOption->voiceLine = Port_ZenkaiEnabled() ? 24 : 23;
+                sOptionControllerFirst=0;
+                gOption->cursor = Port_ZenkaiEnabled() ? PORT_PLAYER1_CONTROLLER_ENTRY : OPT_ITEM_KEYS;
 #else
                 gOption->cursor = OPT_ITEM_KEYS;
-                gOption->voiceLine = 23;
 #endif
-                OPT_PLATE(OPT_CLIP_ROW_CTRL, "fl_on_start");
+                gOption->voiceLine = 23;
+                if(gOption->cursor==OPT_ITEM_KEYS) OPT_PLATE(OPT_CLIP_ROW_CTRL, "fl_on_start");
                 gOption->fromPage = 0;
                 gOption->page = 3;
                 OPT_VOICE(gOption->voiceLine);
@@ -2025,7 +2025,7 @@ void Option_Draw(void) {
         baseY = 0;
     } else if (gOption->picker == 0) {
         baseY = 0x40;
-    } else if (gOption->picker == 3) {
+    } else if (gOption->picker == 3 || gOption->picker < 0) {
         baseY = 0x80;
     } else {
         baseY = 0xC0;
@@ -2062,7 +2062,7 @@ void Option_Draw(void) {
         uv.x1 = 0x100;
         uv.x0 = 0;
         sprintf(name, "mc_select_plate_%d", i + 3);
-        if (gOption->picker != 3 && gOption->picker != 4 && gOption->picker != 0 && gOption->picker != 6 &&
+        if (gOption->picker >= 0 && gOption->picker != 3 && gOption->picker != 4 && gOption->picker != 0 && gOption->picker != 6 &&
             gOption->picker < 7) {
             Flash_FindLabel(flash, name, "mc_select_text_off", &ref);
             Flash_ClipSetUv(flash, &ref, &uv);
@@ -2443,6 +2443,9 @@ void Option_UpdateReset(void) {
             }
             if(gOption->state==OPT_ITEM_CTRL_RESET && Port_ClashSquare()) {
                 Port_ClashSquareApply(0);gOption->dirty=1;
+            }
+            if(gOption->state==OPT_ITEM_CTRL_RESET && Port_ControllerStyle()) {
+                Port_ControllerStyleApply(0);gOption->dirty=1;
             }
 #ifdef __ANDROID__
             if(gOption->state==OPT_ITEM_CTRL_RESET && !Port_VirtualGamepad()) {

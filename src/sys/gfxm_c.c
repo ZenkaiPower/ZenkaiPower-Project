@@ -1554,7 +1554,10 @@ void FlashSlot_Draw(FlashSlot *slot, FlashProp *parent, Flash *flash) {
        (strcmp(clip->name,"mc_select_plate_1")==0 || strcmp(clip->name,"mc_select_plate_2")==0)) {
         int value=clip->name[16]-'1';
         sOptionsPlateCopy=1;sOptionsPickerCaption=1;sOptionsPickerBoundsValid=0;
-        if(sOptionsVideoPicker==-3) {
+        if(sOptionsVideoPicker==-4) {
+            MenuTranslation_PortTextCopy(value ? "controls/style/xbox":"controls/style/playstation",
+                value ? "Xbox":"PlayStation",sOptionsTranslatedLabel,sizeof(sOptionsTranslatedLabel));
+        } else if(sOptionsVideoPicker==-3) {
             MenuTranslation_PortTextCopy(value ? "options/value/on":"options/value/off",
                 value ? "On":"Off",sOptionsTranslatedLabel,sizeof(sOptionsTranslatedLabel));
         } else if(sOptionsVideoPicker==-2) {

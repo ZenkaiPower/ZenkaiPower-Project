@@ -65,6 +65,9 @@ extern "C" int Port_ClashSquare(void) { return 0; }
 extern "C" void Port_ClashSquareApply(int) {}
 extern "C" int Port_VirtualGamepad(void) { return 0; }
 extern "C" void Port_VirtualGamepadApply(int) {}
+static int controllerStyle;
+extern "C" int Port_ControllerStyle(void) { return controllerStyle; }
+extern "C" void Port_ControllerStyleApply(int style) { controllerStyle=style; }
 
 bool meter_on(void) { return sMeter!=0; }
 static std::map<std::string,int> prefs;
@@ -159,7 +162,7 @@ void Option_UpdateReset(void) {
 #define OPT_VOICE(n) ((void)0)
 '''+top+r'''
 void Ps_PageSet(void) {}
-'''+header[header.index('static s32 Option_PortHit('):header.index('static void Option_PortPlates(')]+header[header.index('static void Option_PortVideoEnsure('):header.index('/* Return 1 when')]+header[a:b]+header[header.index('static const char *Option_PortHeading('):header.index('/* Use the original footer,')]+header[header.index('static void Option_PortPrepareFooter(void) {'):header.index('/* Same native blue/gold decoration')]+r'''
+'''+header[header.index('enum { PORT_OPTION_CUSTOM_PICKER'):header.index('static s32 sOptionVideoEditing')]+header[header.index('static s32 Option_PortHit('):header.index('static void Option_PortPlates(')]+header[header.index('static void Option_PortVideoEnsure('):header.index('/* Return 1 when')]+header[a:b]+header[header.index('static const char *Option_PortHeading('):header.index('/* Use the original footer,')]+header[header.index('static void Option_PortPrepareFooter(void) {'):header.index('/* Same native blue/gold decoration')]+r'''
 static void key(int repeat,int pressed) {
     gPad[0].gameRepeat=repeat;gPad[0].gamePressed=pressed;Option_PortInput();native_video_apply();
 }
@@ -218,10 +221,10 @@ int main(void) {
     for(int row=0;row<PORT_VIDEO_OPTION_COUNT;row++) if(sPortVideoOptions[row].count==2) {
         option.state=PORT_OPTION_VIDEO_PAGE;sOptionVideoRow=row;
         int old=Port_OptionsVideoGet(row);
-        key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PICKER && option.value==old && option.picker==3 && Option_PortVideoFocus(row)==2);
+        key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PICKER && option.value==old && option.picker==PORT_OPTION_CUSTOM_PICKER && Option_PortVideoFocus(row)==2);
         key(PADG_LEFT,0);assert(option.value==1-old && Port_OptionsVideoGet(row)==old);
         key(0,PADG_TRIANGLE);assert(sOptionPickerClosing && option.state==PORT_OPTION_VIDEO_PAGE && Port_OptionsVideoGet(row)==old && Option_PortVideoFocus(row)==1);
-        key(0,0);assert(option.state==PORT_OPTION_VIDEO_PAGE);
+        key(0,0);assert(option.state==PORT_OPTION_VIDEO_PAGE && Option_PortPickerCaption()==row);
         key(0,PADG_CROSS);
         { PortMenuMouse mouse={};mouse.moved=1;pickerHit=old ? 1:2;
           gPad[0].gamePressed=gPad[0].gameRepeat=0;
@@ -334,7 +337,7 @@ int main(void) {
     for(int row=0;row<PORT_BATTLE_EFFECT_COUNT;row++) {
         sOptionVideoRow=row;Option_PortVideoEnsure();
         int old=Option_PortSettingGet(row),mask=video.fxOff,sharp=video.sharpBlur;
-        key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PICKER && option.picker==3);
+        key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PICKER && option.picker==PORT_OPTION_CUSTOM_PICKER);
         key(PADG_RIGHT,0);key(0,PADG_TRIANGLE);key(0,0);
         assert(video.fxOff==mask && video.sharpBlur==sharp);
         key(0,PADG_CROSS);key(PADG_RIGHT,0);key(0,PADG_CROSS);
@@ -462,6 +465,13 @@ int main(void) {
     optionsFileState=-1; /* corrupt companion is ignored, with no legacy fallback */
     int scaleBefore=video.scale;Port_OptionsSaveLoad(save);native_video_apply();assert(video.scale==scaleBefore);
     optionsFileState=1;Port_OptionsSaveLoad(save);native_video_apply();
+    assert(!Port_ControllerStyle());
+    Port_ControllerStyleApply(1);
+    assert(Port_OptionsSaveSync(save) && Port_OptionsSaveCommit());
+    assert(Port_OptionsFileControllerStyle(optionsDisk));
+    Port_ControllerStyleApply(0);
+    Port_OptionsSaveLoad(save);native_video_apply();
+    assert(Port_ControllerStyle());
     pcBindings[3]=0;pcBindings[PORT_PC_STORAGE_ACTIONS+3]=1;
     assert(Port_OptionsSaveSync(save) && Port_OptionsSaveCommit());
     memset(pcBindings,0,sizeof(pcBindings));Port_OptionsSaveLoad(save);native_video_apply();

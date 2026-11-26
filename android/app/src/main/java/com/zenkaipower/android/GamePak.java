@@ -45,6 +45,21 @@ final class GamePak {
             byte[] bytes=new byte[(int)entry.size]; in.seek(entry.offset); in.readFully(bytes); return bytes;
         }
     }
+    static Map<String,byte[]> read(File pak,Set<String> names) throws IOException {
+        Map<String,byte[]> resources=new HashMap<>();
+        try(GameIO.Reader in=new GameIO.Reader(pak,"r")) {
+            Map<String,Entry> entries=index(in);
+            for(String name:names) {
+                Entry entry=entries.get(name);
+                if(entry==null || entry.size>128*1024*1024) continue;
+                byte[] bytes=new byte[(int)entry.size];
+                in.seek(entry.offset);
+                in.readFully(bytes);
+                resources.put(name,bytes);
+            }
+        }
+        return resources;
+    }
     private static void publish(File temporary,File target) throws IOException {
         GameIO.publish(temporary,target);
     }
