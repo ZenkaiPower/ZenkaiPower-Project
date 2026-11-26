@@ -34,7 +34,7 @@ extern s32 TeamSel_Run(s32 section);
 
 static s32 TrainMode_Select(void) {
     s32 result, players, battleType, loaded;
-    if (!Port_ZenkaiEnabled()) return CharSel_Run(2);
+    if (!Port_ZenkaiPackEnabled()) return CharSel_Run(2);
     players = gTsProgress->players;
     battleType = gTsProgress->battleType;
     loaded = gMenuArc5 == NULL;

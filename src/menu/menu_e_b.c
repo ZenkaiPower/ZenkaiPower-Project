@@ -2600,7 +2600,7 @@ s32 TeamSel_Run(s32 section) {
     s32 timeLimit;
     s32 cpuLevel;
 #ifdef PORT
-    s32 training = gProgress->mode == 45 && Port_ZenkaiEnabled();
+    s32 training = gProgress->mode == 45 && Port_ZenkaiPackEnabled();
     s32 botPicked = 0, botWait = 0;
     s32 selectFrames = PORT_SELECT_FRAMES, timerSlide = 0, stageAutoPicked = 0;
     sTeamSelTimedOut = 0;

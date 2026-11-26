@@ -21,14 +21,14 @@ source = r'''
 static BattleSetup battle;
 #define SETUP() (&battle)
 int Battle_GetMode(void) { return battle.rule.mode; }
-int Port_ZenkaiEnabled(void);
+int Port_ZenkaiPackEnabled(void);
 ''' + loader[fix_start:fix_end] + r'''
 static TeamSel selection;
 TeamSel *gTeamSel = &selection;
 static SaveData save;
 SaveData *gSaveData = &save;
-static int zenkai, rules[7], counts[2], controls[2], levels[2][5], seen[2], finished;
-int Port_ZenkaiEnabled(void) { return zenkai; }
+static int packEnabled, rules[7], counts[2], controls[2], levels[2][5], seen[2], finished;
+int Port_ZenkaiPackEnabled(void) { return packEnabled; }
 int Port_NetSession(void) { return 0; }
 int Port_NetActive(void) { return 0; }
 int Port_NetBotSide(void) { return -1; }
@@ -81,7 +81,7 @@ int main(void) {
    selection.side[side]->member[j].chara = side * 10 + j;
    selection.side[side]->member[j].color = j;
   }
-  for(zenkai = 0; zenkai <= 1; zenkai++) for(int training = 0; training <= zenkai; training++) {
+  for(packEnabled = 0; packEnabled <= 1; packEnabled++) for(int training = 0; training <= packEnabled; training++) {
    setup(training);
    assert(finished == 1 && counts[0] == a && counts[1] == b);
    assert(seen[0] == a && seen[1] == b && controls[0] == 0 && controls[1] == 2);
@@ -92,7 +92,7 @@ int main(void) {
     assert(levels[side][j] == (training ? -1 : BtlAiLevel_DuelBase(13)));
   }
  }
- zenkai = 0;
+ packEnabled = 0; /* Classic Mode and Original both use the single-fighter rule. */
  for(int count = 1; count <= 5; count++) {
   battle.rule.mode = 6;
   for(int side = 0; side < 2; side++) {

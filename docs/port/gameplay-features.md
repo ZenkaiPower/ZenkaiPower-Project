@@ -292,10 +292,10 @@ Checks: `python3 port/tests/battle/hp_drain.py` and
 
 ### Training regeneration
 
-In ZENKAI mode, **Ultimate Training -> Training** uses team selection with up to
-five fighters per side, without a DP limit. It keeps Training's dummy opponent,
-unlimited time, and regeneration settings. Original mode retains one-on-one
-Training. Tutorial lessons keep their existing battle setups.
+With **Sparking! Changes** active, **Ultimate Training -> Training** supports
+teams of up to five fighters per side without a DP limit. It keeps Training's
+dummy opponent, unlimited time, and regeneration settings. Classic Mode and
+Original mode use one-on-one Training. Tutorial lessons keep their existing battle setups.
 The CPU difficulty selected in the pause menu is retained when a fighter
 transforms or switches to a reserve teammate.
 

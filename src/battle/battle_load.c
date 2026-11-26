@@ -1498,8 +1498,8 @@ void BattleSetup_FixForMode(void) {
             break;
         case 6:
 #ifdef PORT
-            /* ZENKAI free Training keeps the teams selected in the menu. */
-            if (!Port_ZenkaiEnabled())
+            /* Sparking! Changes free Training keeps the teams selected in the menu. */
+            if (!Port_ZenkaiPackEnabled())
 #endif
             if (side->memberCount != 1) {
                 side->memberCount = 1;
