@@ -30,7 +30,7 @@ static uint32_t sRules;
 int Port_NetActive(void) {return active;}
 static uint32_t speed_bits(int p) {return (uint32_t)p<<16 | (p==120 ? RULE_FAST:0);}
 '''+ '\n'.join(functions)+r'''
-enum { NAME_LEN=32, NET_UNLOCK_WORDS=4, MAGIC=123, T_HELLO_ACK=2, NET_VERSION=13 };
+enum { NAME_LEN=32, NET_UNLOCK_WORDS=4, MAGIC=123, T_HELLO_ACK=2, NET_VERSION=14 };
 #define CAP_SPARKING 8u
 #define CAP_MARK 0x43410000u
 static const uint32_t kVersion=NET_VERSION;
@@ -88,3 +88,65 @@ with tempfile.TemporaryDirectory() as tmp:
                         '-DZENKAIPOWER_ONLINE_SPARKING_CHANGES='+str(enabled),str(c),'-o',str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
 print('Online rules: save eligibility, production greeting handlers for all peer combinations, rule/speed updates and disconnected state passed')
+
+
+profile_start=source.index('const OnlineFighterPick *Port_NetFighterPick(')
+profile_end=source.index('static void restore_custom(',profile_start)
+profile_test=r'''
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include "menu/port_fighter_memory.h"
+static int sSession=1,sMe,sResim, writes;
+enum { NET_CUSTOM_FIGHTERS=64, NET_CUSTOM_BYTES=NET_CUSTOM_FIGHTERS+sizeof(OnlineFighterMemory),
+       NET_CUSTOM_CHUNK=64, NET_CUSTOM_CHUNKS=(NET_CUSTOM_BYTES+63)/64,
+       NET_CUSTOM_ALL=(1u<<NET_CUSTOM_CHUNKS)-1 };
+static uint8_t sCustom[2][NET_CUSTOM_BYTES];
+static int sCustomReady[2]={1,0};
+static OnlineFighterMemory sFighterProfiles[2], saved;
+static uint32_t sCustomReceived;
+static void custom_sanitize(uint8_t *data) {(void)data;}
+int Port_FighterMemoryRead(int kind,void *data,unsigned size) {
+    assert(kind==FIGHTER_MEMORY_ONLINE && size==sizeof(saved));
+    if(!writes) return 0;
+    memcpy(data,&saved,size);return 1;
+}
+int Port_FighterMemoryWrite(int kind,const void *data,unsigned size) {
+    assert(kind==FIGHTER_MEMORY_ONLINE && size==sizeof(saved));
+    memcpy(&saved,data,size);writes++;return 1;
+}
+''' + source[profile_start:profile_end] + r'''
+int main(void) {
+    FighterMemorySlot slots[5]={{.col=4},{.col=2}};
+    Port_NetRememberFighters(0,0,slots,1,6,8);
+    assert(!writes);
+    sFighterProfiles[0].enabled=1;
+    Port_NetRememberFighters(0,0,slots,1,6,8);
+    assert(writes==1 && saved.mode[0].hasStage && saved.mode[0].slots[0].col==4);
+    assert(!Port_NetFighterPick(0,0)); /* disk writes leave the session profile intact */
+    Port_NetRememberFighters(0,1,slots,2,9,42);
+    Port_NetRememberFighters(0,0,slots+1,1,-1,0);
+    assert(writes==3 && FighterMemory_ReadWord(saved.mode[0].stage)==6);
+    assert(saved.mode[0].slots[0].col==2 && saved.mode[1].count==2);
+    unsigned char data[NET_CUSTOM_BYTES]={0};
+    memcpy(data+NET_CUSTOM_FIGHTERS,&saved,sizeof(saved));
+    for(unsigned i=0;i<NET_CUSTOM_CHUNKS;i++) {
+        unsigned offset=i*NET_CUSTOM_CHUNK, size=NET_CUSTOM_BYTES-offset;
+        if(size>NET_CUSTOM_CHUNK) size=NET_CUSTOM_CHUNK;
+        assert(custom_store_chunk(i,data+offset,size));
+    }
+    const OnlineFighterPick *peer=Port_NetFighterPick(1,1);
+    assert(peer && peer->count==2 && FighterMemory_ReadWord(peer->bgm)==42);
+    Port_NetRememberFighters(1,1,slots,2,5,6);
+    sResim=1;Port_NetRememberFighters(0,1,slots,2,5,6);
+    assert(writes==3);
+    sFighterProfiles[1].mode[1].count=6;
+    assert(!Port_NetFighterPick(1,1));
+    return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    c=Path(tmp)/'profile.c';exe=Path(tmp)/'profile';c.write_text(profile_test)
+    subprocess.run(['cc','-std=c99','-fsanitize=undefined','-I'+str(root/'include'),str(c),'-o',str(exe)],check=True)
+    subprocess.run([str(exe)],check=True)
+print('Online Battle Preferences profile exchange and local save checks passed')

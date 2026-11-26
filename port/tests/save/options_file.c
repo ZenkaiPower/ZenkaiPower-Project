@@ -31,15 +31,26 @@ int main(void) {
     assert(!Port_OptionsFileGamepadSlots(payload));
     Port_OptionsFileSetGamepadSlots(payload,0x12);
     assert(!Port_OptionsFileWrite(payload)); /* Original mode never writes the companion. */
+    unsigned char team[]={1,2,3,4}, teamRead[sizeof(team)];
+    assert(!Port_FighterMemoryWrite(0,team,sizeof(team)));
     Port_ZenkaiSelect();Port_ZenkaiCommit();Port_ZenkaiFinish();
     assert(Port_ZenkaiEnabled() && Port_OptionsFileRead(readback)==0);
+    assert(!Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)));
+    assert(Port_FighterMemoryWrite(0,team,sizeof(team)));
+    assert(!Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)-1));
+    assert(Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)) && !memcmp(teamRead,team,sizeof(team)));
+    unsigned char solo[]={8,9,10,11};
+    assert(Port_FighterMemoryWrite(1,solo,sizeof(solo)));
+    assert(Port_FighterMemoryRead(1,teamRead,sizeof(teamRead)) && !memcmp(teamRead,solo,sizeof(solo)));
+    assert(Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)) && !memcmp(teamRead,team,sizeof(team)));
+    Port_OptionsFileSetTeamMemory(payload,1);
     assert(Port_OptionsFileWrite(payload));
     assert(access("savegame/zenkaipower.sav",F_OK)!=0); /* no main-save IO */
     assert(Port_OptionsFileRead(readback)==1 && !memcmp(payload,readback,sizeof(payload)));
     assert(Port_OptionsFileDecode(readback,decoded) && !memcmp(values,decoded,sizeof(values)));
     assert(Port_OptionsFileDecodeBindings(readback,restored) && !memcmp(bindings,restored,sizeof(bindings)));
     assert(Port_OptionsFileDecodeGamepad(readback,padRestored) && !memcmp(gamepad,padRestored,sizeof(gamepad)));
-    assert(Port_OptionsFileGamepadSlots(readback)==0x12);
+    assert(Port_OptionsFileGamepadSlots(readback)==0x12 && Port_OptionsFileTeamMemory(readback));
     assert(Port_OptionsFileDecodePlayer2(readback,pc2out,pad2out));
     assert(!memcmp(pc2,pc2out,sizeof(pc2)) && !memcmp(pad2,pad2out,sizeof(pad2)));
     /* The exact v8 length still reads, retaining 1P bindings and metadata. */
@@ -94,6 +105,7 @@ int main(void) {
     payload[4]=255;assert(!Port_OptionsFileWrite(payload));
     setenv("ZENKAIPOWER_SAVES","session",1);
     assert(!Port_OptionsFileWrite(readback) && !Port_OptionsFileRead(readback));
-    puts("ZENKAI Options companion checks passed");
+    assert(!Port_FighterMemoryWrite(0,team,sizeof(team)) && !Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)));
+    puts("ZENKAI Options companion and team memory storage checks passed");
     return 0;
 }

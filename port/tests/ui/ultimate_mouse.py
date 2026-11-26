@@ -146,7 +146,37 @@ clear(); state.step={prefix}_STEP_PANEL; {name}_MouseInput(); CHECK(selected==9)
 clear(); state.step={prefix}_STEP_HELP; input.confirm=1; {name}_MouseInput(); CHECK(gPad[0].gamePressed & PADG_CROSS);
 '''
     if team:
+        source = (root / 'src/menu/menu_m_b.c').read_text()
+        start = source.index('typedef struct UbTeamMemory')
+        end = source.index('\n#endif', start)
+        setup += 'static int packEnabled; int Port_ZenkaiPackEnabled(void) { return packEnabled; }\n'
+        setup += r'''
+#include "menu/port_fighter_memory.h"
+static unsigned char memoryDisk[64];
+static unsigned int memorySize;
+static int memoryEnabled;
+int Port_TeamMemoryEnabled(void) { return memoryEnabled; }
+int Port_FighterMemoryWrite(int kind,const void *data,unsigned int size) {
+    CHECK(kind==FIGHTER_MEMORY_ULTIMATE_TEAM && size<=sizeof(memoryDisk));
+    for(unsigned int i=0;i<size;i++) memoryDisk[i]=((const unsigned char *)data)[i];
+    memorySize=size;
+    return 1;
+}
+int Port_FighterMemoryRead(int kind,void *data,unsigned int size) {
+    if(kind!=FIGHTER_MEMORY_ULTIMATE_TEAM || size!=memorySize) return 0;
+    for(unsigned int i=0;i<size;i++) ((unsigned char *)data)[i]=memoryDisk[i];
+    return 1;
+}
+'''
+        setup += source[start:end]
         checks+='''
+packEnabled=1; memoryEnabled=1; state.memberCount=2; menu.rows=5;
+state.team.member[1].col=3; UbTeamSel_Remember(); CHECK(memorySize>0);
+Port_UbTeamMemoryReset(); state.team.member[1].col=0; UbTeamSel_RestoreMemory();
+CHECK(state.team.member[1].col==3);
+CHECK(!UbTeamSel_AtRememberedEnd(1) && UbTeamSel_AtRememberedEnd(2) && !UbTeamSel_AtRememberedEnd(3));
+packEnabled=0; CHECK(!UbTeamSel_AtRememberedEnd(2));
+packEnabled=1; Port_UbTeamMemoryReset(); CHECK(!UbTeamSel_AtRememberedEnd(2));
 clear(); state.step=UBTEAM_STEP_TEAM; menu.teamMax=5; state.memberCount=2;
 input.confirm=1; target="mc_team_2"; UbTeamSel_MouseInput(); CHECK(state.cur==2 && (gPad[0].gamePressed & PADG_CROSS));
 clear(); input.confirm=1; target="mc_team_4"; UbTeamSel_MouseInput(); CHECK(state.cur==2 && !gPad[0].gamePressed);

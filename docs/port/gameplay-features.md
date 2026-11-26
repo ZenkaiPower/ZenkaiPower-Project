@@ -299,6 +299,11 @@ Original mode use one-on-one Training. Tutorial lessons keep their existing batt
 The CPU difficulty selected in the pause menu is retained when a fighter
 transforms or switches to a reserve teammate.
 
+With Sparking! Changes active, confirming the last remembered fighter on a
+side highlights **END**. This also applies to the separate Ultimate Battle
+team selector. The next empty slot can still be selected manually.
+**Options > General > Battle Preferences** keeps selections across launches when enabled. Local Team Duel and team Training share a record. Ultimate Battle, Dragon World Tour, and Dragon Net Battle have separate records.
+
 With **Sparking! Changes** active (Zenkai Mode with Classic Mode off),
 the native Training pause menus (battle modes 5 and 6) include
 **Training Settings** directly after COM Settings, with **Health Regeneration**,

@@ -2,6 +2,8 @@
 #include "sys/port_original_fixes.h"
 #include "menu/port_ultimate_art.h"
 #ifdef PORT
+#include "sys/port_zenkai.h"
+#include "menu/port_fighter_memory.h"
 extern void Port_ItemPanelDrawMenuArt(s32 side);
 extern void Port_ItemHelpDrawMenuArt(s32 item);
 #endif
@@ -21,6 +23,56 @@ extern void Port_ItemHelpDrawMenuArt(s32 item);
  */
 
 UbTeamSel *gUbTeamSel = NULL; /* 0x3B734C */
+#ifdef PORT
+typedef struct UbTeamMemory {
+    u8 count;
+    FighterMemorySlot slots[UB_MEMBER_MAX];
+} UbTeamMemory;
+static UbTeamMemory sUbMemory;
+static s32 sUbMemoryLoaded;
+
+void Port_UbTeamMemoryReset(void) {
+    sUbMemory.count=0;
+    sUbMemoryLoaded=0;
+}
+void Port_UbTeamMemoryPersist(void) {
+    if(Port_ZenkaiPackEnabled() && Port_TeamMemoryEnabled() && sUbMemory.count)
+        Port_FighterMemoryWrite(FIGHTER_MEMORY_ULTIMATE_TEAM,&sUbMemory,sizeof(sUbMemory));
+}
+static s32 UbTeamSel_AtRememberedEnd(s32 count) {
+    return Port_ZenkaiPackEnabled() && count==sUbMemory.count;
+}
+static void UbTeamSel_Remember(void) {
+    s32 i;
+    if(!Port_ZenkaiPackEnabled()) return;
+    memset(&sUbMemory,0,sizeof(sUbMemory));
+    sUbMemoryLoaded=1;
+    sUbMemory.count=gUbTeamSel->sel->memberCount;
+    for(i=0;i<sUbMemory.count;i++) {
+        const UbMember *m=&gUbTeamSel->sel->team.member[i];
+        sUbMemory.slots[i]=(FighterMemorySlot){m->col,m->row,m->form,0,0,m->plate,m->color};
+    }
+    Port_UbTeamMemoryPersist();
+}
+static void UbTeamSel_RestoreMemory(void) {
+    s32 i;
+    if(!Port_ZenkaiPackEnabled()) return;
+    if(!sUbMemoryLoaded) {
+        UbTeamMemory memory;
+        if(Port_TeamMemoryEnabled() && Port_FighterMemoryRead(FIGHTER_MEMORY_ULTIMATE_TEAM,&memory,sizeof(memory)) &&
+           memory.count<=UB_MEMBER_MAX) sUbMemory=memory;
+        sUbMemoryLoaded=1;
+    }
+    for(i=0;i<sUbMemory.count;i++) {
+        const FighterMemorySlot *pick=&sUbMemory.slots[i];
+        UbMember *member=&gUbTeamSel->sel->team.member[i];
+        if(!FighterMemory_ValidSlot(pick,UB_COLS,gUbTeamSel->rows,1)) continue;
+        member->col=pick->col; member->row=pick->row; member->form=pick->form;
+        member->plate=pick->plate; member->color=pick->color;
+    }
+}
+#endif
+
 
 /* The common resources of the main executable (include/sys/common.h). */
 typedef struct UbCommonRes {
@@ -405,6 +457,9 @@ void UbTeamSel_Init(s32 section) {
     gUbTeamSel->faceRes = Heap_Alloc(0x20800, 0x20, 0, 2);
     gUbTeamSel->sel = &gUbTeamSel->state;
     gUbTeamSel->sel->team = UB_PROG->team;
+#ifdef PORT
+    UbTeamSel_RestoreMemory();
+#endif
     gUbTeamSel->loadState = UBSEL_LOAD_IDLE;
     /* a remembered cursor on a cell that cannot be chosen any more goes back to column 0, row 0 */
     for (j = 0; j < UB_MEMBER_MAX; j++) {
@@ -974,7 +1029,11 @@ void UbTeamSel_Input(s32 *result) {
                 /* it was a new member: the cursor goes to the next free slot, or to the menu plate when full */
                 gUbTeamSel->sel->memberCount = gUbTeamSel->sel->cur + 1;
                 gUbTeamSel->sel->cur = gUbTeamSel->sel->memberCount;
-                if (gUbTeamSel->sel->cur >= gUbTeamSel->teamMax) {
+                if (gUbTeamSel->sel->cur >= gUbTeamSel->teamMax
+#ifdef PORT
+                    || UbTeamSel_AtRememberedEnd(gUbTeamSel->sel->memberCount)
+#endif
+                ) {
                     gUbTeamSel->sel->cur = UB_CUR_MENU;
                 }
             }
@@ -1271,6 +1330,9 @@ s32 UbTeamSel_Run(s32 section) {
                 ColorFade_StartOut(0, 0, 0, 0x14);
                 /* hand the choice to the mode */
                 UB_PROG->team = gUbTeamSel->sel->team;
+#ifdef PORT
+                UbTeamSel_Remember();
+#endif
             }
         } else if (gUbTeamSel->endStep == UBSEL_END_NONE) {
             UbTeamSel_Input(&result);

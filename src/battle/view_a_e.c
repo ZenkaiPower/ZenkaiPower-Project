@@ -57,6 +57,16 @@ void Progress_Init(void) {
 /* Clears the parts of the progress block that do not survive a return to the title (also called by Save_*). */
 void Progress_ClearSession(void) {
     s32 i;
+#ifdef PORT
+    extern void Port_TeamMemoryReset(void);
+    extern void Port_UbTeamMemoryReset(void);
+    Port_TeamMemoryReset();
+    Port_UbTeamMemoryReset();
+    extern void Port_UbSoloMemoryReset(void);
+    Port_UbSoloMemoryReset();
+    extern void Port_TournamentMemoryReset(void);
+    Port_TournamentMemoryReset();
+#endif
 
     if (gProgress != NULL) {
         memset(gProgress->unk30, 0, sizeof(gProgress->unk30));

@@ -69,6 +69,15 @@ int Port_OptionsSaveCommitAsync(void);
 int Port_OptionsFileRead(void *payload);
 int Port_OptionsFileWrite(const void *payload);
 void Port_SettingsGameCommit(void);
+/* Offline team selection memory. */
+int Port_TeamMemoryEnabled(void);
+void Port_TeamMemoryApply(int enabled);
+void Port_TeamMemoryReset(void);
+void Port_TeamMemoryPersist(void);
+void Port_SoloMemoryReset(void);
+void Port_SoloMemoryPersist(void);
+int Port_FighterMemoryRead(int kind, void *data, unsigned int size);
+int Port_FighterMemoryWrite(int kind, const void *data, unsigned int size);
 /* A tagged character/line pair travels through the normal positional voice queue. */
 #define PORT_ZENKAI_VOICE_TAG 0x40000000
 int Port_ZenkaiMoveVoice(void *object, int slot, int line);

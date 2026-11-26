@@ -32,7 +32,7 @@ int main(void) {
         if (!strcmp(kPortText[i].id, "options/value/off"))
             assert(catalog.present[i] && !strcmp(catalog.text[i], "Off"));
     }
-    assert(optionRows == 89);
+    assert(optionRows == 91);
     tr_port_load("port", "en");
     strcpy(sLocale, "en");
     __atomic_store_n(&sReady, 1, __ATOMIC_RELEASE);

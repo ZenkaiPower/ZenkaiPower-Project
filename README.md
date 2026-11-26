@@ -241,6 +241,10 @@ Add a pause menu to the training mode, allowing players to adjust training setti
 
 <img src="./figs/training-settings.gif" width="320" data-carousel-sparking="true" data-carousel-caption="Training mode with team battles and health, ki, and blast stock regeneration toggles."/>
 
+### Battle Preferences
+
+Optionally remember your characters, stage, and music when exiting the game. In team battles, confirming the last remembered character moves the cursor to **END**.
+
 ### Difficulty
 
 Game modes raises base CPU difficulty, making the game a little more challenging. Duel retains the original five levels. Max CPU level stays the same and no CPU level or behavior was changed or added to the game.

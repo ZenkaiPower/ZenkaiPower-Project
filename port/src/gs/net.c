@@ -75,7 +75,8 @@ enum { T_HELLO = 1, T_HELLO_ACK = 2, T_INPUT = 3, T_BYE = 4, T_PING = 5, T_PONG 
    the old way took them for input). 1 was releases 0.1.8 and 0.1.9, which said no version. */
 /* 12: bots can select transformed fighters; both peers must use the same selection RNG. */
 /* 13: both source saves negotiate Sparking! Changes before simulation starts. */
-enum { NET_VERSION = 13, IN_HEAD = 44 }; /* 3 (0.1.15): the host's battle rules travel with its choices.
+/* 14: the synchronized selection profile also carries remembered battle picks. */
+enum { NET_VERSION = 14, IN_HEAD = 44 }; /* 3 (0.1.15): the host's battle rules travel with its choices.
    4 (0.1.34): a session's start-up no longer follows the player's "Skip logos" / "Skip intro video" (0.1.32 and
    0.1.33 with either on computed another start-up than the other side and the two never agreed again: such a copy
    must not be let into a match); the input packets carry the sender's check value (sync_*, below), 12 bytes more
@@ -362,19 +363,24 @@ static int auto_delay(int rttMs) {
 
 static int sMode = -1; /* 0 off, 1 host, 2 join */
 static int sSock = -1, sMe, sDelay = 2, sConnected, sLoss, sLagMs;
+static int sResim;
 static int sSession; /* A session started from Dragon Net Battle (below), not a plain connected run. */
 /* Six 32-bit character words, two stage words and one music word; exchanged before the session's shared boot. */
 static uint32_t sUnlocks[2][NET_UNLOCK_WORDS];
 
+#include "../../../include/menu/port_fighter_memory.h"
+#include "../../../include/sys/port_zenkai.h"
 /* Fixed game-save layout: customization slots, saved fighters and inventory.
    Capacity is separate from this contiguous range. Never copy money or settings. */
 enum {
     NET_CUSTOM_OFFSET = 0x1808, NET_CUSTOM_SAVE_BYTES = 0x3028 - 0x1808,
-    NET_CUSTOM_BYTES = NET_CUSTOM_SAVE_BYTES + 4, NET_CUSTOM_CHUNK = 768,
+    NET_CUSTOM_FIGHTERS = NET_CUSTOM_SAVE_BYTES + 4,
+    NET_CUSTOM_BYTES = NET_CUSTOM_FIGHTERS + sizeof(OnlineFighterMemory), NET_CUSTOM_CHUNK = 768,
     NET_CUSTOM_CHUNKS = (NET_CUSTOM_BYTES + NET_CUSTOM_CHUNK - 1) / NET_CUSTOM_CHUNK,
     NET_CUSTOM_ALL = (1u << NET_CUSTOM_CHUNKS) - 1
 };
 static uint8_t sCustom[2][NET_CUSTOM_BYTES];
+static OnlineFighterMemory sFighterProfiles[2];
 static uint32_t sCustomReceived, sCustomAcked;
 static int sCustomReady[2];
 
@@ -409,6 +415,7 @@ static void capture_custom(int player) {
     int i;
     int32_t empty = -1;
     memset(sCustom, 0, sizeof(sCustom));
+    memset(sFighterProfiles,0,sizeof(sFighterProfiles));
     memset(sCustomReady, 0, sizeof(sCustomReady));
     for (i = 0; i < 14; i++) memcpy(sCustom[player] + 4 + 97 * 0x38 + i * 0x1C + 0x18, &empty, 4);
     if (gSaveData != NULL) {
@@ -429,6 +436,33 @@ void Port_NetCustomApply(int player) {
     memcpy(gSaveData + NET_CUSTOM_OFFSET, sCustom[player] + 4, NET_CUSTOM_SAVE_BYTES);
 }
 
+const OnlineFighterPick *Port_NetFighterPick(int side,int team) {
+    if(!sSession || side<0 || side>1 || !sCustomReady[side]) return NULL;
+    const OnlineFighterMemory *memory=&sFighterProfiles[side];
+    const OnlineFighterPick *pick=&memory->mode[!!team];
+    return memory->enabled==1 && pick->count>0 && pick->count<=(team ? 5:1) ? pick:NULL;
+}
+void Port_NetRememberFighters(int side,int team,const FighterMemorySlot *slots,int count,int stage,int bgm) {
+    OnlineFighterMemory memory;
+    if(!sSession || side<0 || side>1 || side!=sMe || sResim || !sCustomReady[side] || count<1 || count>(team ? 5:1)) return;
+    memory=sFighterProfiles[side];
+    if(memory.enabled!=1) return;
+    /* Keep the exchanged profile immutable for deterministic selector replay.
+       Read the previous publication to retain the other battle type. */
+    OnlineFighterMemory saved;
+    if(Port_FighterMemoryRead(FIGHTER_MEMORY_ONLINE,&saved,sizeof(saved)) && saved.enabled==1)
+        memory=saved;
+    OnlineFighterPick *pick=&memory.mode[!!team];
+    memset(pick->slots,0,sizeof(pick->slots));
+    pick->count=(unsigned char)count;
+    memcpy(pick->slots,slots,count*sizeof(*slots));
+    if(stage>=0) {
+        pick->hasStage=1;
+        FighterMemory_StoreWord(pick->stage,stage);
+        FighterMemory_StoreWord(pick->bgm,bgm);
+    }
+    Port_FighterMemoryWrite(FIGHTER_MEMORY_ONLINE,&memory,sizeof(memory));
+}
 /* Immutable chunks: duplicates only repeat acknowledgments, never replace a profile. */
 static int custom_store_chunk(uint32_t chunk, const uint8_t *data, uint32_t bytes) {
     unsigned offset, expected;
@@ -442,6 +476,7 @@ static int custom_store_chunk(uint32_t chunk, const uint8_t *data, uint32_t byte
         sCustomReceived |= 1u << chunk;
         if (sCustomReceived == NET_CUSTOM_ALL) {
             custom_sanitize(sCustom[!sMe]);
+            memcpy(&sFighterProfiles[!sMe],sCustom[!sMe]+NET_CUSTOM_FIGHTERS,sizeof(sFighterProfiles[!sMe]));
             sCustomReady[!sMe] = 1;
         }
     }
@@ -464,6 +499,7 @@ static void restore_custom(int player) {
     }
     custom_sanitize(data);
     memcpy(sCustom[player], data, sizeof(data));
+    memcpy(&sFighterProfiles[player],data+NET_CUSTOM_FIGHTERS,sizeof(sFighterProfiles[player]));
     sCustomReady[player] = 1;
 }
 
@@ -520,6 +556,13 @@ static void capture_unlocks(int player) {
     capture_source_metadata();
     memset(sUnlocks, 0, sizeof(sUnlocks));
     capture_custom(player);
+    if(sSourceZenkai && !sSourceClassic && Port_TeamMemoryEnabled()) {
+        OnlineFighterMemory memory={0};
+        Port_FighterMemoryRead(FIGHTER_MEMORY_ONLINE,&memory,sizeof(memory));
+        memory.enabled=1;
+        sFighterProfiles[player]=memory;
+        memcpy(sCustom[player]+NET_CUSTOM_FIGHTERS,&memory,sizeof(memory));
+    }
     if (getenv("ZENKAIPOWER_NET_BOT") != NULL) {
         /* All 161 characters, 35 stages and 20 music tracks (Save_UnlockAll).
            Advertise these as the bot's unlocks without changing a human save. */
@@ -596,7 +639,7 @@ extern int Port_RollCan(void), Port_RollSave(void); /* gs/state.c */
 extern void Port_RollBack(int k);
 extern int gPortResim;
 int Port_NetWarp(void);
-static int sRollMax, sResim, sRollBegun;
+static int sRollMax, sRollBegun;
 static int sResultScreen, sResultSolo;
 
 void Port_NetResultScreen(int on) {

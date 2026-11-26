@@ -7,6 +7,7 @@
 #ifdef PORT
 #include "menu/port_ultimate_mouse.h"
 #include "menu/port_tour_rules.h"
+#include "menu/port_fighter_memory.h"
 #endif
 
 ESel *gEntrySel = NULL; /* 0x3B5910 */
@@ -197,6 +198,55 @@ void EntrySel_ClipGoto(s32 movie, s32 kind, char *label) {
     Res_RelocateOffsets(&res, res, res)
 
 /* Loads and unpacks the screen (section `section` of archive 4), builds its four movies and the grid. */
+#ifdef PORT
+typedef struct TournamentMemory {
+    u8 count;
+    FighterMemorySlot slots[ESEL_ENTRY_MAX];
+} TournamentMemory;
+static TournamentMemory sTournamentMemory;
+static s32 sTournamentLoaded;
+
+void Port_TournamentMemoryReset(void) {
+    sTournamentMemory.count=0;
+    sTournamentLoaded=0;
+}
+void Port_TournamentMemoryPersist(void) {
+    if(Port_ZenkaiPackEnabled() && Port_TeamMemoryEnabled() && sTournamentMemory.count)
+        Port_FighterMemoryWrite(FIGHTER_MEMORY_TOURNAMENT,&sTournamentMemory,sizeof(sTournamentMemory));
+}
+static void EntrySel_Remember(void) {
+    s32 i;
+    if(!Port_ZenkaiPackEnabled() || TOUR_PROG->t.tour==TOUR_YAMCHA) return;
+    memset(&sTournamentMemory,0,sizeof(sTournamentMemory));
+    sTournamentLoaded=1;
+    sTournamentMemory.count=TOUR_PROG->t.entryNum;
+    for(i=0;i<sTournamentMemory.count;i++) {
+        const ESelEntry *m=&gEntrySel->sel->entry[i];
+        sTournamentMemory.slots[i]=(FighterMemorySlot){m->col,m->row,m->form,m->recCol,m->recRow,m->custom,m->costume};
+    }
+    Port_TournamentMemoryPersist();
+}
+static void EntrySel_RestoreMemory(void) {
+    s32 i;
+    if(!Port_ZenkaiPackEnabled() || !Port_TeamMemoryEnabled() || TOUR_PROG->t.tour==TOUR_YAMCHA) return;
+    if(!sTournamentLoaded) {
+        TournamentMemory memory;
+        if(Port_FighterMemoryRead(FIGHTER_MEMORY_TOURNAMENT,&memory,sizeof(memory)) &&
+           memory.count<=ESEL_ENTRY_MAX) sTournamentMemory=memory;
+        sTournamentLoaded=1;
+    }
+    for(i=0;i<sTournamentMemory.count && i<TOUR_PROG->t.entryNum;i++) {
+        const FighterMemorySlot *pick=&sTournamentMemory.slots[i];
+        ESelEntry *entry=&gEntrySel->sel->entry[i];
+        if(!FighterMemory_ValidSlot(pick,ESEL_COLS,gEntrySel->rows,2) ||
+           !ChrGrid_IsSelectable(gEntrySel->grid,pick->col+pick->row*ESEL_COLS)) continue;
+        entry->col=pick->col; entry->row=pick->row; entry->form=pick->form;
+        entry->recCol=pick->customCol; entry->recRow=pick->customRow;
+        entry->custom=pick->plate; entry->costume=pick->color;
+    }
+}
+#endif
+
 void EntrySel_Init(s32 section) {
     MTexRes *res = NULL;
     s32 movie;
@@ -384,6 +434,9 @@ void EntrySel_Init(s32 section) {
 #endif
         break;
     }
+#ifdef PORT
+    EntrySel_RestoreMemory();
+#endif
     EntrySel_SwapRowTex();
     gEntrySel->sel->image = gEntrySel->sel->rowChara[ES_CUR.col];
     gEntrySel->voiceLine = -1;
@@ -1184,6 +1237,9 @@ s32 EntrySel_Run(s32 section) {
                 s32 i;
 
                 ColorFade_StartOut(0, 0, 0, 0x14);
+#ifdef PORT
+                EntrySel_Remember();
+#endif
                 /* hand the entrants to the tournament */
                 for (i = 0; i < TOUR_PROG->t.entryNum; i++) {
                     TOUR_PROG->t.entrant[i].chara = gEntrySel->sel->entry[i].chara;

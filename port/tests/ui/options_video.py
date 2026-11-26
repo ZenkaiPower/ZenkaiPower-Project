@@ -70,6 +70,14 @@ extern "C" void Port_ClashSquareApply(int) {}
 extern "C" int Port_VirtualGamepad(void) { return 0; }
 extern "C" void Port_VirtualGamepadApply(int) {}
 static int controllerStyle;
+static int rememberTeams, teamWrites;
+int Port_TeamMemoryEnabled(void) { return rememberTeams; }
+void Port_TeamMemoryApply(int enabled) { rememberTeams=enabled; }
+void Port_TeamMemoryPersist(void) { teamWrites++; }
+void Port_SoloMemoryPersist(void) {}
+void Port_UbTeamMemoryPersist(void) {}
+void Port_UbSoloMemoryPersist(void) {}
+void Port_TournamentMemoryPersist(void) {}
 extern "C" int Port_ControllerStyle(void) { return controllerStyle; }
 extern "C" void Port_ControllerStyleApply(int style) { controllerStyle=style; }
 
@@ -153,9 +161,7 @@ static int sOptionPackConfirm,packOn=1,packCanDisable=1;
 int Port_ZenkaiPackEnabled(void) { return packOn; }
 int Port_ZenkaiPackCanDisable(void) { return packCanDisable; }
 int Port_ZenkaiPackDisable(void) { if(!packCanDisable) return 0;packCanDisable=0;packOn=0;return 1; }
-static int Option_PortAvailable(int row) {
- return row==PORT_CLASSIC_OPTION_ROW ? packCanDisable:Port_OptionsAvailable(row);
-}
+'''+header[header.index('static int Option_PortAvailable('):header.index('static s32 sOptionVideoRow')]+r'''
 
 static int resetAnswer;
 void Option_UpdateReset(void) {
@@ -396,20 +402,38 @@ int main(void) {
     option.state=OPT_ST_TOP;option.cursor=PORT_OPTION_GENERAL;
     wiiAvailable=0;native_video_apply();key(0,PADG_CROSS);
     for(int i=0;i<32;i++) Option_PortAdvance();
-    assert(sOptionSettingsCategory==PORT_OPTION_GENERAL_CATEGORY && Option_PortSettingCount()==7);
+    assert(sOptionSettingsCategory==PORT_OPTION_GENERAL_CATEGORY && Option_PortSettingCount()==8);
     assert(!strcmp(Option_PortHeading(),"General"));
-    const int generalOrder[]={16,17,18,21,19,20,PORT_CLASSIC_OPTION_ROW};
-    for(int i=0;i<7;i++) assert(Option_PortSettingRow(i)==generalOrder[i]);
+    const int generalOrder[]={19,21,PORT_TEAM_MEMORY_OPTION_ROW,20,18,17,16,PORT_CLASSIC_OPTION_ROW};
+    for(int i=0;i<8;i++) assert(Option_PortSettingRow(i)==generalOrder[i]);
+    assert(Option_PortDescriptor(2)->defaultValue==1);
+    sOptionVideoRow=2;key(0,PADG_CROSS);key(PADG_RIGHT,0);assert(!rememberTeams && !teamWrites);
+    key(0,PADG_TRIANGLE);key(0,0);assert(!rememberTeams && !teamWrites);
+    key(0,PADG_CROSS);key(PADG_RIGHT,0);key(0,PADG_CROSS);key(0,0);
+    assert(rememberTeams && teamWrites==1 && option.dirty);
+    unsigned char teamOptionSave[0x4000]={0};
+    Port_OptionsSaveSync(teamOptionSave);
+    assert(Port_OptionsFileTeamMemory(sOptionsSnapshot));
+    unsigned char preference[PORT_OPTIONS_FILE_BYTES];
+    memcpy(preference,sOptionsSnapshot,sizeof(preference));
+    Port_OptionsFileSetControllerStyle(preference,1);
+    assert(Port_OptionsFileTeamMemory(preference));
+    Port_OptionsFileSetTeamMemory(preference,0);
+    assert(!Port_OptionsFileTeamMemory(preference) && Port_OptionsFileControllerStyle(preference));
+    unsigned char legacyPreference[PORT_OPTIONS_FILE_BYTES]={0};
+    assert(Port_OptionsFileTeamMemory(legacyPreference));
+    sOptionVideoRow=8;key(0,PADG_CROSS);resetAnswer=1;key(0,0);
+    assert(rememberTeams);
     Port_OptionsVideoChange(17,1);native_video_apply();assert(prefs["skip_intro"]==1);
     Port_OptionsCategoryDefaults(PORT_OPTION_GENERAL_CATEGORY);native_video_apply();assert(prefs["skip_intro"]==0);
-    japaneseAvailable=0;native_video_apply();sOptionVideoRow=4;
+    japaneseAvailable=0;native_video_apply();sOptionVideoRow=0;
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE);
     Port_OptionsVideoChange(19,1);native_video_apply();assert(prefs["game_version"]==0);
     japaneseAvailable=1;native_video_apply();Port_OptionsVideoChange(19,1);native_video_apply();assert(prefs["game_version"]==1);
-    sOptionVideoRow=5;key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE);
+    sOptionVideoRow=3;key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE);
     wiiAvailable=1;native_video_apply();prefs["dragon_net_mode"]=0;native_video_apply();assert(prefs["dragon_net_mode"]==1);
-    sOptionVideoRow=6;assert(!strcmp(Option_PortDescriptor(6)->label,"Classic Mode"));
-    assert(Option_PortSettingGet(6)==0 && Option_PortAvailable(PORT_CLASSIC_OPTION_ROW));
+    sOptionVideoRow=7;assert(!strcmp(Option_PortDescriptor(7)->label,"Classic Mode"));
+    assert(Option_PortSettingGet(7)==0 && Option_PortAvailable(PORT_CLASSIC_OPTION_ROW));
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PICKER);
     key(PADG_LEFT,0);assert(option.value==1 && packOn);
     key(0,PADG_TRIANGLE);key(0,0);assert(packOn && !sOptionPackConfirm);
@@ -420,14 +444,18 @@ int main(void) {
     key(0,PADG_CROSS);key(PADG_LEFT,0);key(0,PADG_CROSS);key(0,0);
     resetAnswer=1;key(0,0);assert(!packOn && !packCanDisable && option.dirty);
     assert(!Option_PortAvailable(PORT_CLASSIC_OPTION_ROW) && Option_PortSettingGet(6)==1);
-    assert(Option_PortSettingCount()==7 && Option_PortSettingRow(6)==PORT_CLASSIC_OPTION_ROW);
+    assert(Option_PortSettingCount()==8 && sOptionVideoRow==6 && Option_PortSettingRow(6)==PORT_CLASSIC_OPTION_ROW);
+    const int classicOrder[]={19,21,20,18,17,16,PORT_CLASSIC_OPTION_ROW,PORT_TEAM_MEMORY_OPTION_ROW};
+    for(int i=0;i<8;i++) assert(Option_PortSettingRow(i)==classicOrder[i]);
+    key(PADG_DOWN,0);assert(sOptionVideoRow==7 && !Option_PortSettingGet(7));
+    key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE && rememberTeams);
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE && !sOptionPackConfirm);
     Port_OptionsCategoryDefaults(PORT_OPTION_GENERAL_CATEGORY);native_video_apply();assert(!packOn);
     packOn=1;packCanDisable=0;
-    assert(Option_PortSettingCount()==7 && Option_PortSettingGet(6)==0);
-    sOptionVideoRow=5;key(PADG_DOWN,0);assert(sOptionVideoRow==6);
+    assert(Option_PortSettingCount()==8 && Option_PortSettingGet(7)==0);
+    sOptionVideoRow=6;key(PADG_DOWN,0);assert(sOptionVideoRow==7);
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE && packOn);
-    key(PADG_DOWN,0);assert(sOptionVideoRow==7);
+    key(PADG_DOWN,0);assert(sOptionVideoRow==8);
     key(PADG_DOWN,0);assert(sOptionVideoRow==0);
     key(0,PADG_TRIANGLE);for(int i=0;i<16;i++) Option_PortAdvance();
     assert(option.state==OPT_ST_TOP && option.cursor==PORT_OPTION_GENERAL);
@@ -512,7 +540,7 @@ int main(void) {
     Port_OptionsVideoChange(0,1);assert(video.scale==before); /* queued, not applied on game thread */
     int queued=Port_OptionsVideoGet(0);native_video_apply();assert(video.scale==sPortVideoScales[queued]);
     assert(Port_OptionsCategoryRow(0,sPortOptionCounts[0]-1)==PORT_FPS_OPTION_ROW);
-    assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,6)==PORT_CLASSIC_OPTION_ROW);
+    assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,7)==PORT_CLASSIC_OPTION_ROW);
     Port_OptionsVideoChange(PORT_FPS_OPTION_ROW,1);native_video_apply();
     assert(Port_OptionsVideoGet(PORT_FPS_OPTION_ROW)==1);
     Port_OptionsVideoDefaults();native_video_apply();

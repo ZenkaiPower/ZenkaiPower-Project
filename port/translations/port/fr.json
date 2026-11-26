@@ -415,6 +415,14 @@
       "original": "Network Mode",
       "text": "Mode réseau"
     },
+    "options/setting/remember-teams": {
+      "original": "Battle Preferences",
+      "text": "Préférences de combat"
+    },
+    "options/help/remember-teams": {
+      "original": "Keep your characters, stage, and music last selection when exiting the game.",
+      "text": "Conserve les derniers personnages, le terrain et la musique choisis lorsque tu quittes le jeu."
+    },
     "options/setting/autosave": {
       "original": "Autosave",
       "text": "Sauvegarde automatique"

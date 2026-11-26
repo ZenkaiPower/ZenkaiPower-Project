@@ -415,6 +415,14 @@
       "original": "Network Mode",
       "text": "Netzwerkmodus"
     },
+    "options/setting/remember-teams": {
+      "original": "Battle Preferences",
+      "text": "Kampfeinstellungen"
+    },
+    "options/help/remember-teams": {
+      "original": "Keep your characters, stage, and music last selection when exiting the game.",
+      "text": "Beim Beenden des Spiels die zuletzt gewählten Kämpfer, die Arena und die Musik behalten."
+    },
     "options/setting/autosave": {
       "original": "Autosave",
       "text": "Automatisches Speichern"

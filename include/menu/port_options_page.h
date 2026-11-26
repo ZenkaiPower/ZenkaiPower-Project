@@ -17,8 +17,16 @@ extern s32 Port_ZenkaiEnabled(void);
 extern int Port_ZenkaiPackEnabled(void);
 extern int Port_ZenkaiPackCanDisable(void);
 extern int Port_ZenkaiPackDisable(void);
+extern int Port_TeamMemoryEnabled(void);
+extern void Port_TeamMemoryApply(int enabled);
+extern void Port_TeamMemoryPersist(void);
+extern void Port_SoloMemoryPersist(void);
+extern void Port_UbTeamMemoryPersist(void);
+extern void Port_UbSoloMemoryPersist(void);
+extern void Port_TournamentMemoryPersist(void);
 static s32 sOptionPackConfirm;
 static int Option_PortAvailable(int row) {
+    if(row==PORT_TEAM_MEMORY_OPTION_ROW) return Port_ZenkaiPackEnabled();
     return row==PORT_CLASSIC_OPTION_ROW ? Port_ZenkaiPackCanDisable():Port_OptionsAvailable(row);
 }
 static s32 sOptionVideoRow,sOptionVideoFirst;
@@ -67,6 +75,11 @@ static s32 Option_PortSettingCount(void) {
     return sPortOptionCounts[sOptionSettingsCategory];
 }
 static s32 Option_PortSettingRow(s32 row) {
+    if(sOptionSettingsCategory==PORT_OPTION_GENERAL_CATEGORY && !Port_ZenkaiPackEnabled()) {
+        static const s32 classicRows[]={19,PORT_AUTOSAVE_OPTION_OFFSET,PORT_NETWORK_OPTION_OFFSET,
+            18,17,16,PORT_CLASSIC_OPTION_ROW,PORT_TEAM_MEMORY_OPTION_ROW};
+        return classicRows[row];
+    }
     return Port_OptionsCategoryRow(sOptionSettingsCategory,row);
 }
 static const PortVideoOption *Option_PortDescriptor(s32 row) {
@@ -74,11 +87,28 @@ static const PortVideoOption *Option_PortDescriptor(s32 row) {
 }
 static s32 Option_PortSettingGet(s32 row) {
     if(Option_PortSettingRow(row)==PORT_CLASSIC_OPTION_ROW) return !Port_ZenkaiPackEnabled();
+    if(Option_PortSettingRow(row)==PORT_TEAM_MEMORY_OPTION_ROW) return Port_ZenkaiPackEnabled() && Port_TeamMemoryEnabled();
     return Port_OptionsVideoGet(Option_PortSettingRow(row));
+}
+static void Option_PortSetTeamMemory(s32 enabled) {
+    if(enabled==Port_TeamMemoryEnabled()) return;
+    Port_TeamMemoryApply(enabled);
+    gOption->dirty=1;
+    if(enabled) {
+        Port_TeamMemoryPersist();
+        Port_SoloMemoryPersist();
+        Port_UbTeamMemoryPersist();
+        Port_UbSoloMemoryPersist();
+        Port_TournamentMemoryPersist();
+    }
 }
 static void Option_PortSettingChange(s32 row,s32 direction) {
     /* This save-owned choice commits only after its separate confirmation. */
     if(Option_PortSettingRow(row)==PORT_CLASSIC_OPTION_ROW) return;
+    if(Option_PortSettingRow(row)==PORT_TEAM_MEMORY_OPTION_ROW) {
+        Option_PortSetTeamMemory(!Port_TeamMemoryEnabled());
+        return;
+    }
     Port_OptionsVideoChange(Option_PortSettingRow(row),direction);
 }
 static void Option_PortCancelEdit(void) {
@@ -91,9 +121,14 @@ static void Option_PortCancelEdit(void) {
 }
 static void Option_PortDefaults(void) {
     if(sOptionPackConfirm) {
-        if(Port_ZenkaiPackDisable()) gOption->dirty=1;
+        if(Port_ZenkaiPackDisable()) {
+            gOption->dirty=1;
+            sOptionVideoRow--; /* Classic Mode moves up one row. */
+        }
         return;
     }
+    if(sOptionSettingsCategory==PORT_OPTION_GENERAL_CATEGORY && Port_ZenkaiPackEnabled())
+        Option_PortSetTeamMemory(Port_OptionsDescriptor(PORT_TEAM_MEMORY_OPTION_ROW)->defaultValue);
     Port_OptionsCategoryDefaults(sOptionSettingsCategory);
 }
 /* Both save policies defer persistence to the native Options exit flow. */

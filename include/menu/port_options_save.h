@@ -225,6 +225,15 @@ static void Port_OptionsFileSetControllerStyle(void *data,int xbox) {
     unsigned char *p=(unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
     p[2]=(p[2]&~2)|(xbox ? 2:0);
 }
+/* Native mirror byte 2: bit 2 is the stored value. Bit 3 marks an explicit choice. */
+static int Port_OptionsFileTeamMemory(const void *data) {
+    const unsigned char *p=(const unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
+    return !(p[2]&8) || (p[2]&4)!=0;
+}
+static void Port_OptionsFileSetTeamMemory(void *data,int enabled) {
+    unsigned char *p=(unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
+    p[2]=(p[2]&~4)|8|(enabled ? 4:0);
+}
 static void Port_OptionsFileApplyNative(const void *data,void *save) {
     const unsigned char *p=(const unsigned char *)data+8+PORT_OPTIONS_SAVE_BYTES;
     unsigned char *s=(unsigned char *)save;

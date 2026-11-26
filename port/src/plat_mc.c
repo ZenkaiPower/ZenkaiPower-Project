@@ -489,6 +489,45 @@ int Port_OptionsFileWrite(const void *payload) {
     pthread_mutex_unlock(&sOptionsFileLock);
     return result;
 }
+/* The personal lineup record is separate so closing the game after a battle
+   does not require another gameplay save or a rewrite of the Options file. */
+#include "../../include/menu/port_fighter_memory.h"
+static int fighter_memory_path(char *path,size_t size,int kind) {
+    static const char *const names[]={"teams","fighters","ultimate-teams","ultimate-fighters","online-fighters","tournament-fighters"};
+    const char *session=getenv("ZENKAIPOWER_SAVES");
+    if(kind<0 || kind>FIGHTER_MEMORY_TOURNAMENT) return 0;
+    if(session) {
+        /* The online selector caches only this profile in the real ZENKAI
+           directory. All gameplay saves still use the isolated session card. */
+        if(kind!=FIGHTER_MEMORY_ONLINE || strcmp(session,"net_session") ||
+           !Port_NetActive || !Port_NetActive()) return 0;
+    } else if(!Port_ZenkaiEnabled()) return 0;
+    return snprintf(path,size,"%s/zenkaipower.sav.%s",Port_SaveDirectory(),names[kind])<(int)size;
+}
+int Port_FighterMemoryRead(int kind, void *data, unsigned int size) {
+    char path[640];
+    FILE *file;
+    int ok;
+    if(!fighter_memory_path(path,sizeof(path),kind)) return 0;
+    file=Port_ZenkaiOpen(path,1);
+    if(!file) return 0;
+    ok=fread(data,1,size,file)==size && fgetc(file)==EOF && !ferror(file);
+    fclose(file);
+    return ok;
+}
+int Port_FighterMemoryWrite(int kind, const void *data, unsigned int size) {
+    char path[640];
+    FILE *file;
+    int ok;
+    if(!fighter_memory_path(path,sizeof(path),kind)) return 0;
+    if(!options_parent_prepare(path)) return 0;
+    file=Port_PackTempFile();
+    if(!file) return 0;
+    ok=fwrite(data,1,size,file)==size && Port_ZenkaiFlush(path,file);
+    fclose(file);
+    if(!ok) fprintf(stderr,"Unable to save fighter selection memory: %s\n",path);
+    return ok;
+}
 /* The online name is read and written only from the checksummed .options file.
    A name-only companion is allowed before the first gameplay save. */
 int Port_OptionsNameRead(char *name,int size) {

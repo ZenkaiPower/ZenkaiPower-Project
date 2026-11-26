@@ -19,6 +19,7 @@ extern void Port_NetSharedUnlocksApply(void);
 #include "sys/pad.h"
 #ifdef PORT
 #include "menu/port_selection_mouse.h"
+#include "menu/port_fighter_memory.h"
 #include "menu/port_bot_items.h"
 #include "menu/port_selection_net_target.h"
 #endif
@@ -418,6 +419,79 @@ void CharSel_ClipGoto(s32 flash, s32 side, s32 kind, char *label) {
 /* Builds the screen: unpacks its section, binds the textures of the five movies, builds each side's character
    grid, the stage grid and the music list from the save's unlock bits, restores the last choice from gProgress,
    loads both portraits and the stage picture, starts the music. */
+#ifdef PORT
+typedef struct SoloMemory {
+    u8 version;
+    FighterMemorySlot slot[CHARSEL_SIDES];
+    u8 stage[4], bgm[4];
+} SoloMemory;
+static SoloMemory sSoloMemory;
+static s32 sSoloMemoryLoaded;
+
+static s32 CharSel_UseMemory(void) {
+    return Port_ZenkaiPackEnabled() && !Port_NetSession() && !Port_NetActive();
+}
+void Port_SoloMemoryReset(void) {
+    memset(&sSoloMemory,0,sizeof(sSoloMemory));
+    sSoloMemoryLoaded=0;
+}
+void Port_SoloMemoryPersist(void) {
+    if(Port_TeamMemoryEnabled() && CharSel_UseMemory())
+        Port_FighterMemoryWrite(1,&sSoloMemory,sizeof(sSoloMemory));
+}
+static void CharSel_Remember(void) {
+    s32 side;
+    if(Port_NetSession()) {
+        for(side=0;side<CHARSEL_SIDES;side++) {
+            const CharSelSide *m=gCharSel->side[side];
+            FighterMemorySlot pick={m->col,m->row,m->form,m->customCol,m->customRow,m->customPlate,m->colorPlate};
+            Port_NetRememberFighters(side,0,&pick,1,side==gPortNetStagePicker ? CSPROG->stage:-1,CSPROG->bgm);
+        }
+        return;
+    }
+    if(!CharSel_UseMemory()) return;
+    sSoloMemory.version=1;
+    sSoloMemoryLoaded=1;
+    for(side=0;side<CHARSEL_SIDES;side++) {
+        const CharSelSide *pick=gCharSel->side[side];
+        FighterMemorySlot slot={pick->col,pick->row,pick->form,pick->customCol,
+            pick->customRow,pick->customPlate,pick->colorPlate};
+        sSoloMemory.slot[side]=slot;
+    }
+    FighterMemory_StoreWord(sSoloMemory.stage,CSPROG->stage);
+    FighterMemory_StoreWord(sSoloMemory.bgm,CSPROG->bgm);
+    Port_SoloMemoryPersist();
+}
+static void CharSel_RestoreMemory(s32 *stageCell,s32 *bgm) {
+    s32 side;
+    const OnlineFighterPick *stagePick=NULL;
+    if(Port_NetSession()) stagePick=Port_NetFighterPick(gPortNetStagePicker,0);
+    else if(!CharSel_UseMemory() || !Port_TeamMemoryEnabled()) return;
+    if(!Port_NetSession() && !sSoloMemoryLoaded) {
+        SoloMemory memory;
+        if(Port_FighterMemoryRead(1,&memory,sizeof(memory)) && memory.version==1)
+            sSoloMemory=memory;
+        sSoloMemoryLoaded=1;
+    }
+    if(!Port_NetSession() && sSoloMemory.version!=1) return;
+    for(side=0;side<CHARSEL_SIDES;side++) {
+        CharSelSide *pick=gCharSel->side[side];
+        const OnlineFighterPick *online=Port_NetSession() ? Port_NetFighterPick(side,0):NULL;
+        if(Port_NetSession() && !online) continue;
+        const FighterMemorySlot *slot=online ? &online->slots[0]:&sSoloMemory.slot[side];
+        if(!FighterMemory_ValidSlot(slot,MCHR_COLS,gCharSel->rows[side],MCHR_CUSTOM_MAX/MCHR_COLS))
+            continue;
+        pick->col=slot->col; pick->row=slot->row; pick->form=slot->form;
+        pick->customCol=slot->customCol; pick->customRow=slot->customRow;
+        pick->customPlate=slot->plate; pick->colorPlate=slot->color;
+    }
+    if(Port_NetSession() && (!stagePick || stagePick->hasStage!=1)) return;
+    u32 stage=FighterMemory_ReadWord(stagePick ? stagePick->stage:sSoloMemory.stage);
+    *stageCell=stage<(u32)(CHARSEL_STAGE_COLS*gCharSel->stageRows) ? (s32)stage:0;
+    *bgm=(s32)FighterMemory_ReadWord(stagePick ? stagePick->bgm:sSoloMemory.bgm);
+}
+#endif
+
 void CharSel_Init(s32 section) {
     MTexRes *res = NULL;
     s32 i;
@@ -759,6 +833,20 @@ void CharSel_Init(s32 section) {
     gCharSel->stage = &gCharSel->stageData;
     *(CharSelPick *)gCharSel->side[0] = CSPROG->side[0].pick;
     *(CharSelPick *)gCharSel->side[1] = CSPROG->side[1].pick;
+#ifdef PORT
+    gCharSel->players = CSPROG->players;
+    s32 stageCell=CSPROG->stage, bgm=CSPROG->bgm;
+    CharSel_RestoreMemory(&stageCell,&bgm);
+    stageCols = 6;
+    stageRows = 6;
+    gCharSel->stage->col = stageCell % stageCols;
+    gCharSel->stage->row = stageCell / stageRows;
+    for (i = 0; i < gCharSel->bgmCount; i++) {
+        if (gCharSel->bgmIds[i] == bgm) {
+            gCharSel->stage->bgm = i;
+        }
+    }
+#else
     gCharSel->players = CSPROG->players;
     stageCols = 6;
     stageRows = 6;
@@ -769,6 +857,7 @@ void CharSel_Init(s32 section) {
             gCharSel->stage->bgm = i;
         }
     }
+#endif
     gCharSel->faceState = CHARSEL_LOAD_IDLE;
     for (i = 0; i < CHARSEL_SIDES; i++) {
         if (!ChrGrid_IsSelectable(gCharSel->cells[i], gCharSel->side[i]->col + gCharSel->side[i]->row * 7)) {
@@ -777,7 +866,11 @@ void CharSel_Init(s32 section) {
             CSPROG->side[i].pick = *(CharSelPick *)gCharSel->side[i];
         }
     }
+#ifdef PORT
+    if (!StgGrid_IsSelectable(gCharSel->stageIds, stageCell)) {
+#else
     if (!StgGrid_IsSelectable(gCharSel->stageIds, CSPROG->stage)) {
+#endif
         CSPROG->stage = 0;
         gCharSel->stage->col = 0;
         gCharSel->stage->row = 0;
@@ -2261,6 +2354,9 @@ s32 CharSel_Run(s32 section) {
                 CSPROG->side[1].pick = *(CharSelPick *)gCharSel->side[1];
                 CSPROG->stage = gCharSel->stage->col + gCharSel->stage->row * CHARSEL_STAGE_COLS;
                 CSPROG->bgm = gCharSel->bgmIds[gCharSel->stage->bgmPlaying];
+#ifdef PORT
+                CharSel_Remember();
+#endif
             }
         } else {
 #ifdef PORT

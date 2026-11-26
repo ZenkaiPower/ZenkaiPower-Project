@@ -9,9 +9,9 @@ source = r'''
 int main() {
  assert(Port_OptionsCategoryRow(0,sPortOptionCounts[0]-1)==PORT_FPS_OPTION_ROW);
  const PortVideoOption &option=sPortVideoOptions[0];
- assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,3)==21);
- assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,4)==19);
- assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,5)==20);
+ assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,1)==21);
+ assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,0)==19);
+ assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,3)==20);
  for(int row=0;row<8;row++) assert(Port_OptionsCategoryRow(1,row)==8+row);
 #ifdef __ANDROID__
  assert(sPortOptionCounts[0]==8);

@@ -135,6 +135,8 @@ static const struct { const char *id, *original; } kPortText[] = {
     {"options/setting/language-selection", "Language Selection"},
     {"options/setting/game-edition", "Game Edition"},
     {"options/setting/network-mode", "Network Mode"},
+    {"options/setting/remember-teams", "Battle Preferences"},
+    {"options/help/remember-teams", "Keep your characters, stage, and music last selection when exiting the game."},
     {"options/setting/autosave", "Autosave"},
     {"options/help/resolution", "Set the internal rendering resolution."},
     {"options/help/aspect-ratio", "Change the screen aspect ratio."},

@@ -1,6 +1,8 @@
 #include "common.h"
 #include "menu/port_ultimate_art.h"
 #ifdef PORT
+#include "sys/port_zenkai.h"
+#include "menu/port_fighter_memory.h"
 extern void Port_ItemPanelDrawMenuArt(s32 side);
 extern void Port_ItemHelpDrawMenuArt(s32 item);
 #endif
@@ -21,6 +23,43 @@ SoloSel *gSoloSel = NULL; /* 0x3B7348 */
 
 #define SS_CUR (gSoloSel->sel->entry)
 #define SS_CELL (gSoloSel->grid[SS_CUR.row * SOLOSEL_COLS + SS_CUR.col])
+
+#ifdef PORT
+typedef struct UbSoloMemory {
+    u8 valid;
+    FighterMemorySlot pick;
+} UbSoloMemory;
+static UbSoloMemory sUbSoloMemory;
+static s32 sUbSoloMemoryLoaded;
+void Port_UbSoloMemoryReset(void) {
+    sUbSoloMemory.valid=0;
+    sUbSoloMemoryLoaded=0;
+}
+void Port_UbSoloMemoryPersist(void) {
+    if(Port_ZenkaiPackEnabled() && Port_TeamMemoryEnabled() && sUbSoloMemory.valid)
+        Port_FighterMemoryWrite(FIGHTER_MEMORY_ULTIMATE_SOLO,&sUbSoloMemory,sizeof(sUbSoloMemory));
+}
+static void SoloSel_Remember(void) {
+    if(!Port_ZenkaiPackEnabled()) return;
+    sUbSoloMemory.valid=1;
+    sUbSoloMemoryLoaded=1;
+    sUbSoloMemory.pick=(FighterMemorySlot){SS_CUR.col,SS_CUR.row,SS_CUR.form,0,0,SS_CUR.custom,SS_CUR.costume};
+    Port_UbSoloMemoryPersist();
+}
+static void SoloSel_RestoreMemory(void) {
+    if(!Port_ZenkaiPackEnabled()) return;
+    if(!sUbSoloMemoryLoaded) {
+        UbSoloMemory memory;
+        if(Port_TeamMemoryEnabled() && Port_FighterMemoryRead(FIGHTER_MEMORY_ULTIMATE_SOLO,&memory,sizeof(memory)) &&
+           memory.valid==1) sUbSoloMemory=memory;
+        sUbSoloMemoryLoaded=1;
+    }
+    const FighterMemorySlot *pick=&sUbSoloMemory.pick;
+    if(sUbSoloMemory.valid!=1 || !FighterMemory_ValidSlot(pick,SOLOSEL_COLS,gSoloSel->rows,1)) return;
+    SS_CUR.col=pick->col; SS_CUR.row=pick->row; SS_CUR.form=pick->form;
+    SS_CUR.custom=pick->plate; SS_CUR.costume=pick->color;
+}
+#endif
 
 /* The cursor moved to another grid row: the seven chips take the characters of the new row. */
 void SoloSel_SwapRowTex(void) {
@@ -244,6 +283,9 @@ void SoloSel_Init(s32 section) {
     gSoloSel->imageRes = Heap_Alloc(0x20800, 0x20, 0, 2);
     gSoloSel->sel = &gSoloSel->state;
     gSoloSel->sel->entry = SOLO_PROG->lastEntry;
+#ifdef PORT
+    SoloSel_RestoreMemory();
+#endif
     gSoloSel->loadState = SOLOSEL_LOAD_SHOWN;
     if (!ChrGrid_IsSelectable(gSoloSel->grid, SS_CUR.col + SS_CUR.row * SOLOSEL_COLS)) {
         memset(gSoloSel->sel, 0, sizeof(LSelEntry));
@@ -863,6 +905,9 @@ s32 SoloSel_Run(s32 section) {
                 ColorFade_StartOut(0, 0, 0, 0x14);
                 /* hand the choice to the mode */
                 SOLO_PROG->lastEntry = gSoloSel->sel->entry;
+#ifdef PORT
+                SoloSel_Remember();
+#endif
             }
         } else if (gSoloSel->endStep == SOLOSEL_END_NONE) {
             SoloSel_Input(&result);

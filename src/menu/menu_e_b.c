@@ -21,6 +21,7 @@ extern void Port_NetSharedUnlocksApply(void);
 #include "sys/pad.h"
 #ifdef PORT
 #include "menu/port_selection_mouse.h"
+#include "menu/port_fighter_memory.h"
 #include "menu/port_bot_items.h"
 #include "menu/port_selection_net_target.h"
 #endif
@@ -497,10 +498,120 @@ void TeamSel_ClipGoto(s32 flash, s32 side, s32 kind, char *label) {
     Res_RelocateOffsets(&res, res, res)
 
 /* Loads and unpacks the screen (section `section` of archive 5), builds the grids and restores the last choices. */
+#ifdef PORT
+/* The selector rebuilds items from the current save as each slot is confirmed.
+   Keep only the cursor choices needed to repeat the lineup. */
+typedef struct TeamMemory {
+    u8 version;
+    u8 count[TEAMSEL_SIDES];
+    FighterMemorySlot slot[TEAMSEL_SIDES][TS_MEMBER_MAX];
+    u8 stage[4], bgm[4];
+} TeamMemory;
+static TeamMemory sTeamMemory;
+static s32 sTeamMemoryEnabled=1, sTeamMemoryLoaded;
+
+int Port_TeamMemoryEnabled(void) { return sTeamMemoryEnabled; }
+void Port_TeamMemoryApply(int enabled) { sTeamMemoryEnabled=enabled!=0; }
+void Port_TeamMemoryReset(void) {
+    memset(&sTeamMemory,0,sizeof(sTeamMemory));
+    sTeamMemoryLoaded=0;
+    Port_SoloMemoryReset();
+}
+static s32 TeamSel_UseMemory(void) {
+    return Port_ZenkaiPackEnabled() && !Port_NetSession() && !Port_NetActive();
+}
+void Port_TeamMemoryPersist(void) {
+    if(sTeamMemoryEnabled && TeamSel_UseMemory())
+        Port_FighterMemoryWrite(0,&sTeamMemory,sizeof(sTeamMemory));
+}
+static s32 TeamSel_NextRememberedSlot(s32 side,s32 count) {
+    if(Port_NetSession()) {
+        const OnlineFighterPick *pick=Port_NetFighterPick(side,1);
+        return Port_ZenkaiPackEnabled() && pick && count==pick->count ? TS_CUR_MENU:count;
+    }
+    return TeamSel_UseMemory() && count==sTeamMemory.count[side] ? TS_CUR_MENU:count;
+}
+static void TeamSel_Remember(void) {
+    s32 side,slot;
+    if(Port_NetSession()) {
+        for(side=0;side<TEAMSEL_SIDES;side++) {
+            FighterMemorySlot picks[TS_MEMBER_MAX];
+            s32 count=gTeamSel->side[side]->memberCount;
+            for(slot=0;slot<count;slot++) {
+                const TsMember *m=&gTeamSel->side[side]->member[slot];
+                picks[slot]=(FighterMemorySlot){m->col,m->row,m->form,m->customCol,m->customRow,m->plate,m->color};
+            }
+            Port_NetRememberFighters(side,1,picks,count,side==gPortNetStagePicker ? gTsProgress->stageCell:-1,gTsProgress->bgm);
+        }
+        return;
+    }
+    if(!TeamSel_UseMemory()) return;
+    memset(&sTeamMemory,0,sizeof(sTeamMemory));
+    sTeamMemory.version=1;
+    sTeamMemoryLoaded=1;
+    for(side=0;side<TEAMSEL_SIDES;side++) {
+        sTeamMemory.count[side]=gTeamSel->side[side]->memberCount;
+        for(slot=0;slot<sTeamMemory.count[side];slot++) {
+            const TsMember *member=&gTeamSel->side[side]->member[slot];
+            FighterMemorySlot pick={member->col,member->row,member->form,member->customCol,
+                member->customRow,member->plate,member->color};
+            sTeamMemory.slot[side][slot]=pick;
+        }
+    }
+    FighterMemory_StoreWord(sTeamMemory.stage,gTsProgress->stageCell);
+    FighterMemory_StoreWord(sTeamMemory.bgm,gTsProgress->bgm);
+    Port_TeamMemoryPersist();
+}
+static void TeamSel_RestoreMemory(s32 *stageCell,s32 *bgm) {
+    s32 side,slot;
+    const OnlineFighterPick *stagePick=NULL;
+    if(Port_NetSession()) stagePick=Port_NetFighterPick(gPortNetStagePicker,1);
+    else if(!TeamSel_UseMemory()) return;
+    if(!Port_NetSession() && !sTeamMemoryLoaded) {
+        if(sTeamMemoryEnabled) {
+            TeamMemory memory;
+            if(Port_FighterMemoryRead(0,&memory,sizeof(memory)) && memory.version==1 &&
+               memory.count[0]>0 && memory.count[0]<=TS_MEMBER_MAX &&
+               memory.count[1]>0 && memory.count[1]<=TS_MEMBER_MAX) {
+                sTeamMemory=memory;
+            }
+        }
+        sTeamMemoryLoaded=1;
+    }
+    if(!Port_NetSession() && !sTeamMemory.version) return;
+    for(side=0;side<TEAMSEL_SIDES;side++) {
+        const OnlineFighterPick *online=Port_NetSession() ? Port_NetFighterPick(side,1):NULL;
+        if(Port_NetSession() && !online) continue;
+        s32 count=online ? online->count:sTeamMemory.count[side];
+        for(slot=0;slot<count;slot++) {
+            TsMember *member=&gTeamSel->side[side]->member[slot];
+            const FighterMemorySlot *pick=online ? &online->slots[slot]:&sTeamMemory.slot[side][slot];
+            memset(member,0,sizeof(*member));
+            member->col=side;
+            if(!FighterMemory_ValidSlot(pick,TS_COLS,gTeamSel->rows[side],TS_CUSTOM_ROWS)) continue;
+            member->col=pick->col; member->row=pick->row; member->form=pick->form;
+            member->customCol=pick->customCol; member->customRow=pick->customRow; member->plate=pick->plate; member->color=pick->color;
+        }
+        for(;slot<TS_MEMBER_MAX;slot++) {
+            TsMember *member=&gTeamSel->side[side]->member[slot];
+            memset(member,0,sizeof(*member));
+            member->col=side;
+        }
+    }
+    if(Port_NetSession() && (!stagePick || stagePick->hasStage!=1)) return;
+    u32 stage=FighterMemory_ReadWord(stagePick ? stagePick->stage:sTeamMemory.stage);
+    *stageCell=stage<(u32)(sPortStageRows*TS_STAGE_COLS) ? (s32)stage:0;
+    *bgm=(s32)FighterMemory_ReadWord(stagePick ? stagePick->bgm:sTeamMemory.bgm);
+}
+#endif
+
 void TeamSel_Init(s32 section) {
     MTexRes *res = NULL;
     s32 i;
     s32 j;
+#ifdef PORT
+    s32 stageCell=gTsProgress->stageCell, bgm=gTsProgress->bgm;
+#endif
 
     gTeamSel = Heap_Alloc(sizeof(TeamSel), 0x20, 0, 2);
     memset(gTeamSel, 0, sizeof(TeamSel));
@@ -816,6 +927,9 @@ void TeamSel_Init(s32 section) {
     gTeamSel->stage = &gTeamSel->stageData;
     *(TsTeam *)gTeamSel->side[0] = gTsProgress->team[0];
     *(TsTeam *)gTeamSel->side[1] = gTsProgress->team[1];
+#ifdef PORT
+    TeamSel_RestoreMemory(&stageCell,&bgm);
+#endif
     gTeamSel->players = gTsProgress->players;
     gTeamSel->battleType = gTsProgress->battleType;
     gTeamSel->dpLevel = gTsProgress->dpLevel;
@@ -824,11 +938,20 @@ void TeamSel_Init(s32 section) {
         s32 cols = TS_STAGE_COLS;
         s32 rows = TS_STAGE_COLS;
 
+#ifdef PORT
+        gTeamSel->stage->col = stageCell % cols;
+        gTeamSel->stage->row = stageCell / rows;
+#else
         gTeamSel->stage->col = gTsProgress->stageCell % cols;
         gTeamSel->stage->row = gTsProgress->stageCell / rows;
+#endif
     }
     for (i = 0; i < gTeamSel->bgmCount; i++) {
+#ifdef PORT
+        if (gTeamSel->bgmIds[i] == bgm) {
+#else
         if (gTeamSel->bgmIds[i] == gTsProgress->bgm) {
+#endif
             gTeamSel->stage->bgmCursor = i;
         }
     }
@@ -857,7 +980,11 @@ void TeamSel_Init(s32 section) {
             }
         }
     }
+#ifdef PORT
+    if (!StgGrid_IsSelectable(gTeamSel->stageIds, stageCell)) {
+#else
     if (!StgGrid_IsSelectable(gTeamSel->stageIds, gTsProgress->stageCell)) {
+#endif
         gTsProgress->stageCell = 0;
         gTeamSel->stage->col = 0;
         gTeamSel->stage->row = 0;
@@ -2230,6 +2357,9 @@ f32 TeamSel_Input(s32 *result) {
                         /* it was a new member: the cursor goes to the next free slot */
                         CUR_SIDE->memberCount = CUR_SIDE->cur + 1;
                         CUR_SIDE->cur = CUR_SIDE->memberCount;
+#ifdef PORT
+                        CUR_SIDE->cur = TeamSel_NextRememberedSlot(CUR_N, CUR_SIDE->memberCount);
+#endif
                     }
                     TeamSel_SetTeamTex(CUR_N);
                     TeamSel_ClipGoto(CUR_N + 1, CUR_N, TEAMSEL_CLIP_TEAM, "fl_on_start");
@@ -2662,6 +2792,9 @@ s32 TeamSel_Run(s32 section) {
                 gTsProgress->team[1] = *(TsTeam *)gTeamSel->side[1];
                 gTsProgress->stageCell = gTeamSel->stage->col + gTeamSel->stage->row * TS_STAGE_COLS;
                 gTsProgress->bgm = gTeamSel->bgmIds[gTeamSel->stage->bgm];
+#ifdef PORT
+                TeamSel_Remember();
+#endif
             }
             continue;
         }

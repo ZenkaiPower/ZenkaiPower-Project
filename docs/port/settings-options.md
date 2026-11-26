@@ -65,12 +65,13 @@ Screen
   Default (native Screen settings)
 
 General (four settings visible at a time)
-  Startup Logos
-  Intro Movie
-  Language Selection
-  Autosave
   Game Edition
+  Autosave
+  Battle Preferences
   Network Mode
+  Language Selection
+  Intro Movie
+  Startup Logos
   Classic Mode
   Default (General preferences)
 
@@ -297,9 +298,11 @@ Game Edition is dimmed and cannot be activated without extracted Japanese soundt
 
 Startup settings apply on the next launch. Language Selection Off uses the saved language; the first launch still asks when no valid language has been saved. In ZENKAI mode, that locale is available from the options companion before the game save is loaded. Network Mode reuses the existing online/LAN handling; the LAN host address remains configurable in external settings.
 
-General displays the stable host IDs in order 16, 17, 18, 21, 19, 20, then the save-owned Classic Mode row 23. Use `Option_PortSettingRow` for descriptor lookup, input, availability and drawing. `Port_OptionsCategoryDefaults` resets only the selected category, and `Port_OptionsAvailable` guards both native input and host writes. Disabled rows use the same RGB `0x58/0x80` tint as disabled Dragon Net Battle controls, applied to both artwork and captions without reducing alpha. They accept pointer/controller focus and play normal navigation/confirm sounds, but activation cannot open a selector or change a value. Focus uses the native selected timeline with the disabled tint retained; native row animations and decorations remain intact. Keep render loops bounded by the category count as well as the four-row viewport.
+General uses stable host IDs regardless of its display order and moves Battle Preferences below Classic Mode when Classic Mode is active. Use `Option_PortSettingRow` for descriptor lookup, input, availability and drawing. `Port_OptionsCategoryDefaults` resets only the selected category, and `Port_OptionsAvailable` guards both native input and host writes. Disabled rows use the same RGB `0x58/0x80` tint as disabled Dragon Net Battle controls, applied to both artwork and captions without reducing alpha. They accept pointer/controller focus and play normal navigation/confirm sounds, but activation cannot open a selector or change a value. Focus uses the native selected timeline with the disabled tint retained; native row animations and decorations remain intact. Keep render loops bounded by the category count as well as the four-row viewport.
 
 General remains accessible without Wii assets; only Network Mode is disabled. Network Mode uses the native two-button selector. With Wii assets available, a legacy Disabled (`dragon_net_mode=0`) preference migrates to Online. Autosave uses the existing `save_quick` setting and is included only in General Default.
+
+**Battle Preferences** defaults to On with Sparking! Changes. In Classic Mode it appears disabled below Classic Mode. Once the option is saved, confirmed picks are restored across launches. Local 1 vs. 1 and Team Battle keep separate fighter, stage, and music selections. Ultimate Battle keeps separate solo and team picks, and Dragon World Tour keeps player entrants for events that allow fighter selection. Events with assigned stages, music, or fighters follow their event rules. Dragon Net Battle saves the local player's picks separately for 1 vs. 1 and teams, and uses the stage chooser's remembered stage and music. The preference lives in the Options companion. Selection records are written beside the ZENKAI save. General Default restores On with Sparking! Changes.
 
 ## Saving port settings in ZENKAI mode
 
@@ -333,8 +336,7 @@ Startup Logos, Intro Movie and Language Selection use positive On=show/play sema
 
 ## Classic Mode (save-owned General option)
 
-General always displays Classic Mode after Network Mode as its seventh
-row. It is enabled only while the current save can still disable the Zenkai pack. Its descriptor-only
+General displays Classic Mode after Startup Logos. It is enabled only while the current save can still disable the Zenkai pack. Its descriptor-only
 flattened row is `PORT_CLASSIC_OPTION_ROW` (23). The existing 23 persisted ZOP rows
 stay unchanged: the choice belongs to the main save, not the Options companion.
 It is exposed only in the in-game menu and managed on the game thread.

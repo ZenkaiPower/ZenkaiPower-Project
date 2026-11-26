@@ -43,13 +43,14 @@ static const char *const sPortVideoFrameNameIds[]={"options/value/30","options/v
 #define PORT_OPTION_SETTING_COUNT 23
 /* Save-owned choice: descriptor/display row only, never part of ZOP options. */
 #define PORT_CLASSIC_OPTION_ROW 23
+#define PORT_TEAM_MEMORY_OPTION_ROW 24
 static const char *const sPortOptionCategories[]={"Video Settings","Visual Effects","General"};
 static const char *const sPortOptionCategoryIds[]={"options/category/video","options/category/battle-effects","options/general/title"};
 /* Display order is independent of the persisted ZOP row indices. */
 #ifdef __ANDROID__
-static const int sPortOptionCounts[]={8,8,7};
+static const int sPortOptionCounts[]={8,8,8};
 #else
-static const int sPortOptionCounts[]={9,8,7};
+static const int sPortOptionCounts[]={9,8,8};
 #endif
 /* Display rows can omit settings without changing their backing indices. */
 static int Port_OptionsCategoryRow(int category,int row) {
@@ -58,7 +59,7 @@ static int Port_OptionsCategoryRow(int category,int row) {
     if(category==0 && row>=6) return row+1; /* Graphics API is desktop-only. */
 #endif
     if(category==PORT_OPTION_GENERAL_CATEGORY) {
-        static const int generalRows[]={16,17,18,PORT_AUTOSAVE_OPTION_OFFSET,19,PORT_NETWORK_OPTION_OFFSET,PORT_CLASSIC_OPTION_ROW};
+        static const int generalRows[]={19,PORT_AUTOSAVE_OPTION_OFFSET,PORT_TEAM_MEMORY_OPTION_ROW,PORT_NETWORK_OPTION_OFFSET,18,17,16,PORT_CLASSIC_OPTION_ROW};
         return generalRows[row];
     }
     return category==1 ? PORT_VIDEO_OPTION_COUNT+row:row;
@@ -117,6 +118,12 @@ static const PortVideoOption sPortFpsOption={
 static const PortVideoOption *Port_OptionsDescriptor(int row) {
     if(row==PORT_FPS_OPTION_ROW) return &sPortFpsOption;
     if(row==PORT_CLASSIC_OPTION_ROW) return &sPortGeneralOptions[3];
+    if(row==PORT_TEAM_MEMORY_OPTION_ROW) {
+        static const PortVideoOption memory={"Battle Preferences",sPortVideoToggle,sPortVideoToggleNames,2,1,
+            "Keep your characters, stage, and music last selection when exiting the game.",
+            "options/setting/remember-teams","options/help/remember-teams",sPortVideoToggleNameIds};
+        return &memory;
+    }
     if(row<8) return &sPortVideoOptions[row];
     if(row<16) return &sPortBattleEffects[row-8];
     if(row<19) return &sPortVisualOptions[row-16];
