@@ -54,11 +54,11 @@ static void input(int repeat,int pressed) {
 int main() {
     option.state=OPT_ITEM_CTRL;option.cursor=PORT_PLAYER1_CONTROLLER_ENTRY;
 #ifdef __ANDROID__
+    assert(sOptionControllerOrder[0]==OPT_ITEM_VIB);
     assert(sOptionControllerOrder[3]==PORT_CLASH_CONTROLLER_ENTRY);
     input(0,PADG_CROSS);assert(sOptionPcPlayerMenu && option.cursor==PORT_GAMEPAD_CONTROLLER_ENTRY);
     input(0,PADG_TRIANGLE);assert(!sOptionPcPlayerMenu);
     input(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER2_CONTROLLER_ENTRY);
-    input(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_VIB);
     input(PADG_DOWN,0);assert(option.cursor==PORT_CLASH_CONTROLLER_ENTRY);
     input(PADG_DOWN,0);assert(option.cursor==PORT_STYLE_CONTROLLER_ENTRY);
     input(PADG_DOWN,0);assert(option.cursor==PORT_VIRTUAL_CONTROLLER_ENTRY);
@@ -72,7 +72,7 @@ int main() {
     input(0,PADG_CROSS);assert(option.value==0);
     input(PADG_RIGHT,0);input(0,PADG_CROSS);assert(enabled==1 && option.dirty);
     input(0,0);input(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_CTRL_RESET);
-    input(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY);
+    input(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_VIB);
 #else
     input(0,PADG_CROSS);assert(option.cursor==PORT_PC_CONTROLLER_ENTRY);
 #endif

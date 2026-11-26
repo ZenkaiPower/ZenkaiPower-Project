@@ -39,6 +39,10 @@ int Port_FlashMenuMouseHit(int scope,const char *name,float w,float h,float pivo
 #define PADG_TRIANGLE 0x400
 #define OPT_ST_TOP 0
 #define OPT_ITEM_CTRL 4
+#define OPT_ITEM_SCREEN 2
+#define OPT_ITEM_TYPE 7
+#define OPT_ITEM_SCR2 8
+#define OPT_ITEM_SCR_RESET 10
 static int sOptionPcGamepad,sOptionPcPlayer,sOptionPcPlayerMenu;
 static int Option_PcInput(void) { return 0; }
 static int Option_PcFooter(void) { return 0; }
@@ -121,7 +125,7 @@ int MenuTranslation_PortTextCopy(const char *id,const char *fallback,char *out,i
 }
 static int sOptionFromPage,sOptionTopFirst,sOptionSettingsCategory,sOptionReturningTop;
 static float sOptionTopScroll;
-static const int sOptionTopOrder[]={1,2,3,4,PORT_OPTION_MORE,5};
+static const int sOptionTopOrder[]={1,2,3,4,PORT_OPTION_GENERAL,5};
 void Option_PortPlates(int visible) { plates=visible; }
 static int msgOpens;
 void MsgWin_Open(void) { msg=1;msgOpens++; }
@@ -159,8 +163,9 @@ void Option_UpdateReset(void) {
     sOptionPackConfirm=0;
     option.state=PORT_OPTION_VIDEO_PAGE;
 }
-#define OPT_VOICE(n) ((void)0)
-'''+top+r'''
+static int lastVoice,voiceCount;
+#define OPT_VOICE(n) (voiceCount++,lastVoice=(n))
+'''+header[header.index('enum { PORT_SCREEN_VIDEO'):header.index('static s32 sOptionTopFirst')]+top+r'''
 void Ps_PageSet(void) {}
 '''+header[header.index('enum { PORT_OPTION_CUSTOM_PICKER'):header.index('static s32 sOptionVideoEditing')]+header[header.index('static s32 Option_PortHit('):header.index('static void Option_PortPlates(')]+header[header.index('static void Option_PortVideoEnsure('):header.index('/* Return 1 when')]+header[a:b]+header[header.index('static const char *Option_PortHeading('):header.index('/* Use the original footer,')]+header[header.index('static void Option_PortPrepareFooter(void) {'):header.index('/* Same native blue/gold decoration')]+r'''
 static void key(int repeat,int pressed) {
@@ -173,7 +178,8 @@ int main(void) {
     key(PADG_DOWN,0);assert(option.cursor==1);
     key(PADG_UP,0);assert(option.cursor==5);
     key(PADG_UP,0);assert(option.cursor==6);
-    key(0,PADG_CROSS);assert(option.state==PORT_OPTION_MORE_PAGE && plates && msg && sOptionVideoPhase==-16 && pageChanges==1 && msgOpens==0);
+    option.cursor=OPT_ITEM_SCREEN;
+    key(0,PADG_CROSS);assert(option.state==OPT_ITEM_SCREEN && plates && msg && sOptionVideoPhase==-16 && pageChanges==1 && msgOpens==0);
     key(0,PADG_CROSS);assert(video.scale==0); /* opening animation blocks input */
     for(int i=0;i<15;i++) {
         Option_PortAdvance();assert(sOptionVideoPhase<0 && plates);
@@ -182,10 +188,10 @@ int main(void) {
     Option_PortAdvance();assert(sOptionVideoPhase==0 && !plates);
     key(0,PADG_CROSS);assert(video.scale==0); /* submenu entry has not completed */
     for(int i=0;i<16;i++) Option_PortAdvance();
-    Option_PortPrepareFooter();assert(nativeFooter==2 && !strcmp(Option_PortHeading(),"More Options"));
-    { PortMenuMouse mouse={500,88,1,1,0,0};
+    Option_PortPrepareFooter();assert(nativeFooter==1 && Option_PortHeading()==NULL);
+    { PortMenuMouse mouse={500,176,1,1,0,0};
       gPad[0].gamePressed=gPad[0].gameRepeat=0;
-      Option_PortVideoMouse(&mouse);Option_PortInput(); }
+      Option_PortScreenMouse(&mouse);Option_PortInput(); }
     assert(option.state==PORT_OPTION_VIDEO_PAGE && sOptionVideoPhase==-16 && pageChanges==2);
     key(PADG_RIGHT,PADG_CROSS);assert(video.scale==0); /* transition blocks input */
     for(int i=0;i<32;i++) Option_PortAdvance();
@@ -307,32 +313,21 @@ int main(void) {
     int changesBeforeClose=pageChanges;key(0,PADG_TRIANGLE);
     assert(sOptionVideoClosing && pageChanges==changesBeforeClose+1);
     for(int i=0;i<16;i++) Option_PortAdvance();
-    assert(option.state==PORT_OPTION_MORE_PAGE && sOptionVideoRow==0 && msg && msgOpens==0);
-    assert(nativeFooter==2); /* Updated during Advance, before another draw setup. */
-    assert(sOptionVideoPhase==0 && !sOptionVideoClosing);
+    assert(option.state==OPT_ITEM_SCREEN && option.cursor==PORT_SCREEN_VIDEO && msg && msgOpens==0);
+    assert(nativeFooter==1 && sOptionVideoPhase==0 && !sOptionVideoClosing);
     for(int i=0;i<16;i++) Option_PortAdvance();
-    assert(sOptionVideoPhase==16);
-    Option_PortPrepareFooter();assert(nativeFooter==2 && exitCaptionUpdates>0);
-    { PortMenuMouse mouse={500,300,1,1,0,0};footerHit=1;
-      gPad[0].gamePressed=gPad[0].gameRepeat=0;
-      Option_PortVideoMouse(&mouse);Option_PortInput();footerHit=0; }
-    assert(sOptionVideoRow==4 && sOptionVideoClosing && option.state==PORT_OPTION_MORE_PAGE && lastSound==1);
-    assert(option.page==0 && option.fromPage==1);
-    int returnTimelineStarts=pageChanges;
-    for(int i=0;i<16;i++) Option_PortAdvance();
-    assert(option.state==0 && option.cursor==6 && plates && msg && msgOpens==0);
-    assert(sOptionReturningTop && pageChanges==returnTimelineStarts);
-    { int before=exitCaptionUpdates;Option_PortPrepareFooter();
-      assert(nativeFooter==2 && exitCaptionUpdates==before+2); }
-    sOptionReturningTop=0;
-    /* More Options -> Battle Effects uses the same native page and picker lifecycle. */
-    option.state=PORT_OPTION_MORE_PAGE;sOptionVideoPhase=16;sOptionVideoRow=0;
-    key(PADG_DOWN,0);assert(sOptionVideoRow==1);
-    { PortMenuMouse mouse={512+(72-512)*(1333.333f/1778)+1,132,1,1,0,0};gPad[0].gamePressed=gPad[0].gameRepeat=0;
-      Option_PortVideoMouse(&mouse);Option_PortInput(); }
+    key(PADG_UP,0);assert(option.cursor==OPT_ITEM_SCR2);
+    key(PADG_UP,0);assert(option.cursor==OPT_ITEM_TYPE);
+    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_SCR2);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_SCREEN_VIDEO);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_SCREEN_EFFECTS);
+    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_SCR_RESET && lastVoice==10 && option.voiceLine==10);
+    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_TYPE);
+    { PortMenuMouse mouse={500,220,1,1,0,0};gPad[0].gamePressed=gPad[0].gameRepeat=0;
+      Option_PortScreenMouse(&mouse);Option_PortInput(); }
     assert(option.state==PORT_OPTION_VIDEO_PAGE && sOptionSettingsCategory==1);
     for(int i=0;i<32;i++) Option_PortAdvance();
-    assert(!strcmp(Option_PortHeading(),"Battle Effects"));
+    assert(!strcmp(Option_PortHeading(),"Visual Effects"));
     video.scale=3;video.aspectMilli=1778;video.fxOff=128|2|16;video.sharpBlur=1;native_video_apply();
     for(int row=0;row<PORT_BATTLE_EFFECT_COUNT;row++) {
         sOptionVideoRow=row;Option_PortVideoEnsure();
@@ -358,14 +353,14 @@ int main(void) {
     Port_OptionsVideoDefaults();native_video_apply();
     assert(video.fxOff==(128|1|64) && video.sharpBlur==0 && sMeter==1);
     key(0,PADG_TRIANGLE);for(int i=0;i<16;i++) Option_PortAdvance();
-    assert(option.state==PORT_OPTION_MORE_PAGE && sOptionVideoRow==1);
+    assert(option.state==OPT_ITEM_SCREEN && option.cursor==PORT_SCREEN_EFFECTS);
     for(int i=0;i<16;i++) Option_PortAdvance();
     key(0,PADG_TRIANGLE);
     for(int i=0;i<16;i++) Option_PortAdvance();
-    assert(option.state==OPT_ST_TOP && option.cursor==PORT_OPTION_MORE);
+    assert(option.state==OPT_ST_TOP && option.cursor==OPT_ITEM_SCREEN);
     sOptionSettingsCategory=0;
     video.aspectMilli=1777;native_video_apply();assert(Port_OptionsVideoGet(1)==2);
-    /* Four visible rows; chevrons reveal More Options without moving EXIT. */
+    /* Four visible rows; chevrons reveal General without moving EXIT. */
     {
         PortMenuMouse mouse={};
         option.state=0;option.cursor=1;sOptionTopFirst=0;sOptionTopScroll=0;
@@ -376,10 +371,10 @@ int main(void) {
         mouse.x=512+(272-512)*(1333.333f/1778);mouse.y=252;mouse.confirm=1;
         gPad[0].gamePressed=gPad[0].gameRepeat=0;
         assert(Option_PortTopMouse(&mouse)==-1 && (gPad[0].gameRepeat&PADG_DOWN));
-        Option_PortInput();assert(sOptionTopFirst==1 && option.cursor==PORT_OPTION_MORE);
+        Option_PortInput();assert(sOptionTopFirst==1 && option.cursor==PORT_OPTION_GENERAL);
         sOptionTopScroll=0;gPad[0].gameRepeat=0;
         Option_PortTopMouse(&mouse);assert(!gPad[0].gameRepeat); /* no more entries below */
-        mouse.confirm=0;mouse.x=500;mouse.y=220;assert(Option_PortTopMouse(&mouse)==PORT_OPTION_MORE);
+        mouse.confirm=0;mouse.x=500;mouse.y=220;assert(Option_PortTopMouse(&mouse)==PORT_OPTION_GENERAL);
         footerHit=1;mouse.y=300;assert(Option_PortTopMouse(&mouse)==5);footerHit=0;
         mouse.x=512+(272-512)*(1333.333f/1778);mouse.y=64;mouse.confirm=1;
         Option_PortTopMouse(&mouse);Option_PortInput();assert(sOptionTopFirst==0 && option.cursor==1);
@@ -388,35 +383,33 @@ int main(void) {
     { int state=option.state,row=sOptionVideoRow,category=sOptionSettingsCategory,phase=sOptionVideoPhase;
       PortMenuMouse mouse={500,300,1,0,0,0};footerHit=1;sOptionVideoPhase=16;sOptionVideoClosing=0;
       for(int page=-1;page<PORT_OPTION_CATEGORY_COUNT;page++) {
-        option.state=page<0 ? PORT_OPTION_MORE_PAGE:PORT_OPTION_VIDEO_PAGE;
+        option.state=page<0 ? OPT_ITEM_SCREEN:PORT_OPTION_VIDEO_PAGE;option.cursor=OPT_ITEM_TYPE;
         sOptionSettingsCategory=page<0 ? 0:page;sOptionVideoRow=0;
-        int sounds=soundCount;Option_PortVideoMouse(&mouse);
-        assert(lastSound==0 && soundCount==sounds+1);
-        Option_PortVideoMouse(&mouse);assert(soundCount==sounds+1);
+        auto hover=page<0 ? Option_PortScreenMouse:Option_PortVideoMouse;
+        int sounds=soundCount,voices=voiceCount;hover(&mouse);
+        assert(lastSound==0 && soundCount==sounds+1 && voiceCount==voices+1 && lastVoice==10);
+        hover(&mouse);assert(soundCount==sounds+1 && voiceCount==voices+1);
       }
       footerHit=0;option.state=state;sOptionVideoRow=row;sOptionSettingsCategory=category;sOptionVideoPhase=phase;
     }
-    /* Current category order, resource gates, and save-owned Classic Mode. */
-    option.state=PORT_OPTION_MORE_PAGE;sOptionVideoPhase=16;sOptionVideoClosing=0;sOptionVideoRow=2;
-    key(0,PADG_CROSS);assert(sOptionSettingsCategory==2 && Option_PortSettingCount()==3);
-    for(int i=0;i<32;i++) Option_PortAdvance();
-    assert(!strcmp(Option_PortHeading(),"Visual Settings"));
-    Port_OptionsVideoChange(17,1);native_video_apply();assert(prefs["skip_intro"]==1);
-    Port_OptionsCategoryDefaults(2);native_video_apply();assert(prefs["skip_intro"]==0);
-    option.state=PORT_OPTION_MORE_PAGE;sOptionVideoPhase=16;sOptionVideoRow=3;
+    /* General exposes all seven settings directly from Options. */
+    option.state=OPT_ST_TOP;option.cursor=PORT_OPTION_GENERAL;
     wiiAvailable=0;native_video_apply();key(0,PADG_CROSS);
     for(int i=0;i<32;i++) Option_PortAdvance();
-    assert(sOptionSettingsCategory==3 && Option_PortSettingCount()==4);
-    assert(Option_PortSettingRow(0)==21 && Option_PortSettingRow(1)==19 &&
-           Option_PortSettingRow(2)==20 && Option_PortSettingRow(3)==PORT_CLASSIC_OPTION_ROW);
-    japaneseAvailable=0;native_video_apply();sOptionVideoRow=1;
+    assert(sOptionSettingsCategory==PORT_OPTION_GENERAL_CATEGORY && Option_PortSettingCount()==7);
+    assert(!strcmp(Option_PortHeading(),"General"));
+    const int generalOrder[]={16,17,18,21,19,20,PORT_CLASSIC_OPTION_ROW};
+    for(int i=0;i<7;i++) assert(Option_PortSettingRow(i)==generalOrder[i]);
+    Port_OptionsVideoChange(17,1);native_video_apply();assert(prefs["skip_intro"]==1);
+    Port_OptionsCategoryDefaults(PORT_OPTION_GENERAL_CATEGORY);native_video_apply();assert(prefs["skip_intro"]==0);
+    japaneseAvailable=0;native_video_apply();sOptionVideoRow=4;
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE);
-    Port_OptionsVideoChange(19,1);native_video_apply();assert(!prefs.count("game_version"));
+    Port_OptionsVideoChange(19,1);native_video_apply();assert(prefs["game_version"]==0);
     japaneseAvailable=1;native_video_apply();Port_OptionsVideoChange(19,1);native_video_apply();assert(prefs["game_version"]==1);
-    sOptionVideoRow=2;key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE);
+    sOptionVideoRow=5;key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE);
     wiiAvailable=1;native_video_apply();prefs["dragon_net_mode"]=0;native_video_apply();assert(prefs["dragon_net_mode"]==1);
-    sOptionVideoRow=3;assert(!strcmp(Option_PortDescriptor(3)->label,"Classic Mode"));
-    assert(Option_PortSettingGet(3)==0 && Option_PortAvailable(PORT_CLASSIC_OPTION_ROW));
+    sOptionVideoRow=6;assert(!strcmp(Option_PortDescriptor(6)->label,"Classic Mode"));
+    assert(Option_PortSettingGet(6)==0 && Option_PortAvailable(PORT_CLASSIC_OPTION_ROW));
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PICKER);
     key(PADG_LEFT,0);assert(option.value==1 && packOn);
     key(0,PADG_TRIANGLE);key(0,0);assert(packOn && !sOptionPackConfirm);
@@ -426,16 +419,18 @@ int main(void) {
     resetAnswer=-1;key(0,0);assert(packOn && !sOptionPackConfirm);
     key(0,PADG_CROSS);key(PADG_LEFT,0);key(0,PADG_CROSS);key(0,0);
     resetAnswer=1;key(0,0);assert(!packOn && !packCanDisable && option.dirty);
-    assert(!Option_PortAvailable(PORT_CLASSIC_OPTION_ROW) && Option_PortSettingGet(3)==1);
-    assert(Option_PortSettingCount()==4 && Option_PortSettingRow(3)==PORT_CLASSIC_OPTION_ROW);
+    assert(!Option_PortAvailable(PORT_CLASSIC_OPTION_ROW) && Option_PortSettingGet(6)==1);
+    assert(Option_PortSettingCount()==7 && Option_PortSettingRow(6)==PORT_CLASSIC_OPTION_ROW);
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE && !sOptionPackConfirm);
-    Port_OptionsCategoryDefaults(3);native_video_apply();assert(!packOn);
+    Port_OptionsCategoryDefaults(PORT_OPTION_GENERAL_CATEGORY);native_video_apply();assert(!packOn);
     packOn=1;packCanDisable=0;
-    assert(Option_PortSettingCount()==4 && Option_PortSettingGet(3)==0);
-    sOptionVideoRow=2;key(PADG_DOWN,0);assert(sOptionVideoRow==3);
+    assert(Option_PortSettingCount()==7 && Option_PortSettingGet(6)==0);
+    sOptionVideoRow=5;key(PADG_DOWN,0);assert(sOptionVideoRow==6);
     key(0,PADG_CROSS);assert(option.state==PORT_OPTION_VIDEO_PAGE && packOn);
-    key(PADG_DOWN,0);assert(sOptionVideoRow==4);
+    key(PADG_DOWN,0);assert(sOptionVideoRow==7);
     key(PADG_DOWN,0);assert(sOptionVideoRow==0);
+    key(0,PADG_TRIANGLE);for(int i=0;i<16;i++) Option_PortAdvance();
+    assert(option.state==OPT_ST_TOP && option.cursor==PORT_OPTION_GENERAL);
     packCanDisable=1;option.dirty=0;
     /* All Options live in the companion; Sync leaves the main save intact. */
     unsigned char save[0x4000]={0},original[0x4000];
@@ -506,7 +501,9 @@ int main(void) {
     gPad[0].gameRepeat=PADG_DOWN;gPad[0].gamePressed=0;
     assert(!Option_PortInput() && option.cursor==4 && Option_PortHeading()==NULL); /* Original heading. */
     option.cursor=6;assert(!Option_PortInput() && option.cursor==4);
-    option.state=PORT_OPTION_MORE_PAGE;option.cursor=6;plates=msg=0;
+    option.state=OPT_ITEM_SCREEN;option.cursor=OPT_ITEM_SCR2;
+    assert(!Option_PortInput() && option.state==OPT_ITEM_SCREEN && option.cursor==OPT_ITEM_SCR2);
+    option.state=PORT_OPTION_VIDEO_PAGE;option.cursor=6;plates=msg=0;
     int savedScale=video.scale;
     key(PADG_RIGHT,0);
     assert(option.state==0 && option.cursor==4 && plates && msg && video.scale==savedScale);
@@ -515,7 +512,7 @@ int main(void) {
     Port_OptionsVideoChange(0,1);assert(video.scale==before); /* queued, not applied on game thread */
     int queued=Port_OptionsVideoGet(0);native_video_apply();assert(video.scale==sPortVideoScales[queued]);
     assert(Port_OptionsCategoryRow(0,sPortOptionCounts[0]-1)==PORT_FPS_OPTION_ROW);
-    assert(Port_OptionsCategoryRow(3,3)==PORT_CLASSIC_OPTION_ROW);
+    assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,6)==PORT_CLASSIC_OPTION_ROW);
     Port_OptionsVideoChange(PORT_FPS_OPTION_ROW,1);native_video_apply();
     assert(Port_OptionsVideoGet(PORT_FPS_OPTION_ROW)==1);
     Port_OptionsVideoDefaults();native_video_apply();

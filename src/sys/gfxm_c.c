@@ -1572,7 +1572,7 @@ void FlashSlot_Draw(FlashSlot *slot, FlashProp *parent, Flash *flash) {
         sOptionsPlateCopy=0;sOptionsPickerCaption=0;sOptionsPlateLabel=NULL;
         return;
     }
-    /* Preserve the native EXIT artwork in More Options. Only Video Default
+    /* Preserve the native EXIT artwork when returning to Options. Default
        replaces the caption; both keep the original footer timeline and depth. */
     if(clip && sMenuArtScreen==68 && sOptionsVideoFooter==3 && !strcmp(clip->name,"mc_bottom_plate_1")) return;
     if(clip && sMenuArtScreen==68 && sOptionsVideoFooter && !sOptionsPlateCopy &&

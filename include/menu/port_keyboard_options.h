@@ -23,13 +23,16 @@ static void Option_PcControllerSelect(s32 cursor) {
     if(cursor!=PORT_PLAYER1_CONTROLLER_ENTRY && cursor!=PORT_PLAYER2_CONTROLLER_ENTRY && cursor!=PORT_PC_CONTROLLER_ENTRY && cursor!=PORT_GAMEPAD_CONTROLLER_ENTRY &&
        cursor!=PORT_CLASH_CONTROLLER_ENTRY && cursor!=PORT_VIRTUAL_CONTROLLER_ENTRY && cursor!=PORT_STYLE_CONTROLLER_ENTRY) {
         Option_PlateGoto(0,cursor==OPT_ITEM_CTRL_RESET ? OPT_CLIP_BOTTOM:OPT_CLIP_ROW_CTRL,"fl_on_start");
-        gOption->voiceLine=cursor==OPT_ITEM_KEYS ? 23:cursor==OPT_ITEM_VIB ? 24:10;
-        OPT_VOICE(gOption->voiceLine);
+        if(cursor==OPT_ITEM_CTRL_RESET) Option_PortDefaultVoice();
+        else {
+            gOption->voiceLine=cursor==OPT_ITEM_KEYS ? 23:24;
+            OPT_VOICE(gOption->voiceLine);
+        }
     }
     Snd_PlaySe(1,0);
 }
-static const s32 sOptionControllerOrder[]={PORT_PLAYER1_CONTROLLER_ENTRY,PORT_PLAYER2_CONTROLLER_ENTRY,
-    OPT_ITEM_VIB,PORT_CLASH_CONTROLLER_ENTRY,PORT_STYLE_CONTROLLER_ENTRY,
+static const s32 sOptionControllerOrder[]={OPT_ITEM_VIB,PORT_PLAYER1_CONTROLLER_ENTRY,PORT_PLAYER2_CONTROLLER_ENTRY,
+    PORT_CLASH_CONTROLLER_ENTRY,PORT_STYLE_CONTROLLER_ENTRY,
 #ifdef __ANDROID__
     PORT_VIRTUAL_CONTROLLER_ENTRY,
 #endif
@@ -86,7 +89,7 @@ static s32 Option_PcInput(void) {
     }
     if(sOptionPcClashClosing && gOption->state==OPT_ITEM_CTRL) { sOptionPcClashClosing=0;return 1; }
     if(gOption->state==OPT_ITEM_CTRL) {
-        if(gOption->cursor==OPT_ITEM_KEYS) gOption->cursor=PORT_PLAYER1_CONTROLLER_ENTRY;
+        if(gOption->cursor==OPT_ITEM_KEYS) Option_PcControllerSelect(OPT_ITEM_VIB);
         if(sOptionPcPlayerMenu && (gPad[0].gamePressed&PADG_TRIANGLE)) {
             sOptionPcPlayerMenu=0;gOption->cursor=sOptionPcPlayer ? PORT_PLAYER2_CONTROLLER_ENTRY:PORT_PLAYER1_CONTROLLER_ENTRY;
             Flash_GotoLabel(gOption->flash,"fl_menu_change",1);Snd_PlaySe(1,2);return 1;
@@ -138,6 +141,7 @@ static s32 Option_PcInput(void) {
         sOptionPcReset=1;gOption->resetStep=0;Snd_PlaySe(1,1);
     } else if(gPad[0].gameRepeat&(PADG_UP|PADG_DOWN)) {
         sOptionPcRow=(sOptionPcRow+(gPad[0].gameRepeat&PADG_UP ? PORT_PC_ACTIONS:1))%(PORT_PC_ACTIONS+1);
+        if(sOptionPcRow==PORT_PC_ACTIONS) Option_PortDefaultVoice();
         Option_PcEnsure();Snd_PlaySe(1,0);
     } else if((gPad[0].gamePressed&PADG_CROSS) && sOptionPcRow<PORT_PC_ACTIONS) {
         if(sOptionPcGamepad) PortInput_GamepadCaptureStart(sOptionPcRow+PORT_PC_STORAGE_ACTIONS*sOptionPcPlayer);else PortInput_PcCaptureStart(sOptionPcRow+PORT_PC_STORAGE_ACTIONS*sOptionPcPlayer);sOptionPcWaiting=1;Snd_PlaySe(1,1);
@@ -154,7 +158,7 @@ static void Option_PcMouse(PortMenuMouse *mouse) {
        (mouse->moved || mouse->confirm) && !mouse->wheel) {
         if(gOption->state==OPT_ITEM_CTRL) Option_PcControllerSelect(OPT_ITEM_CTRL_RESET);
         else {
-            if(sOptionPcRow!=PORT_PC_ACTIONS) Snd_PlaySe(1,0);
+            if(sOptionPcRow!=PORT_PC_ACTIONS) {Option_PortDefaultVoice();Snd_PlaySe(1,0);}
             sOptionPcRow=PORT_PC_ACTIONS;
         }
         if(mouse->confirm) gPad[0].gamePressed|=PADG_CROSS;
@@ -299,6 +303,7 @@ static s32 Option_PcHelp(void) {
     static u16 text[2][200];static char previous[256],translated[256];static s32 current;const char *line,*id;
     if(!Port_ZenkaiEnabled()) return 0;
     if(gOption->state==PORT_PC_OPTIONS_PAGE) {
+        if(sOptionPcRow==PORT_PC_ACTIONS) return 0;
         if(sOptionPcGamepad) {
             id=sOptionPcWaiting ? "controls/help/gamepad/waiting":"controls/help/gamepad";
             line=sOptionPcWaiting ? "Press one or more gamepad inputs. Delete clears the binding.":"Select an action and press a gamepad input.";

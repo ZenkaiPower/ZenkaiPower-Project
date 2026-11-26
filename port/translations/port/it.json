@@ -324,20 +324,12 @@
       "text": "Impostazioni video"
     },
     "options/category/battle-effects": {
-      "original": "Battle Effects",
-      "text": "Effetti battaglia"
+      "original": "Visual Effects",
+      "text": "Effetti visivi"
     },
-    "options/category/visual": {
-      "original": "Visual Settings",
-      "text": "Impostazioni visive"
-    },
-    "options/category/general": {
-      "original": "General Settings",
-      "text": "Impostazioni generali"
-    },
-    "options/more/title": {
-      "original": "More Options",
-      "text": "Altre opzioni"
+    "options/general/title": {
+      "original": "General",
+      "text": "Generale"
     },
     "options/setting/resolution": {
       "original": "Resolution",
@@ -522,18 +514,6 @@
     "options/help/category-battle-effects": {
       "original": "Configure battle visuals and stage effects.",
       "text": "Configura gli effetti visivi della battaglia e dello scenario."
-    },
-    "options/help/category-visual": {
-      "original": "Configure startup screens and the game edition.",
-      "text": "Configura le schermate iniziali e l’edizione del gioco."
-    },
-    "options/help/category-general": {
-      "original": "Configure network mode and automatic saving.",
-      "text": "Configura la modalità rete e il salvataggio automatico."
-    },
-    "options/help/return": {
-      "original": "Return to Options.",
-      "text": "Torna alle opzioni."
     },
     "options/help/network-files": {
       "original": "Extract the Wii game files to enable Network Mode.",

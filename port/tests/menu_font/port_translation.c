@@ -10,6 +10,7 @@
 
 int MenuText_FirstFontId(int setting) { (void)setting; return 0; }
 int Port_ZenkaiEnabled(void) { return 0; }
+int Port_ZenkaiSelected(void) { return 0; }
 
 int main(void) {
     TrPortCatalog catalog;
@@ -24,20 +25,20 @@ int main(void) {
         }
         if (!strcmp(kPortText[i].id, "music/meteor/01")) {
             assert(!strcmp(kPortText[i].original, "ニューヒーロー登場"));
-            assert(catalog.present[i] && !strcmp(catalog.text[i], "A New Hero Appears"));
+            assert(catalog.present[i] && !strcmp(catalog.text[i], "Nyū Hīrō Tanjô"));
         }
-        if (!strcmp(kPortText[i].id, "options/category/visual"))
-            assert(catalog.present[i] && !strcmp(catalog.text[i], "Visual Settings"));
+        if (!strcmp(kPortText[i].id, "options/general/title"))
+            assert(catalog.present[i] && !strcmp(catalog.text[i], "General"));
         if (!strcmp(kPortText[i].id, "options/value/off"))
             assert(catalog.present[i] && !strcmp(catalog.text[i], "Off"));
     }
-    assert(optionRows == 86);
+    assert(optionRows == 89);
     tr_port_load("port", "en");
     strcpy(sLocale, "en");
     __atomic_store_n(&sReady, 1, __ATOMIC_RELEASE);
     for (i = 0; i < 24; i++) assert(MenuTranslation_MeteorSong(i) && MenuTranslation_MeteorSong(i)[0]);
     assert(MenuTranslation_MeteorSong(-1) == NULL && MenuTranslation_MeteorSong(24) == NULL);
-    assert(!strcmp(MenuTranslation_MeteorSong(1), "A New Hero Appears"));
+    assert(!strcmp(MenuTranslation_MeteorSong(1), "Nyū Hīrō Tanjô"));
     for (i = 0; i < TR_PORT_TEXT_COUNT; i++) {
         if (!strcmp(kPortText[i].id, "music/meteor/01")) {
             strcpy(sPortText[i], "A custom translated song title");
@@ -49,7 +50,7 @@ int main(void) {
     assert(MenuTranslation_PortText("unknown/key") == NULL);
     assert(MenuTranslation_PortText("net/connecting") == NULL);
     assert(MenuTranslation_PortText("account/invalid-name") != NULL);
-    assert(!strcmp(MenuTranslation_PortText("options/category/visual"), "Visual Settings"));
+    assert(!strcmp(MenuTranslation_PortText("options/general/title"), "General"));
     assert(!strcmp(MenuTranslation_PortText("options/setting/autosave"), "Autosave"));
     for (i = 0; i < PORT_OPTION_CATEGORY_COUNT; i++)
         assert(MenuTranslation_PortText(sPortOptionCategoryIds[i]) != NULL);

@@ -34,6 +34,11 @@ static void Option_PortOpenPicker(s32 captionRow) {
 static s32 Option_PortPickerCaption(void) {
     return Port_ZenkaiEnabled() && gOption->picker==PORT_OPTION_CUSTOM_PICKER ? sOptionPickerCaptionRow:-1;
 }
+static void Option_PortDefaultVoice(void) {
+    /* The original Screen, Sound and Controller Default use line 10. */
+    gOption->voiceLine=10;
+    OPT_VOICE(gOption->voiceLine);
+}
 static s32 sOptionVideoEditing,sOptionVideoOriginal;
 static s32 sOptionSettingsCategory; /* Index into the shared category descriptors. */
 static s32 sOptionPortArtReady;
@@ -44,9 +49,17 @@ static s32 sOptionVideoPhase,sOptionVideoClosing;
 static s32 sOptionTopLeaving;
 static s32 sOptionReturningTop;
 static s32 sOptionFromPage;
+enum { PORT_SCREEN_VIDEO=30, PORT_SCREEN_EFFECTS };
+static const s32 sOptionScreenOrder[]={OPT_ITEM_TYPE,OPT_ITEM_SCR2,PORT_SCREEN_VIDEO,PORT_SCREEN_EFFECTS,OPT_ITEM_SCR_RESET};
+enum { PORT_SCREEN_ROWS=sizeof(sOptionScreenOrder)/sizeof(sOptionScreenOrder[0])-1 };
+static s32 Option_PortScreenRow(void) {
+    for(s32 row=0;row<PORT_SCREEN_ROWS;row++)
+        if(sOptionScreenOrder[row]==gOption->cursor) return row;
+    return PORT_SCREEN_ROWS;
+}
 static s32 sOptionTopFirst;
 static f32 sOptionTopScroll;
-static const s32 sOptionTopOrder[]={1,2,3,4,PORT_OPTION_MORE,5};
+static const s32 sOptionTopOrder[]={1,2,3,4,PORT_OPTION_GENERAL,5};
 extern void Port_FlashOptionsViewport(s32 enabled);
 extern void Port_FlashOptionsChevronFrame(s32 page);
 extern void Port_FlashOptionsChevron(void *movie,s32 down,f32 x,f32 y);
@@ -188,7 +201,7 @@ static s32 Option_PortHit(PortMenuMouse *mouse,f32 y0,f32 y1) {
         extern s32 Port_Menus43(void);
         f32 scale=Port_TitleMainChars43() && !Port_Menus43() && Port_PageAspectMilli()>1333 ?
             1333.333f/Port_PageAspectMilli():1.0f;
-        f32 left=512.0f+(((gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_MORE_PAGE || gOption->state==OPT_ITEM_CTRL || gOption->state==PORT_PC_OPTIONS_PAGE) ? 92.0f-20.0f*((y0-72.0f)/44.0f):gOption->state==OPT_ST_TOP ? 18.0f:98.0f)-512.0f)*scale;
+        f32 left=512.0f+(((gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==OPT_ITEM_SCREEN || gOption->state==OPT_ITEM_CTRL || gOption->state==PORT_PC_OPTIONS_PAGE) ? 92.0f-20.0f*((y0-72.0f)/44.0f):gOption->state==OPT_ST_TOP ? 18.0f:98.0f)-512.0f)*scale;
         if(mouse->x<left || mouse->x>=512 || mouse->y<y0 || mouse->y>=y1) return 0;
     }
     PortMenuMouse_SetHover(1);
@@ -211,6 +224,29 @@ static void Option_PortVideoEnsure(void) {
     if(sOptionVideoRow>=sOptionVideoFirst+PORT_VIDEO_VISIBLE_ROWS)
         sOptionVideoFirst=sOptionVideoRow-PORT_VIDEO_VISIBLE_ROWS+1;
 }
+static void Option_PortScreenMouse(PortMenuMouse *mouse) {
+    if(sOptionVideoClosing || sOptionVideoPhase<16) return;
+    if(mouse->cancel) { gPad[0].gamePressed|=PADG_TRIANGLE;return; }
+    if(mouse->wheel) {
+        gPad[0].gameRepeat|=mouse->wheel<0 ? PADG_UP:PADG_DOWN;
+        return;
+    }
+    for(s32 row=0;row<=PORT_SCREEN_ROWS;row++) {
+        f32 y=72+row*44;
+        if(!(row==PORT_SCREEN_ROWS ? (mouse->moved || mouse->confirm) &&
+            Port_FlashMenuMouseHit(68,"mc_video_default",512,32,0,mouse->x,mouse->y):
+            Option_PortHit(mouse,y,y+32))) continue;
+        PortMenuMouse_SetHover(1);
+        if(gOption->cursor!=sOptionScreenOrder[row]) {
+            gOption->cursor=sOptionScreenOrder[row];
+            if(row==PORT_SCREEN_ROWS) Option_PortDefaultVoice();
+            else if(row<2) {gOption->voiceLine=gOption->cursor;OPT_VOICE(gOption->cursor);}
+            Snd_PlaySe(1,0);
+        }
+        if(mouse->confirm) gPad[0].gamePressed|=PADG_CROSS;
+        break;
+    }
+}
 static void Option_PortVideoMouse(PortMenuMouse *mouse) {
     s32 i;
     if(!Port_ZenkaiEnabled() || sOptionVideoClosing || sOptionPickerClosing || sOptionVideoPhase<16) return;
@@ -219,8 +255,8 @@ static void Option_PortVideoMouse(PortMenuMouse *mouse) {
        Port_FlashMenuMouseHit(68,"mc_video_default",512,32,0,mouse->x,mouse->y)) {
         if(!sOptionVideoEditing || mouse->confirm) {
             sOptionVideoEditing=0;
-            s32 footerRow=gOption->state==PORT_OPTION_MORE_PAGE ? PORT_OPTION_CATEGORY_COUNT:Option_PortSettingCount();
-            if(sOptionVideoRow!=footerRow) Snd_PlaySe(1,0);
+            s32 footerRow=Option_PortSettingCount();
+            if(sOptionVideoRow!=footerRow) {Option_PortDefaultVoice();Snd_PlaySe(1,0);}
             sOptionVideoRow=footerRow;
             if(mouse->confirm) gPad[0].gamePressed|=PADG_CROSS;
         }
@@ -248,12 +284,12 @@ static void Option_PortVideoMouse(PortMenuMouse *mouse) {
             }
         }
     }
-    for(i=0;i<(gOption->state==PORT_OPTION_MORE_PAGE ? PORT_OPTION_CATEGORY_COUNT:PORT_VIDEO_VISIBLE_ROWS);i++) {
+    for(i=0;i<PORT_VIDEO_VISIBLE_ROWS;i++) {
         f32 y=72+i*44;
-        if(gOption->state!=PORT_OPTION_MORE_PAGE && sOptionVideoFirst+i>=Option_PortSettingCount()) break;
+        if(sOptionVideoFirst+i>=Option_PortSettingCount()) break;
         if(!Option_PortHit(mouse,y,y+32)) continue;
         {
-            s32 row=gOption->state==PORT_OPTION_MORE_PAGE ? i:sOptionVideoFirst+i;
+            s32 row=sOptionVideoFirst+i;
             if(sOptionVideoEditing && row!=sOptionVideoRow) break;
             if(row!=sOptionVideoRow) {
                 sOptionVideoEditing=0;
@@ -309,33 +345,41 @@ static s32 Option_PortInput(void) {
     if(Option_PcInput()) return 1;
     if(!Port_ZenkaiEnabled()) {
         Option_PortCancelEdit();
-        if(gOption->state==PORT_OPTION_MORE_PAGE || gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER) {
+        if(gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER) {
             gOption->state=OPT_ST_TOP;gOption->cursor=4;
             Option_PortPlates(1);MsgWin_Open();
             Option_PlateGoto(0,OPT_CLIP_ROW,"fl_on_start");
             return 1;
         }
-        if(gOption->state==OPT_ST_TOP && gOption->cursor==PORT_OPTION_MORE) {
+        if(gOption->state==OPT_ST_TOP && gOption->cursor==PORT_OPTION_GENERAL) {
             gOption->cursor=4;
             Option_PlateGoto(0,OPT_CLIP_ROW,"fl_on_start");
         }
         return 0;
     }
-    if(gOption->state==PORT_OPTION_MORE_PAGE) {
+    if(gOption->state==OPT_ITEM_SCREEN) {
         if(sOptionVideoClosing || sOptionVideoPhase<16) return 1;
-        if((gPad[0].gamePressed&PADG_TRIANGLE) ||
-           (sOptionVideoRow==PORT_OPTION_CATEGORY_COUNT && (gPad[0].gamePressed&PADG_CROSS))) {
+        s32 row=Option_PortScreenRow();
+        if(gPad[0].gameRepeat&(PADG_UP|PADG_DOWN)) {
+            row=(row+((gPad[0].gameRepeat&PADG_UP) ? PORT_SCREEN_ROWS:1))%(PORT_SCREEN_ROWS+1);
+            gOption->cursor=sOptionScreenOrder[row];
+            if(row==PORT_SCREEN_ROWS) Option_PortDefaultVoice();
+            else if(row<2) {gOption->voiceLine=gOption->cursor;OPT_VOICE(gOption->cursor);}
+            Snd_PlaySe(1,0);
+            return 1;
+        }
+        if(gPad[0].gamePressed&PADG_TRIANGLE) {
             sOptionVideoClosing=1;
             gOption->fromPage=1;gOption->page=0;
             Option_PlateGoto(0,OPT_CLIP_BOTTOM,"fl_off_start");
             Flash_GotoLabel(gOption->flash,"fl_menu_change",1);
-            Snd_PlaySe(1,(gPad[0].gamePressed&PADG_TRIANGLE) ? 2:1);
-        } else if(gPad[0].gameRepeat&(PADG_UP|PADG_DOWN)) {
-            sOptionVideoRow=(sOptionVideoRow+((gPad[0].gameRepeat&PADG_UP) ? PORT_OPTION_CATEGORY_COUNT:1))%(PORT_OPTION_CATEGORY_COUNT+1);Snd_PlaySe(1,0);
-        } else if(gPad[0].gamePressed&PADG_CROSS) {
-            sOptionVideoEditing=0;
-            sOptionSettingsCategory=sOptionVideoRow;
-            sOptionFromPage=PORT_OPTION_MORE_PAGE;
+            Snd_PlaySe(1,2);
+            return 1;
+        }
+        if(gOption->cursor!=PORT_SCREEN_VIDEO && gOption->cursor!=PORT_SCREEN_EFFECTS) return 0;
+        if(gPad[0].gamePressed&PADG_CROSS) {
+            sOptionSettingsCategory=gOption->cursor==PORT_SCREEN_VIDEO ? 0:1;
+            sOptionFromPage=OPT_ITEM_SCREEN;
             gOption->state=PORT_OPTION_VIDEO_PAGE;sOptionVideoRow=0;sOptionVideoFirst=0;sOptionVideoPhase=-16;
             Flash_GotoLabel(gOption->flash,"fl_menu_change",1);
             Option_PlateGoto(0,OPT_CLIP_BOTTOM,"fl_off_start");
@@ -376,12 +420,14 @@ static s32 Option_PortInput(void) {
         if(gPad[0].gamePressed&PADG_TRIANGLE) {
             if(sOptionVideoEditing) { Option_PortCancelEdit();Snd_PlaySe(1,2);return 1; }
             sOptionVideoClosing=1;
+            if(sOptionSettingsCategory==PORT_OPTION_GENERAL_CATEGORY) {gOption->fromPage=1;gOption->page=0;}
             Flash_GotoLabel(gOption->flash,"fl_menu_change",1);Snd_PlaySe(1,2);
         } else if(sOptionVideoRow==Option_PortSettingCount() && (gPad[0].gamePressed&PADG_CROSS)) {
             gOption->state=PORT_OPTION_VIDEO_RESET;gOption->resetStep=0;
             Snd_PlaySe(1,1);
         } else if(!sOptionVideoEditing && (gPad[0].gameRepeat&(PADG_UP|PADG_DOWN))) {
             sOptionVideoRow=(sOptionVideoRow+((gPad[0].gameRepeat&PADG_UP) ? Option_PortSettingCount():1))%(Option_PortSettingCount()+1);
+            if(sOptionVideoRow==Option_PortSettingCount()) Option_PortDefaultVoice();
             Option_PortVideoEnsure();Snd_PlaySe(1,0);
         } else if(sOptionVideoRow<Option_PortSettingCount() && !Option_PortAvailable(Option_PortSettingRow(sOptionVideoRow))) {
             /* Focus and feedback remain native; only activation is blocked. */
@@ -418,16 +464,20 @@ static s32 Option_PortInput(void) {
         gOption->cursor=next;
         Option_PortTopEnsure();
         Option_PlateGoto(0,next==5 ? OPT_CLIP_BOTTOM:OPT_CLIP_ROW,"fl_on_start");
-        if(next!=PORT_OPTION_MORE) {
+        if(next!=PORT_OPTION_GENERAL) {
             gOption->voiceLine=next;OPT_VOICE(next);
         }
         gOption->greeted=1;Snd_PlaySe(1,0);
         return 1;
     }
-    if(gOption->cursor==PORT_OPTION_MORE && (gPad[0].gamePressed&PADG_CROSS)) {
+    if((gOption->cursor==PORT_OPTION_GENERAL || gOption->cursor==OPT_ITEM_SCREEN) && (gPad[0].gamePressed&PADG_CROSS)) {
+        s32 screen=gOption->cursor==OPT_ITEM_SCREEN;
         sOptionFromPage=OPT_ST_TOP;
         gOption->fromPage=0;gOption->page=1;
-        gOption->state=PORT_OPTION_MORE_PAGE;sOptionVideoRow=0;sOptionVideoPhase=-16;sOptionVideoClosing=0;
+        gOption->state=screen ? OPT_ITEM_SCREEN:PORT_OPTION_VIDEO_PAGE;
+        if(screen) {gOption->cursor=OPT_ITEM_TYPE;gOption->voiceLine=OPT_ITEM_TYPE;OPT_VOICE(OPT_ITEM_TYPE);}
+        else sOptionSettingsCategory=PORT_OPTION_GENERAL_CATEGORY;
+        sOptionVideoRow=0;sOptionVideoFirst=0;sOptionVideoEditing=0;sOptionVideoPhase=-16;sOptionVideoClosing=0;
         Option_PortPlates(1);
         Flash_GotoLabel(gOption->flash,"fl_menu_change",1);
         Option_PlateGoto(0,OPT_CLIP_BOTTOM,"fl_off_start");
@@ -449,10 +499,13 @@ static s32 Option_PortAdvance(void) {
     if(sOptionVideoClosing) {
         if(sOptionVideoPhase>0) sOptionVideoPhase--;
         if(sOptionVideoPhase==0) {
-            if(gOption->state==PORT_OPTION_VIDEO_PAGE) {
-                gOption->state=PORT_OPTION_MORE_PAGE;sOptionVideoRow=sOptionSettingsCategory;sOptionVideoPhase=0;
+            if(gOption->state==PORT_OPTION_VIDEO_PAGE && sOptionSettingsCategory!=PORT_OPTION_GENERAL_CATEGORY) {
+                gOption->state=OPT_ITEM_SCREEN;gOption->cursor=sOptionScreenOrder[2+sOptionSettingsCategory];
+                sOptionFromPage=OPT_ITEM_SCREEN;
             } else {
-                gOption->state=OPT_ST_TOP;gOption->cursor=PORT_OPTION_MORE;
+                gOption->cursor=gOption->state==OPT_ITEM_SCREEN ? OPT_ITEM_SCREEN:PORT_OPTION_GENERAL;
+                gOption->state=OPT_ST_TOP;
+                if(gOption->cursor==OPT_ITEM_SCREEN) {gOption->voiceLine=OPT_ITEM_SCREEN;OPT_VOICE(OPT_ITEM_SCREEN);}
                 gOption->page=0;gOption->fromPage=1;
                 sOptionReturningTop=1;
                 Option_PortPlates(1);
@@ -512,11 +565,12 @@ static s32 Option_PortHelp(void) {
     s32 room;
     if(Option_PcHelp()) return 1;
     if(!Port_ZenkaiEnabled()) return 0;
-    if(gOption->state==PORT_OPTION_MORE_PAGE && sOptionVideoPhase>=0) {
-        static const char *help[]={"Adjust resolution and display settings.","Configure battle visuals and stage effects.","Configure startup screens.","Configure automatic saving, game edition and network mode.","Return to Options."};
-        static const char *ids[]={"options/help/category-video","options/help/category-battle-effects","options/help/category-visual","options/help/category-general","options/help/return"};
-        line=help[sOptionVideoRow];
-        id=ids[sOptionVideoRow];
+    if(gOption->state==OPT_ITEM_SCREEN && sOptionVideoPhase>=0) {
+        s32 row=Option_PortScreenRow();
+        if(row<2 || row==PORT_SCREEN_ROWS) return 0;
+        static const char *help[]={"Adjust resolution and display settings.","Configure battle visuals and stage effects."};
+        static const char *ids[]={"options/help/category-video","options/help/category-battle-effects"};
+        line=help[row-2];id=ids[row-2];
     } else if((gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER) && sOptionVideoPhase>=0) {
         if(sOptionVideoRow<Option_PortSettingCount()) {
             const PortVideoOption *option=Option_PortDescriptor(sOptionVideoRow);
@@ -528,11 +582,8 @@ static s32 Option_PortHelp(void) {
                 line=option->help;
                 id=option->helpId;
             }
-        } else {
-            line="Restore the defaults for this category.";
-            id="options/help/default";
-        }
-    } else if(gOption->cursor==PORT_OPTION_MORE) {
+        } else return 0;
+    } else if(gOption->cursor==PORT_OPTION_GENERAL) {
         line="View additional game options.";
         id="options/help/more";
     } else return 0;
@@ -558,8 +609,7 @@ static const char *Option_PortHeading(void) {
         MenuTranslation_PortTextCopy(id,fallback,translated,sizeof(translated));
         return translated;
     }
-    if(gOption->state==PORT_OPTION_MORE_PAGE) { id="options/more/title";fallback="More Options"; }
-    else if(gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_PICKER || gOption->state==PORT_OPTION_VIDEO_RESET) {
+    if(gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_PICKER || gOption->state==PORT_OPTION_VIDEO_RESET) {
         id=sPortOptionCategoryIds[sOptionSettingsCategory];fallback=sPortOptionCategories[sOptionSettingsCategory];
     } else return NULL;
     MenuTranslation_PortTextCopy(id,fallback,translated,sizeof(translated));
@@ -569,28 +619,21 @@ static const char *Option_PortHeading(void) {
 static void Option_PortPrepareFooter(void) {
     Port_FlashOptionsVideoPicker(Option_PortPickerCaption());
     if(Option_PcFooter()) return;
-    s32 active=Port_ZenkaiEnabled() &&
-        (gOption->state==PORT_OPTION_MORE_PAGE || gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER);
-    s32 page=gOption->state==PORT_OPTION_MORE_PAGE ? PORT_OPTION_MORE_PAGE:
-        (sOptionVideoPhase<0 ? sOptionFromPage:gOption->state);
-    /* Both footer plates belong to the native page-change timeline. */
-    Port_FlashOptionsVideoFooter(sOptionReturningTop ? 2:
-        (active && page!=OPT_ST_TOP ? (page==PORT_OPTION_MORE_PAGE ? 2:1):0));
-    if((active && page==PORT_OPTION_MORE_PAGE) || sOptionReturningTop) {
+    s32 screen=Port_ZenkaiEnabled() && gOption->state==OPT_ITEM_SCREEN;
+    s32 settings=Port_ZenkaiEnabled() &&
+        (gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER);
+    s32 active=screen || settings;
+    s32 defaultFooter=active && gOption->page!=0 && (sOptionVideoPhase>=0 || sOptionFromPage==OPT_ITEM_SCREEN);
+    Port_FlashOptionsVideoFooter(sOptionReturningTop ? 2:defaultFooter ? 1:0);
+    if(sOptionReturningTop) {
         MFlashRef ref;
         MFlashUv uv;
-        /* The native page may still prepare Default's atlas row this frame.
-           Restore EXIT before drawing, including the frame Advance returns
-           to the top page from inside the row draw hook. */
         uv.x0=0;uv.y0=0;uv.x1=0x100;uv.y1=0x20;
         Option_SetBottomText(gOption->flash,&ref,"mc_bottom_plate_1",uv);
-        /* fl_menu_change also draws the outgoing footer on plate 2.
-           More Options has EXIT on both sides of this transition. */
-        Option_SetBottomText(gOption->flash,&ref,"mc_bottom_plate_2",uv);
     }
     if(active && sOptionVideoPhase>=0) {
-        s32 footerRow=gOption->state==PORT_OPTION_MORE_PAGE ? PORT_OPTION_CATEGORY_COUNT:Option_PortSettingCount();
-        s32 selected=sOptionVideoRow==footerRow ? (gOption->state==PORT_OPTION_VIDEO_RESET ? 2:1):0;
+        s32 selected=screen ? gOption->cursor==OPT_ITEM_SCR_RESET:
+            sOptionVideoRow==Option_PortSettingCount() ? (gOption->state==PORT_OPTION_VIDEO_RESET ? 2:1):0;
         if(selected!=sOptionFooterSelected) {
             Option_PlateGoto(0,OPT_CLIP_BOTTOM,selected==2 ? "fl_ok":selected ? "fl_on_start":"fl_off_start");
             sOptionFooterSelected=selected;
@@ -613,8 +656,8 @@ static void Option_PortButton(s32 index,void *reference,f32 x,f32 y,char *label,
     Port_FlashOptionsPlateDim(0);
 }
 static void Option_PortDrawTop(f32 shift,void *reference) {
-    s32 i;
-    static char *labels[]={"Save/Load","Screen","Sound","Controller","More Options"};
+    s32 i,selected=gOption->state==OPT_ITEM_SCREEN ? OPT_ITEM_SCREEN:gOption->cursor;
+    static char *labels[]={"Save/Load","Screen","Sound","Controller","General"};
     static const char *labelIds[]={"options-normal/0/0","options-normal/0/1","options-normal/0/2","options-normal/0/3"};
     Option_PortTopEnsure();
     Sprite_SetScissor(0,511,52,278);
@@ -625,9 +668,9 @@ static void Option_PortDrawTop(f32 shift,void *reference) {
         if(entry<4 && MenuTranslation_Ensure()) {
             const char *text=MenuTranslation_Text(labelIds[entry]);
             if(text!=NULL) { snprintf(translated,sizeof(translated),"%s",text);label=translated; }
-        } else if(entry==4) { MenuTranslation_PortTextCopy("options/more/title",labels[entry],translated,sizeof(translated));label=translated; }
+        } else if(entry==4) { MenuTranslation_PortTextCopy("options/general/title",labels[entry],translated,sizeof(translated));label=translated; }
         Option_PortButton(i,reference,92-i*20+shift,72+i*44+sOptionTopScroll,label,
-                         gOption->cursor==sOptionTopOrder[entry] ? (gOption->state>OPT_ST_TOP ? 2:1):0);
+                         selected==sOptionTopOrder[entry] ? (gOption->state>OPT_ST_TOP ? 2:1):0);
     }
     Sprite_SetScissor(0,511,0,447);
     if(shift==0 && gOption->state==OPT_ST_TOP) {
@@ -637,13 +680,17 @@ static void Option_PortDrawTop(f32 shift,void *reference) {
     sOptionTopScroll*=0.6f;
     if(sOptionTopScroll<0.5f && sOptionTopScroll> -0.5f) sOptionTopScroll=0;
 }
-static void Option_PortDrawMore(f32 shift,s32 confirmed) {
-    s32 i,selected=confirmed ? sOptionSettingsCategory:sOptionVideoRow;
-    for(i=0;i<PORT_OPTION_CATEGORY_COUNT;i++) {
+static void Option_PortDrawScreen(f32 shift,s32 confirmed) {
+    static const char *const labels[]={"Camera Type","Screen Shake"};
+    static const char *const ids[]={"options-normal/0/4","options-normal/0/5"};
+    s32 selected=Option_PortScreenRow();
+    for(s32 i=0;i<PORT_SCREEN_ROWS;i++) {
         char label[128];
-        MenuTranslation_PortTextCopy(sPortOptionCategoryIds[i],sPortOptionCategories[i],label,sizeof(label));
-        Option_PortButton(i,NULL,92-i*20+shift,72+i*44,label,
-            selected==i ? (confirmed ? 2:1):0);
+        if(i<2) {
+            const char *name=MenuTranslation_Ensure() ? MenuTranslation_Text(ids[i]):NULL;
+            snprintf(label,sizeof(label),"%s",name ? name:labels[i]);
+        } else MenuTranslation_PortTextCopy(sPortOptionCategoryIds[i-2],sPortOptionCategories[i-2],label,sizeof(label));
+        Option_PortButton(i,NULL,92-i*20+shift,72+i*44,label,selected==i ? (confirmed ? 2:1):0);
     }
 }
 /* Called at the original menu-row depth inside the Options movie. */
@@ -653,38 +700,40 @@ void Port_OptionsTopDraw(void) {
     if(Option_PcDraw()) return;
     if(gOption->state==OPT_ST_TOP && (gOption->flash[0].flags&MFLASH_PAD))
         sOptionReturningTop=0;
-    if(gOption->state==PORT_OPTION_MORE_PAGE || gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER) {
+    if(gOption->state==OPT_ITEM_SCREEN || gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET || gOption->state==PORT_OPTION_VIDEO_PICKER) {
         Option_PortDraw();return;
     }
     Option_PortArtInit();Ps_SetShift(0);
-    Option_PortDrawTop(0,gOption->flash);
+    if(gOption->state==OPT_ITEM_TYPE || gOption->state==OPT_ITEM_SCR2 || gOption->state==OPT_ITEM_SCR_RESET)
+        Option_PortDrawScreen(0,1);
+    else Option_PortDrawTop(0,gOption->flash);
 }
 static void Option_PortDraw(void) {
     s32 i;
     if(!Port_ZenkaiEnabled()) return;
     Option_PortArtInit();
     if(gOption->page==0) sOptionTopLeaving=1;
-    else if((gOption->state!=PORT_OPTION_MORE_PAGE && gOption->state!=PORT_OPTION_VIDEO_PAGE && gOption->state!=PORT_OPTION_VIDEO_RESET && gOption->state!=PORT_OPTION_VIDEO_PICKER)) {
+    else if((gOption->state!=OPT_ITEM_SCREEN && gOption->state!=PORT_OPTION_VIDEO_PAGE && gOption->state!=PORT_OPTION_VIDEO_RESET && gOption->state!=PORT_OPTION_VIDEO_PICKER)) {
         if(!sOptionTopLeaving) return;
         if(gOption->flash[0].flags&MFLASH_PAD) { sOptionTopLeaving=0;return; }
     }
     Ps_SetShift(0);
-    if((gOption->state!=PORT_OPTION_MORE_PAGE && gOption->state!=PORT_OPTION_VIDEO_PAGE && gOption->state!=PORT_OPTION_VIDEO_RESET && gOption->state!=PORT_OPTION_VIDEO_PICKER)) return;
+    if((gOption->state!=OPT_ITEM_SCREEN && gOption->state!=PORT_OPTION_VIDEO_PAGE && gOption->state!=PORT_OPTION_VIDEO_RESET && gOption->state!=PORT_OPTION_VIDEO_PICKER)) return;
     else {
         f32 shift;
         if(sOptionVideoPhase<0) {
             f32 progress;
             Option_PortAdvance();
             progress=1.0f+(f32)sOptionVideoPhase/16.0f;
-            if(sOptionFromPage==PORT_OPTION_MORE_PAGE) Option_PortDrawMore(600.0f*progress*progress,1);
+            if(sOptionFromPage==OPT_ITEM_SCREEN) Option_PortDrawScreen(600.0f*progress*progress,1);
             else Option_PortDrawTop(600.0f*progress*progress,NULL);
             return;
         }
         if(!Option_PortAdvance()) return;
         shift=1.0f-(f32)sOptionVideoPhase/16.0f;
         shift=600.0f*shift*shift;
-        if(gOption->state==PORT_OPTION_MORE_PAGE) {
-            Option_PortDrawMore(shift,0);return;
+        if(gOption->state==OPT_ITEM_SCREEN) {
+            Option_PortDrawScreen(shift,0);return;
         }
         Option_PortVideoEnsure();
         for(i=0;i<PORT_VIDEO_VISIBLE_ROWS;i++) {

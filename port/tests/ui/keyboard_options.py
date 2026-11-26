@@ -23,6 +23,10 @@ typedef unsigned u32;typedef int s32;typedef float f32;typedef unsigned short u1
 #include "menu/port_pc_bindings.h"
 #include "menu/port_video_options.h"
 #define OPT_ITEM_CTRL 4
+#define OPT_ITEM_SCREEN 2
+#define OPT_ITEM_TYPE 7
+#define OPT_ITEM_SCR2 8
+#define OPT_ITEM_SCR_RESET 10
 #define OPT_ITEM_KEYS 17
 #define OPT_ITEM_VIB 18
 #define OPT_ITEM_CTRL_RESET 19
@@ -156,6 +160,9 @@ int main(void) {
     assert(PORT_PC_CONTROLLER_PAGE==NATIVE_CONTROLLER_PAGE);
     prepare_viewport();assert(viewport==1); /* native rows must remain visible */
     assert(key(0,PADG_CROSS)==0); /* native Vibration picker */
+    assert(Option_PcControllerRow(0)==OPT_ITEM_VIB);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER2_CONTROLLER_ENTRY);
     key(PADG_DOWN,0);assert(option.cursor==PORT_CLASH_CONTROLLER_ENTRY);
     key(PADG_DOWN,0);assert(option.cursor==PORT_STYLE_CONTROLLER_ENTRY && sOptionControllerFirst==1);
     key(0,PADG_CROSS);assert(option.value==0 && sOptionPcClashPicker);
@@ -167,7 +174,8 @@ int main(void) {
     option.dirty=0;
     key(0,0);
     key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_CTRL_RESET);
-    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY && sOptionControllerFirst==0);
+    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_VIB && sOptionControllerFirst==0 && lastVoice==24);
+    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY);
     key(0,PADG_CROSS);assert(sOptionPcPlayerMenu && !sOptionPcPlayer && option.cursor==PORT_PC_CONTROLLER_ENTRY);
     assert(Option_PcHelp() && Option_PcDraw() && draws==2 && focuses==1);
     key(0,PADG_CROSS);assert(option.state==PORT_PC_OPTIONS_PAGE);
@@ -227,17 +235,16 @@ int main(void) {
     key(0,PADG_CROSS);key(0,PADG_CROSS);assert(capture==PORT_PC_STORAGE_ACTIONS);
     result=-1;key(0,0);key(0,PADG_TRIANGLE);key(0,PADG_TRIANGLE);
     sOptionPcPlayer=0;
-    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_VIB && lastVoice==24);
     key(PADG_DOWN,0);assert(option.cursor==PORT_CLASH_CONTROLLER_ENTRY);
     key(PADG_DOWN,0);assert(option.cursor==PORT_STYLE_CONTROLLER_ENTRY);
     key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_CTRL_RESET && lastVoice==10);
-    key(PADG_DOWN,0);assert(option.cursor==PORT_PLAYER1_CONTROLLER_ENTRY);
+    key(PADG_DOWN,0);assert(option.cursor==OPT_ITEM_VIB && lastVoice==24);
     option.cursor=PORT_PC_CONTROLLER_ENTRY;key(0,PADG_CROSS);
     key(0,PADG_TRIANGLE);assert(option.state==OPT_ITEM_CTRL && lastSound==2);
     option.cursor=PORT_PC_CONTROLLER_ENTRY;key(0,PADG_CROSS);
     { PortMenuMouse defaults={400,300,1,0,0,0};
       gPad[0].gamePressed=gPad[0].gameRepeat=0;lastSound=-1;
-      Option_PcMouse(&defaults);assert(lastSound==0 && sOptionPcRow==PORT_PC_ACTIONS);
+      Option_PcMouse(&defaults);assert(lastSound==0 && sOptionPcRow==PORT_PC_ACTIONS && lastVoice==10 && !Option_PcHelp());
       lastSound=-1;Option_PcMouse(&defaults);assert(lastSound==-1); /* no repeated hover sound */
       defaults.confirm=1;Option_PcMouse(&defaults);Option_PcInput();
       assert(option.state==PORT_PC_OPTIONS_PAGE && sOptionPcReset && pcDefaults==1 && padDefaults==1 && lastSound==1);

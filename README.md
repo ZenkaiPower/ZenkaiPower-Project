@@ -128,6 +128,10 @@ Keyboard and mouse support allows the game to be played without a controller. Th
 
 New options have been added directly to the game's Options Menu, providing more ways to configure the game.
 
+Two original options were removed or replaced:
+- **Screen Position** was removed because it was designed to shift the picture on a PS2-era TV. **Screen > Video Settings** provides display controls for modern screens.
+- **Button Setup** is replaced by **1P Controller** and **2P Controller** so each player can configure their gamepad and, on desktop, mouse and keyboard bindings independently.
+
 ### Game Edition Selection
 
 You can switch between **Sparking! METEOR** and **Budokai Tenkaichi 3**, including each version's exclusive soundtrack and textures. Switching editions does not affect save data or game progress. However, additional BGM can be unlocked in **Sparking! METEOR**, just as in the original release.
@@ -229,7 +233,7 @@ The original game contains some bugs and glitches, including missing electrical 
 
 The features above bring the original game to modern platforms, with native controls for menus and battles and content from its different editions brought together in one definitive version, along with fixes for original game bugs and glitches. **Classic Mode** preserves this experience, retaining the original gameplay and progression.
 
-⚡ **Sparking! Changes** goes a step further, introducing small additions and refinements to the classic game while staying true to the spirit of the *Sparking! / Budokai Tenkaichi* franchise. These changes are optional and enabled by default. To disable them, turn **Classic Mode** on under **Options > More Options > General Settings** at the start of a new save. This choice is permanent for that save and disables all the features below.
+⚡ **Sparking! Changes** goes a step further, introducing small additions and refinements to the classic game while staying true to the spirit of the *Sparking! / Budokai Tenkaichi* franchise. These changes are optional and enabled by default. To disable them, turn **Classic Mode** on under **Options > General** at the start of a new save. This choice is permanent for that save and disables all the features below.
 
 ### Training Settings
 

@@ -6,7 +6,7 @@ import tempfile
 root=Path(__file__).resolve().parents[3]
 s=(root/'src/sys/gfxm_c.c').read_text()
 a=s.index('int Port_FlashMenuMousePosition(')
-b=s.index('\nint Port_FlashMenuMouseHit(',a)
+b=s.index('\nint Port_ItemListMouseScroll(',a)
 source=r'''
 #include <assert.h>
 #include <string.h>
@@ -16,6 +16,8 @@ typedef struct { float pt[3][2]; int valid; } PortMousePlate;
 typedef struct { char name[64]; int scope; int prop; void *flash; PortMousePlate drawn; } PortSelectionMouseClip;
 static PortSelectionMouseClip sSelectionMouseClips[2];
 static int sSelectionMouseCount=1;
+static int Flash_CharRefMouseControl(int scope,const char *name) { return 0; }
+static int Flash_ItemMouseThumb(int scope,const char *name) { return 0; }
 /* An estimated region must never be used for these Options controls. */
 static void Flash_MouseRegion(PortMousePlate *p,int a,float b,float c,float d,void *e,void *f) { assert(0); }
 '''+s[a:b]+r'''

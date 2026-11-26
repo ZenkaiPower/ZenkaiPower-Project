@@ -1,8 +1,7 @@
 #ifndef MENU_PORT_VIDEO_OPTIONS_H
 #define MENU_PORT_VIDEO_OPTIONS_H
 /* Shared by the native Options page and the host settings bridge. */
-#define PORT_OPTION_MORE 6
-#define PORT_OPTION_MORE_PAGE 25
+#define PORT_OPTION_GENERAL 6
 #define PORT_OPTION_VIDEO_PAGE 23
 #define PORT_OPTION_VIDEO_RESET 24
 #define PORT_OPTION_VIDEO_PICKER 26
@@ -34,7 +33,8 @@ static const char *const sPortVideoFrameNameIds[]={"options/value/30","options/v
 #define PORT_VIDEO_OPTION_COUNT 8
 #define PORT_VIDEO_VISIBLE_ROWS 4
 #define PORT_BATTLE_EFFECT_COUNT 8
-#define PORT_OPTION_CATEGORY_COUNT 4
+#define PORT_OPTION_CATEGORY_COUNT 3
+#define PORT_OPTION_GENERAL_CATEGORY 2
 #define PORT_VISUAL_OPTION_OFFSET 16
 #define PORT_NETWORK_OPTION_OFFSET 20
 /* Persistent ZOP row, independent of General Settings display order. */
@@ -43,27 +43,25 @@ static const char *const sPortVideoFrameNameIds[]={"options/value/30","options/v
 #define PORT_OPTION_SETTING_COUNT 23
 /* Save-owned choice: descriptor/display row only, never part of ZOP options. */
 #define PORT_CLASSIC_OPTION_ROW 23
-static const char *const sPortOptionCategories[]={"Video Settings","Battle Effects","Visual Settings","General Settings"};
-static const char *const sPortOptionCategoryIds[]={"options/category/video","options/category/battle-effects","options/category/visual","options/category/general"};
-/* These offsets are also the persisted ZOP* row indices. Keep row 19
-   (Game Edition) unchanged when moving it to General Settings. */
+static const char *const sPortOptionCategories[]={"Video Settings","Visual Effects","General"};
+static const char *const sPortOptionCategoryIds[]={"options/category/video","options/category/battle-effects","options/general/title"};
+/* Display order is independent of the persisted ZOP row indices. */
 #ifdef __ANDROID__
-static const int sPortOptionCounts[]={8,8,3,4};
+static const int sPortOptionCounts[]={8,8,7};
 #else
-static const int sPortOptionCounts[]={9,8,3,4};
+static const int sPortOptionCounts[]={9,8,7};
 #endif
-static const int sPortOptionOffsets[]={0,8,16,19};
 /* Display rows can omit settings without changing their backing indices. */
 static int Port_OptionsCategoryRow(int category,int row) {
     if(category==0 && row==sPortOptionCounts[0]-1) return PORT_FPS_OPTION_ROW;
 #ifdef __ANDROID__
     if(category==0 && row>=6) return row+1; /* Graphics API is desktop-only. */
 #endif
-    if(category==3 && row>=0 && row<sPortOptionCounts[3]) {
-        static const int generalRows[]={21,19,20,PORT_CLASSIC_OPTION_ROW};
+    if(category==PORT_OPTION_GENERAL_CATEGORY) {
+        static const int generalRows[]={16,17,18,PORT_AUTOSAVE_OPTION_OFFSET,19,PORT_NETWORK_OPTION_OFFSET,PORT_CLASSIC_OPTION_ROW};
         return generalRows[row];
     }
-    return sPortOptionOffsets[category]+row;
+    return category==1 ? PORT_VIDEO_OPTION_COUNT+row:row;
 }
 typedef struct PortVideoOption {
     const char *label;

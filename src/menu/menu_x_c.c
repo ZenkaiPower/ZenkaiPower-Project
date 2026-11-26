@@ -260,7 +260,7 @@ static void Option_MouseRow(s32 row) {
     Option_PlateGoto(0,Option_MouseRowClip(gOption->cursor),"fl_off_start");
     gOption->cursor=row;
     Option_PlateGoto(0,Option_MouseRowClip(row),"fl_on_start");
-    if(row==PORT_OPTION_MORE) { gOption->greeted=1;Snd_PlaySe(1,0);return; }
+    if(row==PORT_OPTION_GENERAL) { gOption->greeted=1;Snd_PlaySe(1,0);return; }
     if(gOption->state==3) voice=row==12 ? 11 : row==14 ? 17 : row==15 ? 18 : row==16 ? 10 : row;
     if(gOption->state==4) voice=row==17 ? 23 : row==18 ? 24 : 10;
     gOption->voiceLine=voice; gOption->greeted=1;
@@ -307,7 +307,8 @@ static void Option_MouseInput(void) {
     PortMenuMouse_Read(&mouse);
     if(Port_ZenkaiEnabled() && (state==OPT_ITEM_CTRL || (state==PORT_PC_OPTIONS_PAGE && !sOptionPcReset))) { Option_PcMouse(&mouse);return; }
     if(state==PORT_OPTION_VIDEO_PICKER) { Option_PortPickerMouse(&mouse);return; }
-    if(state==PORT_OPTION_MORE_PAGE || state==PORT_OPTION_VIDEO_PAGE) { Option_PortVideoMouse(&mouse);return; }
+    if(state==OPT_ITEM_SCREEN && Port_ZenkaiEnabled()) { Option_PortScreenMouse(&mouse);return; }
+    if(state==PORT_OPTION_VIDEO_PAGE) { Option_PortVideoMouse(&mouse);return; }
     if(state==0 && Port_ZenkaiEnabled()) {
         n=Option_PortTopMouse(&mouse);
         if(n>=0) {
@@ -559,12 +560,12 @@ s32 Option_Input(void) {
 #ifdef PORT
                 sOptionPcPlayerMenu=0;
                 sOptionControllerFirst=0;
-                gOption->cursor = Port_ZenkaiEnabled() ? PORT_PLAYER1_CONTROLLER_ENTRY : OPT_ITEM_KEYS;
+                gOption->cursor = Port_ZenkaiEnabled() ? OPT_ITEM_VIB : OPT_ITEM_KEYS;
 #else
                 gOption->cursor = OPT_ITEM_KEYS;
 #endif
-                gOption->voiceLine = 23;
-                if(gOption->cursor==OPT_ITEM_KEYS) OPT_PLATE(OPT_CLIP_ROW_CTRL, "fl_on_start");
+                gOption->voiceLine = gOption->cursor == OPT_ITEM_VIB ? 24 : 23;
+                OPT_PLATE(OPT_CLIP_ROW_CTRL, "fl_on_start");
                 gOption->fromPage = 0;
                 gOption->page = 3;
                 OPT_VOICE(gOption->voiceLine);
@@ -2227,7 +2228,7 @@ void Option_Draw(void) {
     Option_PortPrepareFooter();
     Port_FlashOptionsViewport(Port_ZenkaiEnabled() && gOption->page==PORT_PC_CONTROLLER_PAGE && gOption->state!=PORT_PC_OPTIONS_PAGE ?
         1:Port_ZenkaiEnabled() &&
-        (gOption->page==0 || gOption->state==OPT_ITEM_CTRL || gOption->state==PORT_PC_OPTIONS_PAGE || gOption->state==PORT_OPTION_MORE_PAGE ||
+        (gOption->page==0 || gOption->state==OPT_ITEM_CTRL || gOption->state==PORT_PC_OPTIONS_PAGE || gOption->state==OPT_ITEM_SCREEN || gOption->state==OPT_ITEM_TYPE || gOption->state==OPT_ITEM_SCR2 || gOption->state==OPT_ITEM_SCR_RESET ||
          gOption->state==PORT_OPTION_VIDEO_PAGE || gOption->state==PORT_OPTION_VIDEO_RESET ||
          gOption->state==PORT_OPTION_VIDEO_PICKER));
 #endif
@@ -2262,7 +2263,7 @@ void Option_Draw(void) {
             (gOption->flash[0].flags & MFLASH_PAD) && gOption->state>=0 && gOption->state!=5 && gOption->state!=6 &&
             (!reset || (gOption->resetStep==1 && Dialog_IsOpen())) &&
             !sOptionPickerClosing &&
-            ((gOption->state!=PORT_OPTION_MORE_PAGE && gOption->state!=PORT_OPTION_VIDEO_PAGE) || (sOptionVideoPhase==16 && !sOptionVideoClosing)));
+            (((gOption->state!=OPT_ITEM_SCREEN || !Port_ZenkaiEnabled()) && gOption->state!=PORT_OPTION_VIDEO_PAGE) || (sOptionVideoPhase==16 && !sOptionVideoClosing)));
     }
 #endif
     if (gOption->mcBusy) {
@@ -2286,7 +2287,7 @@ void Option_PlateGoto(s32 unused, s32 clip, char *label) {
     MFlash *flash = gOption->flash;
 
 #ifdef PORT
-    if(clip==OPT_CLIP_ROW && gOption->cursor==PORT_OPTION_MORE) return;
+    if(clip==OPT_CLIP_ROW && gOption->cursor==PORT_OPTION_GENERAL) return;
 #endif
     switch (clip) {
         case OPT_CLIP_ROW:

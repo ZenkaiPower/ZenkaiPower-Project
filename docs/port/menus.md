@@ -219,24 +219,24 @@ The BGM Test cyan scrollbar thumb can be dragged to scroll the song list, preser
 
 Title-screen New Game memory-card questions retain mouse selection while the card flow owns input. Dialog choices use rendered button bounds; Options arrows retain their parent hit bounds through nested icon drawing.
 
-In ZENKAI mode, the PC Options menu includes a font-rendered More Options entry containing Video Settings, with Resolution (Auto, 1x–8x), Aspect Ratio, 2D Filtering, Fullscreen, VSync, Frame Skipping, Graphics API and Frame Rate (FPS) controls. Video scrolls through four visible rows. More Options has an EXIT footer; Video retains Default. Its added rows reuse the native Options blue/gold decorations and the Dragon Net Battle caption styles. See [Adding in-game settings options](settings-options.md) for the descriptors, renderer bridge, input, drawing, and verification workflow.
+Video Settings and Visual Effects use the native Options blue/gold decorations and Dragon Net Battle caption styles. See [Adding in-game settings options](settings-options.md) for the descriptors, renderer bridge, input, drawing, and verification workflow.
 
-ZENKAI Options displays four of Save/Load, Screen, Sound, Controller and More Options at a time, with native scrolling chevrons and EXIT fixed in its original footer. More Options contains Video Settings; its native EXIT returns to Options, while cancel in Video returns to More Options. Original-mode Options is unchanged.
+ZENKAI Options displays four of Save/Load, Screen, Sound, Controller, and General at a time, with EXIT in the native footer. Screen contains Camera Type, Screen Shake, Video Settings, and Visual Effects. Screen Position is hidden in ZENKAI mode. Back from Video Settings or Visual Effects returns to its Screen row. Original mode retains its original Options menu.
 
 Video help uses measured glyph widths and the native dialogue margin, wrapping at words rather than a fixed character limit. See [In-game Options and adding settings](settings-options.md) for the complete menu hierarchy, setting defaults and keys, native animations/layering, pointer geometry, help wrapping, and extension/testing instructions.
 
 Video settings with two choices use the native animated two-button selector, like Stereo/Mono. Hovering selects provisionally, click/confirm applies, and cancel preserves the previous value. Fullscreen uses Off/On; Graphics API uses Vulkan/OpenGL. Frame Rate (FPS) shows numeric choices without a repeated FPS suffix.
 
-More Options and Video Settings have orange titles inside the native IconWin header timeline. Choice captions use the native caption shape pivot and transform, preserving centering and motion. Returning from a choice selector restores the Video row focus as the selector exits, matching Stereo/Mono; further input stays blocked until the exit finishes. See [the settings guide](settings-options.md) for implementation details and regression checks.
+General and Video Settings have orange titles inside the native IconWin header timeline. Choice captions use the native caption shape pivot and transform, preserving centering and motion. Returning from a choice selector restores the Video row focus as the selector exits, matching Stereo/Mono; further input stays blocked until the exit finishes. See [the settings guide](settings-options.md) for implementation details and regression checks.
 
 
 The FPS/network statistics overlay remains available through Show FPS in the external settings window; it is not part of native Video settings or its Default reset.
 
-More Options also contains **Battle Effects**: Character Outlines, Occlusion Tint, Depth Haze, Bloom, Depth of Field, Motion Blur, Sharp Stage Blur and Weather. Each uses the native Off/On selector. The category has its own header, four-row scrolling list and Default confirmation; resets affect only that category. Weather amount remains controlled by the external Effects tab. See [Battle Effects](settings-options.md#battle-effects) for names, effect bits, defaults and bridge details.
+Screen contains **Visual Effects**: Character Outlines, Occlusion Tint, Depth Haze, Bloom, Depth of Field, Motion Blur, Sharp Stage Blur and Weather. Each uses the native Off/On selector. The category has its own header, four-row scrolling list and Default confirmation; resets affect only that category. Weather amount remains controlled by the external Effects tab. See [Visual Effects](settings-options.md#visual-effects) for names, effect bits, defaults and bridge details.
 
-More Options also includes **Visual Settings** (Startup Logos, Intro Movie and Language Selection) and **General Settings** (Autosave, Game Edition and Network Mode: Online/LAN), in that display order. Game Edition requires extracted Japanese assets; Network Mode requires extracted Wii assets; Autosave and the General Settings category remain accessible. Unavailable entries stay visible and dimmed. Their stored row IDs remain stable even though Game Edition moved to General Settings. See [settings details and availability checks](settings-options.md#visual-settings-and-general-settings).
+**General** lists Startup Logos, Intro Movie, Language Selection, Autosave, Game Edition, Network Mode, and Classic Mode directly. Game Edition requires extracted Japanese assets and Network Mode requires extracted Wii assets. Unavailable entries remain visible and dimmed. The settings keep their existing saved IDs. See [General](settings-options.md#general).
 
-In ZENKAI mode, the full More Options record is stored in `savegame/zenkaipower.sav.options` and committed after the game save succeeds. Confirmed changes are saved only when leaving Options for the main menu: with Autosave off, a save prompt appears; with Autosave on, saving is automatic. Autosave is also read from the companion before the boot memory-card flow decides whether to prompt. The startup language selector can create a language-only companion record before the first game save; it is not treated as full Options data and is upgraded on a later full save. Selector hover does not save. Successful game saves refresh the startup settings cache; cancelled saves do not. See [ZENKAI settings persistence](settings-options.md#saving-more-options-in-zenkai-mode).
+In ZENKAI mode, the full Options record is stored in `savegame/zenkaipower.sav.options` and committed after the game save succeeds. Confirmed changes are saved only when leaving Options for the main menu: with Autosave off, a save prompt appears; with Autosave on, saving is automatic. Autosave is also read from the companion before the boot memory-card flow decides whether to prompt. The startup language selector can create a language-only companion record before the first game save; it is not treated as full Options data and is upgraded on a later full save. Selector hover does not save. Successful game saves refresh the startup settings cache; cancelled saves do not. See [ZENKAI settings persistence](settings-options.md#saving-port-settings-in-zenkai-mode).
 
 Launch with `--settings` to enable the F1 settings window in debug builds only. It contains Video Settings and, when cheats are enabled, Cheats. Video changes use the same runtime settings bridge as the in-game Video Settings page. See [In-game Options and adding settings](settings-options.md) for its choices and persistence behavior.
 
@@ -301,12 +301,7 @@ The session's boot-state/return-state swap also saves and restores host-side mou
 
 Targeted checks: `net_selection_targets.py` covers both native selector adapters and local/stage-picker ownership; `net_selection_mouse.c` exercises delayed pad navigation, click confirmation, controller override, context changes and session restoration without starting a network game. Full LAN/online visual testing requires an updated game build.
 
-Returning from a port settings category first slides its rows out, then slides
-More Options back in from its entry position. Input stays blocked until those
-rows finish entering. Returning from More Options restores the native top-page
-state and restarts `fl_menu_change`, including the focused row's
-`fl_on_start`, so the parent Options rows and EXIT follow the native return
-animation. The bottom help window stays open throughout these transitions.
+Returning from Video Settings or Visual Effects slides the settings rows out and then brings Screen back in with the originating row focused. Returning from Screen or General restores the native top-page Options rows and EXIT. The bottom help window stays open, and input resumes after the entering rows settle.
 
 Pointer selection uses the main menu's visible unselected plate rather than its
 transparent texture padding. Changing pointer focus clears the previous plate

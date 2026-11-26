@@ -7,13 +7,14 @@ source = r'''
 #include <cassert>
 #include "menu/port_video_options.h"
 int main() {
+ assert(Port_OptionsCategoryRow(0,sPortOptionCounts[0]-1)==PORT_FPS_OPTION_ROW);
  const PortVideoOption &option=sPortVideoOptions[0];
- assert(Port_OptionsCategoryRow(3,0)==21);
- assert(Port_OptionsCategoryRow(3,1)==19);
- assert(Port_OptionsCategoryRow(3,2)==20);
+ assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,3)==21);
+ assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,4)==19);
+ assert(Port_OptionsCategoryRow(PORT_OPTION_GENERAL_CATEGORY,5)==20);
  for(int row=0;row<8;row++) assert(Port_OptionsCategoryRow(1,row)==8+row);
 #ifdef __ANDROID__
- assert(sPortOptionCounts[0]==7);
+ assert(sPortOptionCounts[0]==8);
  for(int row=0;row<7;row++) assert(Port_OptionsCategoryRow(0,row)==(row<6 ? row:7));
  assert(sPortVideoOptions[6].defaultValue==0);
  assert(option.count==6 && option.defaultValue==150);
@@ -31,7 +32,7 @@ int main() {
  assert(Port_RenderScaleFactor(0)==1);
  assert(Port_RenderScaleFactor(8)==3);
 #else
- assert(sPortOptionCounts[0]==8);
+ assert(sPortOptionCounts[0]==9);
  for(int row=0;row<8;row++) assert(Port_OptionsCategoryRow(0,row)==row);
  assert(option.count==9 && option.defaultValue==0);
  for(int i=0;i<9;i++) assert(option.values[i]==i);

@@ -1,12 +1,12 @@
 # In-game Options and adding settings
 
-The ZENKAI Options menu extends the original Options movie. It preserves the original backdrop, header, Dende, dialogue window, plate decorations and footer timelines. More Options settings use the same runtime owners as the external settings overlay. In ZENKAI mode, native and port Options persist together in the save companion `savegame/zenkaipower.sav.options`. Original mode retains its original menu and navigation.
+The ZENKAI Options menu extends the original Options movie. It preserves the original backdrop, header, Dende, dialogue window, plate decorations and footer timelines. The added settings use the same runtime owners as the external settings overlay. In ZENKAI mode, native and port Options persist together in the save companion `savegame/zenkaipower.sav.options`. Original mode retains its original menu and navigation.
 
 In debug builds, launch with `--settings` to enable the F1 external menu. Release builds ignore this argument. It opens in a separate, movable desktop window and has **Video Settings** and **Cheats** tabs (when cheats are enabled). Video Settings uses the same eight descriptors and `Port_OptionsVideoChange` bridge as the in-game Video Settings page. Changes therefore update the same runtime settings and persistence path, including settings that require a restart to take effect.
 
 ## Menu structure
 
-Controller Options lists **1P Controller**, **2P Controller**, Vibration, Clash
+Controller Options lists **Vibration**, **1P Controller**, **2P Controller**, Clash
 Input and **Button Style**, followed by the native Default footer. Each player submenu contains
 Mouse/Keyboard and Gamepad. Back from a binding page returns to that player's
 submenu; Back again returns to Controller with the player entry selected.
@@ -54,15 +54,25 @@ Options — four visible entries at a time
   Screen
   Sound
   Controller
-  More Options
-  EXIT — fixed native footer, outside the scrolling list
+  General
+  EXIT (fixed footer)
 
-More Options
+Screen
+  Camera Type
+  Screen Shake
   Video Settings
-  Battle Effects
-  Visual Settings (Startup Logos, Intro Movie, Language Selection)
-  General Settings (Autosave, Game Edition, Network Mode, Classic Mode)
-  EXIT — returns to Options
+  Visual Effects
+  Default (native Screen settings)
+
+General (four settings visible at a time)
+  Startup Logos
+  Intro Movie
+  Language Selection
+  Autosave
+  Game Edition
+  Network Mode
+  Classic Mode
+  Default (General preferences)
 
 Video Settings — four visible settings at a time
   Resolution
@@ -76,7 +86,7 @@ Video Settings — four visible settings at a time
   Default — fixed native footer with Yes/No confirmation
 ```
 
-More Options appears only when `Port_ZenkaiEnabled()` is true. Cancel in Video or Battle Effects returns to its category in More Options; cancel or EXIT in More Options returns to Options with More Options focused. EXIT in More Options uses the actual native main Options EXIT artwork, not a generated font caption. Video keeps Default, not EXIT or Back.
+General and the expanded Screen menu appear only in ZENKAI mode. Screen Position is hidden in this mode. Back from Video Settings or Visual Effects returns to its row under Screen. Back from Screen or General returns to Options with that entry focused.
 
 ## Video settings and persistence
 
@@ -97,13 +107,13 @@ Resolution is the internal rendering multiplier, not a window-size selector. Asp
 
 Frame Rate (FPS) selects frame interpolation: values `0..3` correspond to 30/60/120/240 FPS. Higher settings smooth rendering without changing battle simulation speed, replay timing or online gameplay. Graphics API changes are saved for the next start; they do not replace the running backend. Its help explicitly states that a restart is required. Existing environment overrides remain governed by their owning subsystems.
 
-Default opens the native reset confirmation, initially selecting No. Confirming resets all eight Video descriptors to the defaults above. Rejecting or cancelling changes none of them. Other port settings, including fonts, effects and audio, are preserved. Confirmed More Options changes mark the game save dirty. Saving happens only when leaving Options for the main menu: Autosave off shows the normal save question; Autosave on saves automatically.
+Default opens the native reset confirmation, initially selecting No. Confirming resets all eight Video descriptors to the defaults above. Rejecting or cancelling changes none of them. Other port settings, including fonts, effects and audio, are preserved. Confirmed settings changes mark the game save dirty. Saving happens only when leaving Options for the main menu: Autosave off shows the normal save question; Autosave on saves automatically.
 
 The FPS/network overlay is not part of Video Settings and is not shown in the two-tab F1 menu. Native Video Default does not change its `meter` preference.
 
-## Battle Effects
+## Visual Effects
 
-Battle Effects sits beside Video Settings in More Options, with its own animated header, four-row scrolling list, native Off/On selectors, and Default confirmation. All eight effects default to On, matching the existing renderer defaults. Cancelling returns to Battle Effects in More Options.
+Visual Effects sits beside Video Settings under Screen, with its own animated header, four-row scrolling list, native Off/On selectors, and Default confirmation. All eight effects default to On, matching the existing renderer defaults. Cancelling returns to Visual Effects under Screen.
 
 | Row | Setting | Existing effect / host mapping |
 | --- | --- | --- |
@@ -118,9 +128,9 @@ Battle Effects sits beside Video Settings in More Options, with its own animated
 
 The `fxOff` flags are inverted: an On choice clears only the corresponding disable bit, while Off sets it. Preserve every unrelated bit. Weather is On/Off only; it does not expose or reset the external overlay's Full/Light amount (bit 128). Sharp Stage Blur controls sampling at higher internal resolutions, preserving a crisper look when On and softer PS2-style sampling when Off; it does not turn stage blur off. All these changes use the existing renderer behavior and apply without a restart.
 
-Battle Effects Default resets its eight controls only. Video Default resets Video only. Neither reset changes the other category, FPS/network overlay, font preferences, audio or other unrelated settings. Existing external Effects controls stay synchronized through the same `PortVideo` setter and `fx_off`/`sharp_blur` keys. Glow/Glare strength sliders are not added to this category.
+Visual Effects Default resets its eight controls only. Video Default resets Video only. Neither reset changes the other category, FPS/network overlay, font preferences, audio or other unrelated settings. Existing external Effects controls stay synchronized through the same `PortVideo` setter and `fx_off`/`sharp_blur` keys. Glow/Glare strength sliders are not added to this category.
 
-The native page lifecycle is shared: `sOptionSettingsCategory` selects Video Settings (0), Battle Effects (1), Visual Settings (2), or General Settings (3) while retaining states 23/24/26 for page/reset/picker. `Option_PortSettingCount` and `Option_PortDescriptor` select the category's count and descriptors. The host bridge's historical `Port_OptionsVideoGet/Change` names accept flattened row IDs: Video Settings `0..7`, Battle Effects `8..15`, Visual Settings `16..19`, General Settings `20..21`. `PORT_OPTION_SETTING_COUNT` sizes both snapshots; `sPortOptionOffsets` supplies each category offset. `Port_OptionsDescriptor` resolves either range, including the native choice captions. Category-local row IDs remain separate from these host IDs.
+The native page lifecycle is shared. `sOptionSettingsCategory` selects Video Settings (0), Visual Effects (1), or General (2), with states 23/24/26 for page, reset, and picker. `Option_PortSettingRow` maps display rows to the host IDs used by `Port_OptionsVideoGet/Change`. These IDs stay stable for saves. Video uses 0-7 and 22, Visual Effects uses 8-15, and General uses 16-21 plus the save-owned Classic Mode descriptor at 23.
 
 `Port_OptionsVideoDefaults` queues Video only; `Port_OptionsBattleEffectsDefaults` queues effects only; `Option_PortDefaults` dispatches the native reset confirmation to its active category. Every apply starts with a fresh `PortVideo`, modifies only queued fields/bits and saves through `GsGpu_SetSettings` on the render thread. Keep both pending arrays initialized to the no-request sentinel when extending the bridge.
 
@@ -130,14 +140,14 @@ The native page lifecycle is shared: `sOptionSettingsCategory` selects Video Set
 - Resolution, Aspect Ratio and Frame Rate (FPS) initially show only their label. Click/confirm reveals the current value and animated left/right chevrons without changing the value. Left/Right or clicking a chevron then adjusts it. Confirm keeps the changes and hides the controls; Back restores the value from before editing and hides the controls. Row navigation stays locked until editing ends.
 - Every two-choice setting opens a native animated selector on click/confirm: 2D Filtering, Fullscreen, VSync, Frame Skipping and Graphics API. These rows show their label without inline value arrows.
 - Inside a two-choice selector, Left/Right or mouse hover selects a button. Confirm/click applies that choice and returns; cancel returns without applying it. Mouse wheel switches the provisional choice. Merely hovering never changes the stored setting.
-- Confirm on Default opens reset confirmation; confirm on More Options EXIT returns to its parent.
+- Focusing Default uses the original Dende voice and subtitle. Confirm opens reset confirmation. Back returns to the parent menu.
 - Mouse movement focuses a row without changing its value. While editing an inline value, hover keeps that row active; clicking other rows, the footer, or scroll chevrons cannot leave editing. Either side of a binary row opens its selector.
 - The mouse wheel selects rows when browsing and changes the value while editing an inline option.
 - Up/down chevrons scroll only when more entries exist in that direction. Clicking one advances past the corresponding visible boundary.
 - Footer hit areas come from the rendered native footer. They do not move with the row viewport.
 - Confirmation, value changes and pointer interaction remain blocked during submenu entrance/exit phases.
 
-The main list uses `sOptionTopFirst` and its animated scroll offset. Video uses `sOptionVideoFirst` and `Option_PortVideoEnsure`. Both display four rows; their footer stays outside the list. Video's footer index is `PORT_VIDEO_OPTION_COUNT`, not a descriptor row. More Options has four category rows (Video Settings=0, Battle Effects=1, Visual Settings=2, General Settings=3) and its EXIT footer at index 4. Shorter categories start at the same top row and leave the unused slots empty.
+The main list uses `sOptionTopFirst` and its animated scroll offset. Video Settings, Visual Effects, and General use `sOptionVideoFirst` and `Option_PortVideoEnsure`. Screen shows its four rows together. The footer stays outside each list. Each settings page uses its display row count as the Default footer index.
 
 ## Native appearance and geometry
 
@@ -152,7 +162,7 @@ Each visible row owns an independent copy of the original Options movie, created
 | Value text | Ink center x=420, y=row top+16 |
 | Value chevrons | Centers x=360 and x=480, y=row top+16 |
 | List chevrons | Center x=272; y=64 above and y=252 below |
-| More Options category row `i` | Left `92 - 20*i`, top `72 + 44*i`; fewer than four entries occupy the top slots |
+| Screen row `i` | Left `92 - 20*i`, top `72 + 44*i`; fewer than four entries occupy the top slots |
 | Footer | Original `mc_bottom_plate_1` position and movement |
 
 Rows and chevrons use the right foreground anchor (`0x1B`). The list-chevron x=272 is the midpoint of the visible list envelope x=32..512. It centers the arrows within the option list, not the entire window. Mouse coordinates must apply the same transform: `512 + (x - 512) * narrow`, with `narrow = 1333.333 / aspectMilli` when proportional foreground rendering is active, otherwise 1. Chevron artwork and hit regions retain their proportions in widescreen.
@@ -169,7 +179,7 @@ Two-choice pages set `gOption->picker=3`, exactly like Stereo/Mono, so the nativ
 
 On confirm/cancel, restore `PORT_OPTION_VIDEO_PAGE` immediately and start `fl_value_out`, as native Stereo/Mono does. `Option_PortVideoFocus` then restarts the parent row's focused timeline during the selector's exit instead of waiting until it disappears. Confirm applies the provisional choice; cancel restores the original highlight without applying it. Keep the custom picker captions active while `sOptionPickerClosing` is true, so native words cannot flash during exit. The outer `MFLASH_PAD` input gate and mouse closing flag block new actions until the native transition finishes.
 
-Focus uses `fl_on_start` and `fl_off_start`; a confirmed entry uses `fl_ok`. Opening a custom page first removes the outgoing rows for phases `-16..-1`, then reveals incoming rows during `0..16`. `sOptionFromPage` distinguishes Options from More Options during that outgoing stage. Returning removes the current submenu before restoring its parent. Native root `fl_menu_change` handles the footer/page transition. Keep mouse readiness consistent with these phases.
+Focus uses `fl_on_start` and `fl_off_start`; a confirmed entry uses `fl_ok`. Opening a custom page first removes the outgoing rows for phases `-16..-1`, then reveals incoming rows during `0..16`. `sOptionFromPage` distinguishes Options from Screen during that outgoing stage. Returning removes the current submenu before restoring its parent. Native root `fl_menu_change` handles the footer/page transition. Keep mouse readiness consistent with these phases.
 
 `Option_PortPrepareFooter` operates on the original footer and changes its focus timeline before the movie draws. It uses `fl_ok` during Default confirmation, then returns to `fl_on_start` after the dialog closes. Footer focus state is separate from the four row-template states.
 
@@ -179,15 +189,15 @@ Focus uses `fl_on_start` and `fl_off_start`; a confirmed entry uses `fl_ok`. Ope
 | --- | --- |
 | 0 | Original native footer behavior |
 | 1 | Video Default: replace only the caption inside native text timelines |
-| 2 | More Options EXIT: preserve native EXIT artwork without font replacement |
+| 2 | Returning to Options: preserve native EXIT artwork without font replacement |
 
-Both custom modes keep the native footer transform, visibility, animation and draw depth. Their captured hit region is named `mc_video_default`, including in More Options, so pointer input targets the custom page rather than main-menu EXIT. Do not animate a separate copied footer with a manually applied row offset.
+Both custom modes keep the native footer transform, visibility, animation and draw depth. Their captured hit region is named `mc_video_default`, so pointer input targets the current footer. Do not animate a separate copied footer with a manually applied row offset.
 
-Keep the bottom help window open when entering/leaving More Options, Video or Battle Effects. Change its text through `Option_PortHelp`; calling `MsgWin_Open` again restarts its entrance animation.
+Keep the bottom help window open when entering or leaving Screen, Video Settings, Visual Effects, or General. Change its text through `Option_PortHelp`; calling `MsgWin_Open` again restarts its entrance animation.
 
 ## Category headers
 
-`Option_PortHeading` selects “More Options” for its category page and the active category title (“Video Settings” or “Battle Effects”) for the settings page, its two-choice selectors and Default confirmation. Original/main Options returns NULL and retains its native header. Custom pages use `IconWin_SetIcon(0)` to keep the Options emblem instead of accidentally inheriting Controller from their higher state numbers.
+`Option_PortHeading` supplies the localized settings page title for Video Settings, Visual Effects, and General, including their selectors and Default confirmations. The top Options and Screen pages retain their native headers.
 
 `Port_FlashOptionsHeading` scopes the replacement to `IconWin_Draw`. Only the shared heading's title image (screen scope 3, image 4) changes. Render text kind 5, the native-size 512×64 header sheet from `MenuText_RenderWiiLabel`, with the existing orange gradient, brown outline and light rim. `Flash_OptionsHeadingQuad` maps the sheet through the original sprite's actual UV rectangle and then applies its original shape/clip transforms and alpha. Do not independently fit glyph metrics into the title rectangle or scale a tightly packed kind-2 heading to fill it: both introduce a separate size from the native sheet.
 
@@ -240,11 +250,11 @@ Most rows apply through `GsGpu_SetSettings`. Graphics API and Frame Rate use the
 
 Native game structures use 32-bit pointers; the host UI uses C++ host types. Keep bridge arguments/results small typed integers. Do not pass `PortVideo`, C++ objects or pointers through untyped variadic calls.
 
-In ZENKAI mode, all native and More Options values are authoritative in the checksummed `.sav.options` companion. Normal play has no external settings-file startup cache: defaults apply unless the active ZENKAI companion supplies a value. A new numeric key normally uses a default when absent without changing the file format. Renaming keys or changing stored meanings requires a compatibility decision. `ZENKAIPOWER_SETTINGS=<temporary path>` remains available only for isolated persistence checks; never point it at a player's normal preferences. See [External settings retirement](external-settings-retirement.md).
+In ZENKAI mode, all native and port settings values are authoritative in the checksummed `.sav.options` companion. Normal play has no external settings-file startup cache: defaults apply unless the active ZENKAI companion supplies a value. A new numeric key normally uses a default when absent without changing the file format. Renaming keys or changing stored meanings requires a compatibility decision. `ZENKAIPOWER_SETTINGS=<temporary path>` remains available only for isolated persistence checks; never point it at a player's normal preferences. See [External settings retirement](external-settings-retirement.md).
 
-## Adding another category inside More Options
+## Adding another Screen category
 
-For a descriptor-driven category like Battle Effects, extend the shared category selection, descriptor lookup and flattened host bridge. A category needing a different flow can instead use an unused port-only page state. Add its entry inside More Options. Extend its category labels, input wrap, mouse rows, help, draw loop and return destination together. Keep EXIT in the native footer and preserve outgoing-before-incoming transitions. Gate input, hit areas, drawing, resources and any mode-switch fallback with `Port_ZenkaiEnabled()`.
+For a descriptor-driven category like Visual Effects, extend the shared category selection, descriptor lookup and flattened host bridge. Update the Screen list, navigation, pointer routing, help, drawing, and return destination together. If Screen grows beyond four rows, add scrolling and keep Default in the native footer. Gate the expanded menu with `Port_ZenkaiEnabled()`.
 
 Implement the category's own descriptors and bridge to its owning subsystem; renderer effect controls can reuse `PortVideo`, while unrelated settings belong to their own owner. Share resources, but give simultaneously drawn rows independent mutable animation state. Reuse the native style, proportional anchors and original menu-row insertion depth. Release any added resources on leaving Options.
 
@@ -264,36 +274,36 @@ cc -std=gnu89 -fsyntax-only -fno-builtin -Iinclude -Iport/include \
   -include port_compat.h src/menu/menu_x_c.c src/sys/gfxm_c.c
 ```
 
-`options_video.py` exercises production input helpers and the host bridge with mocked renderer/dialog owners, including More Options/Video/Battle Effects navigation, all eight effect mappings, category-specific reset isolation, Weather amount preservation, settings application, scroll boundaries, provisional binary choices, mouse confirmation, selector cancellation, Default confirmation outcomes, mode changes and unrelated-field preservation. `options_layers.py` checks insertion ordering and recursion protection. Mouse tests cover routing and rendered geometry. Alignment tests check styled ink bounds. `options_help.py` checks proportional-width wrapping and content preservation, including explicit line breaks and overlong words.
+`options_video.py` exercises production input helpers and the host bridge with mocked renderer/dialog owners, including Screen, Video Settings, Visual Effects, and General navigation, all eight effect mappings, category-specific reset isolation, Weather amount preservation, settings application, scroll boundaries, provisional binary choices, mouse confirmation, selector cancellation, Default confirmation outcomes, mode changes and unrelated-field preservation. `options_layers.py` checks insertion ordering and recursion protection. Mouse tests cover routing and rendered geometry. Alignment tests check styled ink bounds. `options_help.py` checks proportional-width wrapping and content preservation, including explicit line breaks and overlong words.
 
 These standalone checks do not prove live pixel alignment, driver behavior or persistence after a real restart. After the next authorized game build, inspect 4:3 and widescreen, all scroll positions, long values, selected icons, footer artwork, Dende's foreground order, native dimmers, focus pulses and submenu transitions. Check that the bottom dialog does not reanimate. Test pointer, keyboard and controller navigation, and confirm native/external settings agree. Check both graphics backends and restart-only API changes. Reset cancellation must leave every setting unchanged.
 
 `port/tests/ui/menu_mouse_geometry.c` also checks generated picker ink against the original caption shape centre through multiple native scales and translations, using the production quad builder and native transform. It verifies both centering and continuing authored movement.
 
-## Visual Settings and General Settings
+## General
 
-More Options also contains **Visual Settings** and **General Settings**, using the same native headers, row animations, help window, four-row viewport, mouse geometry and category-specific Default confirmation.
+**General** lists the startup and gameplay preferences directly. It uses the same animated rows, help window, four-row viewport, and Default confirmation as the other settings pages.
 
-| Category | Setting | Choices | Default | Saved keys |
-| --- | --- | --- | --- | --- |
-| Visual Settings | Startup Logos | Off / On | On | Inverse of `skip_logos`; the copyright page is always skipped |
-| Visual Settings | Intro Movie | Off / On | On | Inverse of `skip_intro` |
-| Visual Settings | Language Selection | Off / On | On | `language_prompt_always` |
-| General Settings | Autosave | Off / On | Off | `save_quick` (stored row 21) |
-| General Settings | Game Edition | Sparking! METEOR / Budokai Tenkaichi 3 | Sparking! METEOR | `game_version` (0 / 1; stored row 19) |
-| General Settings | Network Mode | Online / LAN | Online | `dragon_net_mode` (1 / 2; stored row 20) |
+| Setting | Choices | Default | Saved keys |
+| --- | --- | --- | --- |
+| Startup Logos | Off / On | On | Inverse of `skip_logos`; the copyright page is always skipped |
+| Intro Movie | Off / On | On | Inverse of `skip_intro` |
+| Language Selection | Off / On | On | `language_prompt_always` |
+| Autosave | Off / On | Off | `save_quick` (stored row 21) |
+| Game Edition | Sparking! METEOR / Budokai Tenkaichi 3 | Sparking! METEOR | `game_version` (0 / 1; stored row 19) |
+| Network Mode | Online / LAN | Online | `dragon_net_mode` (1 / 2; stored row 20) |
 
 Game Edition is dimmed and cannot be activated without extracted Japanese soundtrack assets, checked by `PortSongs_SoundtrackAvailable`. Network Mode is dimmed and cannot be activated without extracted Wii artwork, checked by `Port_WiiArtAvailable`. Availability is published atomically from the render thread, so native input and drawing do not load disc assets. Default skips unavailable settings. These checks reuse the existing extraction availability checks; they do not inspect mounted discs.
 
 Startup settings apply on the next launch. Language Selection Off uses the saved language; the first launch still asks when no valid language has been saved. In ZENKAI mode, that locale is available from the options companion before the game save is loaded. Network Mode reuses the existing online/LAN handling; the LAN host address remains configurable in external settings.
 
-Category counts and flattened offsets live in `sPortOptionCounts` and `sPortOptionOffsets`: Video Settings 0–7, Battle Effects 8–15, Visual Settings 16–18, General Settings 19–21. These flattened IDs remain stable for saved data. General Settings displays the rows in a different order: Autosave uses row 21, Game Edition row 19, then Network Mode row 20. `Option_PortSettingRow` maps displayed rows to those stored rows; use it for descriptor lookup, input, availability and drawing rather than adding the visible row directly to the category offset. `Port_OptionsCategoryDefaults` resets only the selected category, and `Port_OptionsAvailable` guards both native input and host writes. Disabled rows use the same RGB `0x58/0x80` tint as disabled Dragon Net Battle controls, applied to both artwork and captions without reducing alpha. They accept pointer/controller focus and play normal navigation/confirm sounds, but activation cannot open a selector or change a value. Focus uses the native selected timeline with the disabled tint retained; native row animations and decorations remain intact. Keep render loops bounded by the category count as well as the four-row viewport.
+General displays the stable host IDs in order 16, 17, 18, 21, 19, 20, then the save-owned Classic Mode row 23. Use `Option_PortSettingRow` for descriptor lookup, input, availability and drawing. `Port_OptionsCategoryDefaults` resets only the selected category, and `Port_OptionsAvailable` guards both native input and host writes. Disabled rows use the same RGB `0x58/0x80` tint as disabled Dragon Net Battle controls, applied to both artwork and captions without reducing alpha. They accept pointer/controller focus and play normal navigation/confirm sounds, but activation cannot open a selector or change a value. Focus uses the native selected timeline with the disabled tint retained; native row animations and decorations remain intact. Keep render loops bounded by the category count as well as the four-row viewport.
 
-General Settings remains accessible without Wii assets; only Network Mode is disabled. Network Mode uses the native two-button selector. With Wii assets available, a legacy Disabled (`dragon_net_mode=0`) preference migrates to Online. Autosave uses the existing `save_quick` setting and is included only in General Settings Default.
+General remains accessible without Wii assets; only Network Mode is disabled. Network Mode uses the native two-button selector. With Wii assets available, a legacy Disabled (`dragon_net_mode=0`) preference migrates to Online. Autosave uses the existing `save_quick` setting and is included only in General Default.
 
-## Saving More Options in ZENKAI mode
+## Saving port settings in ZENKAI mode
 
-In ZENKAI mode, Options persist in `savegame/zenkaipower.sav.options`, alongside `zenkaipower.sav`. The binary companion's full record uses the main save's checksummed, atomic writer. Version 3 retains 40 explicit little-endian binding storage values for compatibility, with 17 active actions and three reserved slots. Each action uses a keyboard key or mouse button exclusively. Version 2 companions migrate by dropping vertical-camera/Pause bindings and preferring the mouse button when an old action has both inputs. Version 1 companions still load with default PC bindings. The `ZOPT` envelope contains a schema/version header, the 52-byte More Options payload and 160 bytes of native Options: voice/controller flags, both players' button maps, camera choices, screen position, sound mode and volumes. The native mirror's reserved second byte stores Clash Input (0 Rotate Stick, 1 Tap Strike); older companions default to Rotate Stick. Version 7 adds the locale and startup-prompt metadata. Version 8 appends the
+In ZENKAI mode, Options persist in `savegame/zenkaipower.sav.options`, alongside `zenkaipower.sav`. The binary companion's full record uses the main save's checksummed, atomic writer. Version 3 retains 40 explicit little-endian binding storage values for compatibility, with 17 active actions and three reserved slots. Each action uses a keyboard key or mouse button exclusively. Version 2 companions migrate by dropping vertical-camera/Pause bindings and preferring the mouse button when an old action has both inputs. Version 1 companions still load with default PC bindings. The `ZOPT` envelope contains a schema/version header, the 52-byte port settings payload and 160 bytes of native Options: voice/controller flags, both players' button maps, camera choices, screen position, sound mode and volumes. The native mirror's reserved second byte stores Clash Input (0 Rotate Stick, 1 Tap Strike); older companions default to Rotate Stick. Version 7 adds the locale and startup-prompt metadata. Version 8 appends the
 online player name. Version 9 appends player 2's 40 keyboard/mouse storage values
 and 17 gamepad bindings, leaving all earlier offsets intact. Existing versions
 1?8 retain player 1 bindings and load player 2 defaults. Name/language updates
@@ -301,7 +311,7 @@ preserve both players' saved bindings. Native save-format fields remain as a com
 
 The boot language selector runs before the first game save and before normal Options loading. In ZENKAI mode it reads the locale from the companion; if no full Options record exists, choosing a language can create a language-only version 7 record. That record is not treated as native Options or bindings, and a later full Options save replaces it with the complete record. The startup selector preference can also be retained in this minimal record. Autosave is read from the full companion before the boot memory-card flow makes its save/load decision, so the saved `save_quick` choice is available before the game save is loaded; a missing or language-only record falls back to the default.
 
-`Port_OptionsSaveLoad` runs after successful game loading and mode commit. It restores native Options before `SndOpt_Apply` and queues port settings for the render thread. If the companion is absent, legacy native fields and valid embedded `ZOP1`/`ZOP2` More Options records supply migration values. Unknown or corrupt companions are ignored without overwriting them during loading. A recognized embedded block is cleared when preparing a later save, before the native checksum. Original mode and isolated online-session cards never read or write the companion.
+`Port_OptionsSaveLoad` runs after successful game loading and mode commit. It restores native Options before `SndOpt_Apply` and queues port settings for the render thread. If the companion is absent, legacy native fields and valid embedded `ZOP1`/`ZOP2` port settings records supply migration values. Unknown or corrupt companions are ignored without overwriting them during loading. A recognized embedded block is cleared when preparing a later save, before the native checksum. Original mode and isolated online-session cards never read or write the companion.
 
 `Port_OptionsSaveSync` stages a separate snapshot and marks Options dirty when native or port settings change. It never writes the full Options record. The existing native Options exit flow controls the Save question or Autosave; returning through submenus does not save. After the main save succeeds, `Port_OptionsSaveCommit` writes the full companion. A companion write failure enters the existing save-error flow and does not publish the startup cache. Offline save writes run on background workers. The memory-card flow polls completion each frame,
 so saving screens and the saving indicator continue updating while storage is busy. Write-mode opens,
@@ -314,18 +324,18 @@ libmc sync calls and online-session card behavior remain synchronous.
 
 The main save and full companion are individually atomic, not a single filesystem transaction; keep them together when copying saves. The early language-only record is the exception: it supports startup selection before a game save exists.
 
-During ZENKAI play, numeric keys owned by More Options use a runtime overlay in `plat_settings.c`. After both saves succeed, `Port_SettingsGameCommit` publishes that overlay to the startup cache. This cache supplies startup/backend choices before a game is loaded; the companion is authoritative on load. Graphics API still requires a restart. Cancelling an inline edit restores its initial value; Confirm keeps it pending for the normal save flow.
+During ZENKAI play, numeric keys owned by port settings use a runtime overlay in `plat_settings.c`. After both saves succeed, `Port_SettingsGameCommit` publishes that overlay to the startup cache. This cache supplies startup/backend choices before a game is loaded; the companion is authoritative on load. Graphics API still requires a restart. Cancelling an inline edit restores its initial value; Confirm keeps it pending for the normal save flow.
 
 Checks: `options_video.py` covers native/port round trips, migration, schema rejection, dirty tracking, failed publication, missing-disc preservation and Original mode isolation. `port/tests/save/options_file.c` uses temporary files to check versioned save IO, corruption detection, failed atomic replacement and preservation of unrelated save bytes. `options_settings.c` checks runtime/cache isolation. No player save files are used.
 
 Startup Logos, Intro Movie and Language Selection use positive On=show/play semantics. Defaults are On, On and On respectively. The copyright page is always skipped, regardless of the Startup Logos setting; the legacy `skip_copyright` preference is retained for compatibility. The ZOP2 decoder also accepts ZOP1 saves and inverts their three legacy skip values, preserving saved startup behavior. Existing preference keys remain compatible.
 
 
-## Classic Mode (save-owned General Settings option)
+## Classic Mode (save-owned General option)
 
-General Settings always displays Classic Mode after Network Mode as its fourth
+General always displays Classic Mode after Network Mode as its seventh
 row. It is enabled only while the current save can still disable the Zenkai pack. Its descriptor-only
-flattened row is `PORT_CLASSIC_OPTION_ROW` (22). The existing 22 persisted ZOP rows
+flattened row is `PORT_CLASSIC_OPTION_ROW` (23). The existing 23 persisted ZOP rows
 stay unchanged: the choice belongs to the main save, not the Options companion.
 It is exposed only in the in-game menu and managed on the game thread.
 

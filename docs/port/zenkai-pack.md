@@ -9,7 +9,7 @@ Training Settings also requires Sparking! Changes: Classic Mode hides its
 pause-menu entry and retains the original automatic regeneration and damage floor.
 
 `zenkai_pack` is the ten-feature gameplay pack controlled by **Classic Mode**
-under **Options → More Options → General Settings**. New offline Zenkai saves
+under **Options → General**. New offline Zenkai saves
 start with the pack on and Classic Mode off. Build flags can independently disable individual features.
 Enabling Classic Mode permanently disables the pack; its displayed value is the inverse
 of the saved pack state.
@@ -48,14 +48,14 @@ Selecting the option opens the native On/Off selector. Selecting On opens a
 second Yes/No confirmation: "Enable Classic Mode? You cannot turn it off again."
 No is the default; cancelling either selector changes nothing. The policy is
 checked again when Yes commits. After earning Zeni or confirming Classic Mode,
-the entry remains visible and focusable in General Settings, but is dimmed and
+the entry remains visible and focusable in General, but is dimmed and
 cannot open its picker. The row count and Default footer position stay unchanged.
 
 Enabling Classic Mode retains the Zenkai save, Options menu, and existing progress.
 It does not switch to `game.sav`. The original 132 starting entries are granted
 without removing extra unlocks, since Dragon History unlocking is now disabled.
 Original starting stages are also restored, preserving any extra stage unlocks.
-General Settings Default does not reset this choice. The normal Options save
+General Default does not reset this choice. The normal Options save
 flow persists it with the main game save; saving is required for restart persistence.
 A new game is a new choice, independent of other saves.
 

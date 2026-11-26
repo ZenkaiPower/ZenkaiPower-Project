@@ -33,10 +33,11 @@ static const char *target="";
 #include "menu/port_menu_mouse.h"
 #include "menu/port_video_options.h"
 static PortMenuMouse input;
-static int portVideoOpened,sOptionPcReset,zenkai,pcMouseCalls;
+static int portScreenOpened,portVideoOpened,sOptionPcReset,zenkai,pcMouseCalls;
 int Port_ZenkaiEnabled(void) { return zenkai; }
 int Option_PortTopMouse(PortMenuMouse *mouse) { return -1; }
 int Option_PortHit(PortMenuMouse *mouse,float y0,float y1) { return 0; }
+void Option_PortScreenMouse(PortMenuMouse *mouse) { portScreenOpened++; }
 void Option_PortVideoMouse(PortMenuMouse *mouse) { portVideoOpened++; }
 void Option_PcMouse(PortMenuMouse *) { pcMouseCalls++; }
 #define OPT_ITEM_CTRL 4
@@ -102,7 +103,10 @@ int main(void) {
     pointer(22,"mc_button_text_6",1);option.keyOld=-1;Option_MouseInput();assert(option.keyRow==0 && option.keyCursor==6 && (gPad[0].gameHeld&PADG_CROSS) && (gPad[0].gamePressed&PADG_RIGHT));
     pointer(10,"mc_menu_plate_2",1);option.resetStep=1;Option_MouseInput();assert(selected==1 && (gPad[0].gamePressed&PADG_CROSS));
     pointer(10,"mc_menu_plate_1",1);opened=0;Option_MouseInput();assert(!gPad[0].gamePressed);opened=1;
-    zenkai=1;sOptionPcReset=1;
+    pointer(OPT_ITEM_SCREEN,"mc_menu_plate_3",1);Option_MouseInput();assert(!portScreenOpened);
+    zenkai=1;
+    pointer(OPT_ITEM_SCREEN,"mc_menu_plate_3",1);Option_MouseInput();assert(portScreenOpened==1);
+    sOptionPcReset=1;
     pointer(PORT_PC_OPTIONS_PAGE,"mc_menu_plate_1",1);option.resetStep=1;
     Option_MouseInput();assert(selected==0 && !pcMouseCalls && (gPad[0].gamePressed&PADG_CROSS));
     pointer(PORT_PC_OPTIONS_PAGE,"",0);input.cancel=1;Option_MouseInput();
