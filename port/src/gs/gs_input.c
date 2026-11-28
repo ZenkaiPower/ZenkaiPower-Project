@@ -291,18 +291,17 @@ static void menu_mouse_swipe(PortMenuMouse *out) {
     }
     if(active && (out->dragHeld || out->dragEnd)) {
         float dx=out->x-lastX,dy=out->y-lastY;
-        /* Game coordinates keep the distance consistent across device sizes.
-           Lock to the dominant direction after one row's worth of movement. */
-        if(!axis && (fabsf(dx)>=24 || fabsf(dy)>=24)) axis=fabsf(dx)>fabsf(dy) ? 1:2;
+        /* Game coordinates keep the distance consistent across device sizes. */
+        if(!axis && fmaxf(fabsf(dx),fabsf(dy))>=PORT_MENU_SWIPE_STEP) axis=fabsf(dx)>fabsf(dy) ? 1:2;
         if(axis) {
             float delta=axis==1 ? dx:dy;
             if(delta*remainder<0) remainder=0;
             remainder+=delta;
             lastX=out->x;lastY=out->y;
-            if(fabsf(remainder)>=24) {
+            if(fabsf(remainder)>=PORT_MENU_SWIPE_STEP) {
                 out->wheel=remainder>0 ? 1:-1;
                 out->swipeAxis=axis;
-                remainder=fmodf(remainder,24);
+                remainder=fmodf(remainder,PORT_MENU_SWIPE_STEP);
             }
         }
         /* A swipe must never hover-select a different item or confirm it. */

@@ -1521,7 +1521,7 @@ int Ui_Event(const SDL_Event *ev) {
             if (PortInput_MousePoint(ev->motion.x, ev->motion.y, &x, &y)) {
                 float dx = x - quitDragX, dy = y - quitDragY;
                 float delta = fabsf(dx) > fabsf(dy) ? dx : dy;
-                if (fabsf(delta) >= 24) {
+                if (fabsf(delta) >= PORT_MENU_SWIPE_STEP) {
                     int choice = delta > 0 ? 1 : 0;
                     if (PortQuit_Cursor() != choice) PortQuit_Action(PORT_QUIT_MOVE);
                     quitDragX = x;

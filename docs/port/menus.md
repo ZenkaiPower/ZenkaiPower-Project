@@ -316,7 +316,7 @@ and `python3 port/tests/ui/pause_mouse.py`.
 View Skills supports tapping its scrollbar track and dragging its thumb with a mouse or touchscreen. Scrolling stays within the active tab and keeps the selected skill visible.
 
 Touchscreen swipes use the menu's wheel navigation. The gesture locks to its dominant
-axis after 24 game-coordinate pixels and emits at most one navigation step per input read.
+axis after 36 game-coordinate pixels and emits at most one navigation step per input read.
 Native menus use empty-space taps to confirm the current choice. Taps on rows and
 navigation controls use the hit regions from the last draw. Scrollbar drags use
 their start position to grab the scrollbar.

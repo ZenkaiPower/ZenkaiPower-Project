@@ -25,18 +25,19 @@ int main(void) {
     PortMenuMouse out;
     input.confirm=1;out=read(100,100);assert(out.confirm && out.moved && !out.wheel);
     begin();out=read(100,90);assert(!out.wheel && !out.confirm && !out.moved);
-    out=read(100,76);assert(out.wheel==-1 && out.swipeAxis==2); /* finger up, same as wheel up */
-    out=read(100,76);assert(!out.wheel); /* no auto-repeat while held */
-    out=read(100,64);assert(!out.wheel);
-    out=read(100,70);assert(!out.wheel); /* reversal drops old partial */
+    out=read(100,76);assert(!out.wheel); /* the old 24-pixel threshold no longer scrolls */
+    out=read(100,64);assert(out.wheel==-1 && out.swipeAxis==2); /* finger up, same as wheel up */
+    out=read(100,64);assert(!out.wheel); /* no auto-repeat while held */
+    out=read(100,52);assert(!out.wheel);
+    out=read(100,58);assert(!out.wheel); /* reversal drops old partial */
     out=read(100,88);assert(out.wheel==1);
-    input.dragHeld=0;input.dragEnd=1;out=read(100,112);assert(out.wheel==1);
-    input.dragEnd=0;out=read(100,112);assert(!out.wheel && out.moved);
-    begin();out=read(76,98);assert(out.wheel==-1 && out.swipeAxis==1); /* left swipe moves focus left */
-    out=read(76,20);assert(!out.wheel); /* direction stays locked */
+    input.dragHeld=0;input.dragEnd=1;out=read(100,124);assert(out.wheel==1);
+    input.dragEnd=0;out=read(100,124);assert(!out.wheel && out.moved);
+    begin();out=read(64,98);assert(out.wheel==-1 && out.swipeAxis==1); /* left swipe moves focus left */
+    out=read(64,20);assert(!out.wheel); /* direction stays locked */
     out=read(-200,20);assert(out.wheel==-1); /* one step per read, no queued burst */
-    out=read(-170,20);assert(out.wheel==1); /* right swipe moves focus right */
-    input.dragHeld=0;input.dragEnd=0;out=read(-170,20);assert(!out.wheel);
+    out=read(-164,20);assert(out.wheel==1); /* right swipe moves focus right */
+    input.dragHeld=0;input.dragEnd=0;out=read(-164,20);assert(!out.wheel);
     begin();out=read(100,90);input.dragHeld=0;input.dragEnd=1;
     out=read(100,80);assert(!out.wheel); /* short drag never confirms */
     input.dragEnd=0;input.wheel=-1;out=read(100,80);assert(out.wheel==-1);

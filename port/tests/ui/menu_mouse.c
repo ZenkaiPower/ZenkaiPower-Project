@@ -131,9 +131,9 @@ int main(void) {
     PortInput_MenuMouseEvent(&ev, 0);
     PortMenuMouse_Read(&mouse); assert(mouse.wheel == -1 && mouse.swipeAxis == 2 && !mouse.moved && !mouse.confirm);
     empty(); /* a stationary finger does not navigate again */
-    ev = motion(510, 255);
+    ev = motion(510, 250);
     PortInput_MenuMouseEvent(&ev, 0);
-    ev = click(SDL_BUTTON_MIDDLE, 510, 255);
+    ev = click(SDL_BUTTON_MIDDLE, 510, 250);
     ev.type = SDL_EVENT_MOUSE_BUTTON_UP;
     PortInput_MenuMouseEvent(&ev, 0);
     PortMenuMouse_Read(&mouse); assert(mouse.dragEnd && !mouse.dragHeld && mouse.wheel == -1 && !mouse.confirm);

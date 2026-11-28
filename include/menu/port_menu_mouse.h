@@ -5,6 +5,8 @@
 extern "C" {
 #endif
 
+#define PORT_MENU_SWIPE_STEP 36.0f /* game-coordinate pixels per navigation step */
+
 /* Game-thread reads consume edges once; the window thread supplies SDL events.
    Coordinates are in the displayed 512 x 448 game picture, excluding bars. */
 typedef struct PortMenuMouse {
