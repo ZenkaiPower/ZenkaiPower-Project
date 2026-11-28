@@ -45,6 +45,7 @@ int Port_FlashMenuMouseHit(int screen,const char *name,float w,float h,float piv
 s32 Snd_PlaySe(u32 a,s32 b) { sounds++; return 0; }
 void Voice_PlayWithSubtitle(void *a,s32 b,s32 c) { voices++; }
 void Port_DialogMouseSelect(int n) { selected=n; }
+int Port_ItemListMouseScroll(PortMenuMouse *mouse,int scope,int rows,int count,int *top) { return 0; }
 void Port_ItemPanelMouseInput(s32 side,s32 pad,PortMenuMouse *mouse) { selected=9; }
 static void clear(void) { memset(gPad,0,sizeof(gPad)); memset(&input,0,sizeof(input)); target=0; }
 
@@ -66,6 +67,8 @@ scope=67;menu.state=CHARREF_ST_LIST;menu.count=10;menu.cursor=5;menu.row=1;
 input.moved=1;target="mc_menu_plate2_4";CharRef_MouseInput();CHECK(menu.cursor==7 && menu.row==3);
 clear();menu.state=CHARREF_ST_DETAILS;input.confirm=1;target="mc_menu_plate_3";CharRef_MouseInput();CHECK(menu.menuCursor==2 && (gPad[0].gamePressed&PADG_CROSS));
 clear();input.confirm=1;target="mc_yajirusi_right";CharRef_MouseInput();CHECK((gPad[0].gameRepeat&PADG_RIGHT) && !gPad[0].gamePressed);
+clear();input.confirm=input.tap=1;target="mc_yajirusi_right";CharRef_MouseInput();
+CHECK((gPad[0].gameRepeat&PADG_RIGHT) && !gPad[0].gamePressed);
 clear();menu.state=CHARREF_ST_PROFILE;menu.textHeight=300;input.wheel=1;CharRef_MouseInput();CHECK(menu.scroll==24);
 clear();menu.state=CHARREF_ST_VIEW;input.cancel=1;CharRef_MouseInput();CHECK((gPad[0].gamePressed&PADG_TRIANGLE) && !(gPad[0].gamePressed&PADG_CROSS));
 clear();menu.state=CHARREF_ST_PROFILE;menu.scroll=48;input.confirm=1;target="mc_yajirusi_icon_up";
@@ -94,8 +97,8 @@ void Shop_SetPlate(s32 movie,s32 level,s32 tab,char *label) {highlights++;}
 """,'',r"""
 scope=54;input.confirm=1;target="menu_plate_2";Shop_MouseInput();CHECK(menu.cursor[0]==1 && (gPad[0].gamePressed&PADG_CROSS));
 clear();scope=55;menu.level=SHOP_LV_BUY;menu.list[0].rows=4;menu.list[0].count[0]=6;menu.list[0].top[0]=2;
-input.confirm=1;target="mc_list_plate_3";Shop_MouseInput();CHECK(menu.list[0].cur[0]==4 && (gPad[0].gamePressed&PADG_CROSS));
-clear();menu.list[0].count[0]=3;input.confirm=1;target="mc_list_plate_3";Shop_MouseInput();CHECK(!gPad[0].gamePressed);
+input.confirm=1;input.y=180;target="mc_list_plate_3";Shop_MouseInput();CHECK(menu.list[0].cur[0]==4 && (gPad[0].gamePressed&PADG_CROSS));
+clear();menu.list[0].count[0]=3;input.confirm=1;input.y=180;target="mc_list_plate_3";Shop_MouseInput();CHECK(!gPad[0].gamePressed);
 clear();input.confirm=1;target="mc_tab_btn_1";Shop_MouseInput();CHECK(menu.list[0].tab==1 && !gPad[0].gamePressed);
 clear();input.confirm=1;target="mc_menu_yajirusi_up";Shop_MouseInput();CHECK((gPad[0].gameRepeat&PADG_UP) && !gPad[0].gamePressed);
 clear();input.confirm=1;target="mc_menu_yajirusi_down";Shop_MouseInput();CHECK((gPad[0].gameRepeat&PADG_DOWN) && !gPad[0].gamePressed);
@@ -144,6 +147,8 @@ CHECK((gPad[0].gameRepeat&PADG_DOWN) && !gPad[0].gamePressed);
 case('battle/hud_0.h','src/battle/hud_0_b.c','BtlMenu_MouseInput',r"""
 static int enabled=1,online,me,skills,controls;
 int PortMenuMouse_Enabled(void) {return enabled;}
+int PortMenuMouse_LeftHeld(void) {return 0;}
+int Port_PageAspectMilli(void) {return 1333;}
 void PortMenuMouse_Enable(int on) { enabled=on; memset(&input,0,sizeof(input)); }
 int Port_NetActive(void) {return online;}
 int Port_NetMe(void) {return me;}
@@ -156,7 +161,7 @@ BtlMenu menu;BtlMenuItem items[3];BtlMenuWork work,*gBtlMenu=&work;
 menu.items=items;menu.count=3;menu.padY=10;menu.scale=1;menu.state=BTL_MENU_STATE_ACTIVE;
 input.confirm=1;input.x=256;input.y=225;BtlMenu_MouseInput(&menu,0);
 CHECK(menu.cursor==1 && (gPad[0].gamePressed&PADG_CROSS));
-clear();items[2].disabled=1;input.confirm=1;input.x=256;input.y=260;
+clear();items[2].disabled=1;input.confirm=input.tap=1;input.x=256;input.y=260;
 BtlMenu_MouseInput(&menu,0);CHECK(menu.cursor==1 && !gPad[0].gamePressed);
 clear();input.wheel=1;BtlMenu_MouseInput(&menu,1);CHECK(gPad[1].gamePressed&PADG_DOWN);
 clear();menu.state=BTL_MENU_STATE_OPENING;input.confirm=1;BtlMenu_MouseInput(&menu,0);CHECK(!gPad[0].gamePressed);

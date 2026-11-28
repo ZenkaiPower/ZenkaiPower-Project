@@ -120,7 +120,7 @@ int PortQuit_MouseHovered(void) {
 
 void PortQuit_Mouse(int x16, int y16, int action) {
     unsigned message, empty = 0;
-    if (!Port_Setting("mouse_support", 1) || !PortQuit_Ready() || x16 < 0 || x16 >= 8192 || y16 < 0 || y16 >= 7168 || action < 0 || action > 2) {
+    if (!Port_Setting("mouse_support", 1) || !PortQuit_Ready() || x16 < 0 || x16 >= 8192 || y16 < 0 || y16 >= 7168 || action < 0 || action > 3) {
         __atomic_store_n(&sQuitMouseHovered, 0, __ATOMIC_RELEASE);
         return;
     }
@@ -212,8 +212,8 @@ static void quit_draw(int vsyncs) {
             if (kind == 2) action = PORT_QUIT_CANCEL;
             else if (row >= 0) {
                 if (row != gDialog->cursor) { Dialog_SetCursor(row); Snd_PlaySe(1, 0); }
-                if (kind == 1) action = PORT_QUIT_CONFIRM;
             }
+            if (kind == 3 || (kind == 1 && row >= 0)) action = PORT_QUIT_CONFIRM;
         }
     }
     if (sQuitState == 2 && (gDialog->flash[0].flags & 2)) {

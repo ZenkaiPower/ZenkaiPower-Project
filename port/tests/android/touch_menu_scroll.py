@@ -4,18 +4,18 @@ import subprocess
 import tempfile
 root=Path(__file__).resolve().parents[3]
 source=(root/'port/src/gs/gs_input.c').read_text()
-a=source.index('void PortMenuMouse_ReadScroll(')
+a=source.index('static void menu_mouse_swipe(')
 b=source.index('\n}\n',a)+3
 harness=r'''#include <assert.h>
 #include <math.h>
 #include <string.h>
 #include "menu/port_menu_mouse.h"
 static PortMenuMouse input;
-void PortMenuMouse_Read(PortMenuMouse *out) {*out=input;}
 '''+source[a:b]+r'''
 static PortMenuMouse read(float x,float y) {
-    PortMenuMouse out;input.x=x;input.y=y;input.moved=1;
-    PortMenuMouse_ReadScroll(&out);input.dragStart=0;return out;
+    PortMenuMouse out=input;
+    out.x=x;out.y=y;out.moved=1;
+    menu_mouse_swipe(&out);input.dragStart=0;return out;
 }
 static void begin(void) {
     memset(&input,0,sizeof(input));input.dragX=100;input.dragY=100;
@@ -25,12 +25,12 @@ int main(void) {
     PortMenuMouse out;
     input.confirm=1;out=read(100,100);assert(out.confirm && out.moved && !out.wheel);
     begin();out=read(100,90);assert(!out.wheel && !out.confirm && !out.moved);
-    out=read(100,76);assert(out.wheel==1 && out.swipeAxis==2); /* finger up, same as wheel down */
+    out=read(100,76);assert(out.wheel==-1 && out.swipeAxis==2); /* finger up, same as wheel up */
     out=read(100,76);assert(!out.wheel); /* no auto-repeat while held */
     out=read(100,64);assert(!out.wheel);
     out=read(100,70);assert(!out.wheel); /* reversal drops old partial */
-    out=read(100,88);assert(out.wheel==-1);
-    input.dragHeld=0;input.dragEnd=1;out=read(100,112);assert(out.wheel==-1);
+    out=read(100,88);assert(out.wheel==1);
+    input.dragHeld=0;input.dragEnd=1;out=read(100,112);assert(out.wheel==1);
     input.dragEnd=0;out=read(100,112);assert(!out.wheel && out.moved);
     begin();out=read(76,98);assert(out.wheel==-1 && out.swipeAxis==1); /* left swipe moves focus left */
     out=read(76,20);assert(!out.wheel); /* direction stays locked */
@@ -40,7 +40,7 @@ int main(void) {
     begin();out=read(100,90);input.dragHeld=0;input.dragEnd=1;
     out=read(100,80);assert(!out.wheel); /* short drag never confirms */
     input.dragEnd=0;input.wheel=-1;out=read(100,80);assert(out.wheel==-1);
-    memset(&input,0,sizeof(input));PortMenuMouse_ReadScroll(&out);assert(!out.wheel);
+    memset(&input,0,sizeof(input));out=read(100,80);assert(!out.wheel);
     return 0;
 }
 '''

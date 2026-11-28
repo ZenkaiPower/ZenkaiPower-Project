@@ -14,7 +14,7 @@ int PortQuit_Ready(void);
 int PortQuit_Cursor(void);
 int PortQuit_MouseHovered(void);
 void PortQuit_Action(int action);
-/* Game-picture coordinates in sixteenths; action: 0 hover, 1 click, 2 right-click. */
+/* Game-picture coordinates in sixteenths; action: 0 hover, 1 click, 2 right-click, 3 touch tap. */
 void PortQuit_Mouse(int x16, int y16, int action);
 void PortQuit_Dismiss(void);
 

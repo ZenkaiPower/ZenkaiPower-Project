@@ -836,7 +836,9 @@ static void Shop_MouseInput(void) {
         }
         if (mouse.y>=0x86 && mouse.y<(level==SHOP_LV_BUY ? 0x116 : 0x17F))
             hit=Port_SelectionMouseHit(&mouse,scope,"mc_list_plate_%d",1,list->rows,256,32,256);
-        if(hit>=1 && list->top[list->tab]+hit-1>=list->count[list->tab]) hit=-1;
+        if(hit>=1 && list->top[list->tab]+hit-1>=list->count[list->tab]) {
+            mouse.confirm=0;hit=-1;
+        }
         if(hit>=1 && list->cur[list->tab]!=list->top[list->tab]+hit-1) {
             Shop_SetPlate(level,level,0,"fl_off_start");list->cur[list->tab]=list->top[list->tab]+hit-1;
             Shop_SetPlate(level,level,0,"fl_on_start");Snd_PlaySe(1,0);
@@ -862,7 +864,8 @@ static void Shop_MouseInput(void) {
             }
         }
     } else hit=0;
-    Port_SelectionMouseButtons(&mouse,0,hit>=0);
+    if(level==SHOP_LV_BUY || level==SHOP_LV_ALL) Port_SelectionScreenButtons(&mouse,0,hit>=0);
+    else Port_SelectionMouseButtons(&mouse,0,hit>=0);
 }
 #endif
 

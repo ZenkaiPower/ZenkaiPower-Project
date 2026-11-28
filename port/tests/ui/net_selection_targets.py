@@ -49,11 +49,9 @@ target="mc_map_chip_05";memset(&nav,0,sizeof(nav));{prefix}_NetMouse(&input,&nav
 target="background";input.confirm=1;
 memset(&nav,0,sizeof(nav));{prefix}_NetMouse(&input,&nav);
 CHECK(nav.target==-1);
-#ifdef __ANDROID__
-CHECK(nav.action==0x4000); /* native confirm, no pointer target */
-#else
 CHECK(!nav.action);
-#endif
+input.tap=1;memset(&nav,0,sizeof(nav));{prefix}_NetMouse(&input,&nav);
+CHECK(nav.target==-1 && nav.action==0x4000); /* native confirm, no pointer target */
 target="mc_yajirusi_up";memset(&nav,0,sizeof(nav));{prefix}_NetMouse(&input,&nav);
 CHECK(nav.action==0x10); /* an arrow never confirms */
 input.confirm=0;

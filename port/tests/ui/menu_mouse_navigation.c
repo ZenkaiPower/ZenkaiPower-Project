@@ -14,7 +14,7 @@ s32 gPortScreen;
 static PortMenuMouse pending;
 static int focus[8];
 static int hitRow = -1, hitArrow, moves, confirms, cancels;
-void PortMenuMouse_ReadScroll(PortMenuMouse *mouse) { *mouse = pending; memset(&pending, 0, sizeof(pending)); }
+void PortMenuMouse_Read(PortMenuMouse *mouse) { *mouse = pending; memset(&pending, 0, sizeof(pending)); }
 int Port_FlashMainMouseRow(float x, float y) { (void)x; (void)y; return hitRow; }
 int Port_FlashMainMouseArrow(float x, float y) { (void)x; (void)y; return hitArrow; }
 u32 Rand_Range(u32 n) { (void)n; return 0; }
@@ -68,10 +68,12 @@ int main(void) {
     CHECK(menu.flags & MAINMENU_LEAVING);
     menu.flags=MAINMENU_STARTED;pending.confirm=1;pending.x=400;hitRow=-1;
     MainMenu_Input(&result);CHECK(confirms==2 && (menu.flags&MAINMENU_LEAVING));
+    menu.flags=MAINMENU_STARTED;pending.confirm=pending.tap=1;pending.x=40;
+    MainMenu_Input(&result);CHECK(confirms==3 && (menu.flags&MAINMENU_LEAVING));
     pending.x=0;
     menu.flags = MAINMENU_STARTED; pending.cancel = 1;
     MainMenu_Input(&result); CHECK(result == 0 && cancels == 1);
     menu.flash[0].flags = 0; pending.confirm = 1;
-    MainMenu_Input(&result); CHECK(confirms == 2); /* Opening/scroll animation gates input. */
+    MainMenu_Input(&result); CHECK(confirms == 3); /* Opening/scroll animation gates input. */
     return 0;
 }

@@ -197,9 +197,10 @@ static void Option_PcMouse(PortMenuMouse *mouse) {
                 sOptionPcRow=sOptionPcFirst+i;
             }
             if(mouse->confirm) gPad[0].gamePressed|=PADG_CROSS;
-            break;
+            return;
         }
     }
+    if(mouse->confirm && mouse->tap) gPad[0].gamePressed|=PADG_CROSS;
     if(mouse->wheel) gPad[0].gameRepeat|=mouse->wheel<0 ? PADG_UP:PADG_DOWN;
 }
 static s32 Option_PcFooter(void) {

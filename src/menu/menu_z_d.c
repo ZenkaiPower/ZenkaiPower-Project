@@ -1407,7 +1407,9 @@ static void DcPass_MouseInput(DcPass *pass) {
                     hit=1;break;
                 }
             }
-        if(mouse.wheel) {gPad[0].gamePressed|=PADG_CIRCLE;mouse.wheel=0;}
+        if(mouse.wheel && !mouse.swipeAxis) {gPad[0].gamePressed|=PADG_CIRCLE;mouse.wheel=0;}
+        Port_SelectionScreenButtons(&mouse,0,hit>=0);
+        return;
     } else if(pass->state==DCPASS_ST_LIST) {
         hit=Port_SelectionMouseHit(&mouse,63,"mc_menu_plate2_%d",1,DCPASS_LIST_ROWS,512,48,512);
         if(hit>=1 && pass->list.cursor!=hit-1) {

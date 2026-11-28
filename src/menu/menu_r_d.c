@@ -502,8 +502,10 @@ static void SimTop_MouseInput(void) {
     else {
         s32 up = Port_SelectionMouseHit(&mouse, 21, "mc_menu_yajirusi_up", 0, 1, 32, 32, 512);
         s32 down = Port_SelectionMouseHit(&mouse, 21, "mc_menu_yajirusi_down", 0, 1, 32, 32, 512);
-        if (mouse.confirm && (up >= 0 || down >= 0))
+        if (mouse.confirm && (up >= 0 || down >= 0)) {
             gPad[0].gameRepeat |= up >= 0 ? PADG_UP : PADG_DOWN;
+            mouse.confirm = 0;
+        }
     }
     Port_SelectionMouseButtons(&mouse, 0, hit >= 1);
 }

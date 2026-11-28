@@ -18,12 +18,14 @@ source = r'''
 #include <string.h>
 typedef int s32;
 #define PADG_CROSS 0x200
+#define PADG_LEFT 1
+#define PADG_RIGHT 2
 #define DIALOG_FLAG_CLOSING 8
 #define DIALOG_FLAG_DECIDED 1
 struct { int flags; } progress, *gProgress=&progress;
 struct Dialog { int flags, choices, port; } dialog, *gDialog=&dialog;
-struct { unsigned gamePressed; } gPad[2];
-typedef struct { float x,y; int moved,confirm,cancel,wheel; } PortMenuMouse;
+struct { unsigned gamePressed,gameRepeat; } gPad[2];
+#include "menu/port_menu_mouse.h"
 static PortMenuMouse input;
 static int ready, opened=1, target=-1, selected=-1, reads, consume, captures=1;
 void PortMenuMouse_Ready(int value) { ready=value; }
@@ -77,6 +79,11 @@ int main(void) {
     Port_DialogMemoryMouse(); assert(selected==1 && gPad[1].gamePressed==PADG_CROSS);
     gPad[1].gamePressed=0; target=-1;
     Port_DialogMemoryMouse(); assert(!gPad[1].gamePressed);
+    input.tap=1;
+    Port_DialogMemoryMouse(); assert(gPad[1].gamePressed==PADG_CROSS && selected==1);
+    gPad[1].gamePressed=0; input.tap=0; input.confirm=0; input.swipeAxis=1; input.wheel=-1;
+    Port_DialogMemoryMouse(); assert(gPad[1].gameRepeat==PADG_LEFT && !gPad[1].gamePressed);
+    input.swipeAxis=0; input.wheel=0;
     input.confirm=0; input.cancel=1;
     Port_DialogMemoryMouse(); assert(!gPad[1].gamePressed);
     input.confirm=1; input.wheel=1; target=0;
@@ -122,6 +129,6 @@ int main(void) {
 with tempfile.TemporaryDirectory() as tmp:
     src=Path(tmp)/'card.c'; exe=Path(tmp)/'card'
     src.write_text(source)
-    subprocess.run(['cc','-std=gnu89','-DPORT',str(src),'-o',str(exe)],check=True)
+    subprocess.run(['cc','-std=gnu89','-DPORT','-I'+str(root/'include'),str(src),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
 print('Memory-card mouse checks passed')

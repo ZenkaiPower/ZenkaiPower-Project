@@ -640,8 +640,9 @@ static void DiscFusion_MouseInput(void) {
     if (gDiscFusion->dlgStep != 0) {
         hit = Port_SelectionMouseHit(&mouse, 4, "mc_menu_plate_%d", 1, 2, 128, 64, 256);
         if (hit >= 1) Port_DialogMouseSelect(hit - 1);
-        if (mouse.confirm && (hit >= 1 || gDiscFusion->dlgStep != DISCFUSION_DLG_CONFIRM))
+        if (mouse.confirm && (hit >= 1 || mouse.tap || gDiscFusion->dlgStep != DISCFUSION_DLG_CONFIRM))
             gPad[0].gamePressed |= PADG_CROSS;
+        if (mouse.swipeAxis && mouse.wheel) gPad[0].gameRepeat |= mouse.wheel < 0 ? PADG_LEFT : PADG_RIGHT;
         return;
     }
     if (gDiscFusion->talkStep) {

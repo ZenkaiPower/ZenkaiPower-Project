@@ -444,7 +444,7 @@ void MainMenu_Input(s32 *result) {
     PortMenuMouse mouse;
     s32 row, arrow, wheelScroll = 0;
     u32 repeat = gPad[0].gameRepeat, pressed = gPad[0].gamePressed;
-    PortMenuMouse_ReadScroll(&mouse);
+    PortMenuMouse_Read(&mouse);
 #endif
     if (!(gMainMenu->flash[0].flags & MFLASH_PAD)) {
         return;
@@ -481,7 +481,7 @@ void MainMenu_Input(s32 *result) {
         }
         if (mouse.cancel) pressed = 0x400;
         else if (mouse.confirm && arrow) repeat = arrow < 0 ? 8 : 4;
-        else if (mouse.confirm && ((row >= 0 && row < MAINMENU_ROWS) || (row < 0 && mouse.x >= 256))) pressed = 0x200;
+        else if (mouse.confirm && ((row >= 0 && row < MAINMENU_ROWS) || (row < 0 && (mouse.tap || mouse.x >= 256)))) pressed = 0x200;
         else if (mouse.wheel) {
             repeat = mouse.wheel < 0 ? 8 : 4;
             wheelScroll = 1;

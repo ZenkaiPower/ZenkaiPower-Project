@@ -31,9 +31,9 @@ int main(void) {
     assert(Port_SelectionMouseHit(&mouse,11,"mc_chara_chip_%03d",0,7,32,32,0)==-1 && calls==0);
     Port_SelectionMouseButtons(&mouse,0,0);assert(gPad[0].gameRepeat==PADG_DOWN);
     gPad[0].gameRepeat=0;mouse.swipeAxis=1;
-    Port_SelectionMouseButtons(&mouse,0,0);assert(gPad[0].gameRepeat==PADG_RIGHT);
+    Port_SelectionScreenButtons(&mouse,0,0);assert(gPad[0].gameRepeat==PADG_RIGHT);
     gPad[0].gameRepeat=0;mouse.wheel=-1;
-    Port_SelectionMouseButtons(&mouse,0,0);assert(gPad[0].gameRepeat==PADG_LEFT);
+    Port_SelectionScreenButtons(&mouse,0,0);assert(gPad[0].gameRepeat==PADG_LEFT);
     PortMouseNetNav swipeNav={0};PortMouseNetView swipeView={.state=9};
     Port_SelectionNetTarget(&mouse,&swipeNav,&swipeView);assert(swipeNav.action==0x80);
     mouse.wheel=1;Port_SelectionNetTarget(&mouse,&swipeNav,&swipeView);assert(swipeNav.action==0x20);
@@ -46,13 +46,11 @@ int main(void) {
     assert(gPad[0].gamePressed==PADG_TRIANGLE);
     memset(gPad,0,sizeof(gPad));mouse.cancel=0;mouse.confirm=1;
     Port_SelectionScreenButtons(&mouse,0,0);
-#ifdef __ANDROID__
-    assert(gPad[0].gamePressed==PADG_CROSS);
-#else
     assert(!gPad[0].gamePressed);
-#endif
-    /* Ordinary menus still require a hit, including on Android. */
     Port_SelectionMouseButtons(&mouse,1,0);assert(!gPad[1].gamePressed);
+    mouse.tap=1;
+    Port_SelectionScreenButtons(&mouse,0,0);assert(gPad[0].gamePressed==PADG_CROSS);
+    Port_SelectionMouseButtons(&mouse,1,0);assert(gPad[1].gamePressed==PADG_CROSS);
     memset(gPad,0,sizeof(gPad));mouse.confirm=0;
     Port_SelectionScreenButtons(&mouse,0,0);assert(!gPad[0].gamePressed);
     mouse.wheel=1;
@@ -65,12 +63,8 @@ int main(void) {
         view.state=state;view.current=2;
         Port_SelectionNetTarget(&mouse,&nav,&view);
         assert(nav.target==-1);
-#ifdef __ANDROID__
         if(state!=8) assert(nav.action==0x4000);
         else assert(!nav.action); /* a finished side does not accept again */
-#else
-        assert(nav.action==(state==4 ? 0x4000:0));
-#endif
     }
     {
         PortMouseNetView view={0};PortMouseNetNav nav={0};view.state=9;

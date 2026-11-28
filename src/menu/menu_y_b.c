@@ -1238,7 +1238,9 @@ static void DcList_MouseInput(DcList *list) {
             list->menuCursor=hit-1;DcView_LightMenu(&list->view,list->menuCursor,1);Snd_PlaySe(1,0);}
     } else if(list->state==DCLIST_ST_ITEMS) {
         hit=Port_SelectionMouseHit(&mouse,65,"mc_list_plate_%d",1,DCLIST_ITEM_ROWS,256,24,256);
-        if(hit>=1 && DcList_IsRowSkipped(list->status.rec.item,hit-1)) hit=-1;
+        if(hit>=1 && DcList_IsRowSkipped(list->status.rec.item,hit-1)) {
+            mouse.confirm=0;hit=-1;
+        }
         if(hit>=1 && list->itemCursor!=hit-1) {DcList_LightItemRow(&list->view,list->itemCursor,0);
             list->itemCursor=hit-1;DcList_LightItemRow(&list->view,list->itemCursor,1);Snd_PlaySe(1,0);}
     } else if(list->state==DCLIST_ST_DIALOG) return; /* shared native dialog mouse */

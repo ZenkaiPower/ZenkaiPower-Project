@@ -235,6 +235,7 @@ static s32 sOptionPcGamepad,sOptionPcPlayer,sOptionPcPlayerMenu;
 #include "menu/port_keyboard_options.h"
 static s32 sOptionMouseStepping;
 static s32 sOptionMouseDragging;
+static s32 sOptionMouseTouchDrag;
 static f32 sOptionMouseGrab;
 /* Apply a mouse adjustment through the same state handler as a controller. */
 static void Option_MouseStep(u32 pressed,u32 repeat) {
@@ -272,13 +273,23 @@ static void Option_MouseRow(s32 row) {
 static s32 Option_MouseScroll(PortMenuMouse *mouse) {
     f32 u,v;
     s32 held=PortMenuMouse_LeftHeld();
-    if(!held || mouse->cancel || gOption->bgmCount<=6) sOptionMouseDragging=0;
+    if((sOptionMouseTouchDrag ? !(mouse->dragHeld || mouse->dragEnd) : !held) ||
+        mouse->cancel || gOption->bgmCount<=6) sOptionMouseDragging=0;
     if(!Port_FlashMenuMousePosition(68,"mc_bgm_scroll_bar",16,35,256,mouse->x,mouse->y,&u,&v)) {
         sOptionMouseDragging=0;return 0;
     }
     if(u>=0 && u<=1 && v>=0 && v<=1) {
         PortMenuMouse_SetHover(1);
-        if(mouse->confirm && held && gOption->bgmCount>6) { sOptionMouseDragging=1;sOptionMouseGrab=v; }
+        if(mouse->confirm && held && gOption->bgmCount>6) {
+            sOptionMouseDragging=1;sOptionMouseTouchDrag=0;sOptionMouseGrab=v;
+        }
+    }
+    if(mouse->dragStart && gOption->bgmCount>6) {
+        f32 startU,startV;
+        if(Port_FlashMenuMousePosition(68,"mc_bgm_scroll_bar",16,35,256,mouse->dragX,mouse->dragY,&startU,&startV) &&
+           startU>=0 && startU<=1 && startV>=0 && startV<=1) {
+            sOptionMouseDragging=sOptionMouseTouchDrag=1;sOptionMouseGrab=startV;
+        }
     }
     if(sOptionMouseDragging) {
         s32 top=gOption->bgmTop+(s32)((v-sOptionMouseGrab)*6.0f+((v-sOptionMouseGrab)>=0 ? 0.5f:-0.5f));
@@ -293,6 +304,7 @@ static s32 Option_MouseScroll(PortMenuMouse *mouse) {
             gOption->bgmCursor=top+row;
             OPT_PLATE(OPT_CLIP_BGM,"fl_on_start");
         }
+        if(sOptionMouseTouchDrag && !mouse->dragHeld) sOptionMouseDragging=0;
         return 1; /* dragging must never select/play a row behind the pointer */
     }
     return u>=0 && u<=1 && v>=0 && v<=1 && mouse->confirm;
@@ -314,14 +326,15 @@ static void Option_MouseInput(void) {
         if(n>=0) {
             Option_MouseRow(n);
             if(mouse.confirm) gPad[0].gamePressed|=PADG_CROSS;
-        }
+        } else if(mouse.confirm && mouse.tap && !gPad[0].gameRepeat && !gPad[0].gamePressed)
+            gPad[0].gamePressed|=PADG_CROSS;
         return;
     }
     if(state==10 || state==11 || state==16 || state==19 || state==PORT_OPTION_VIDEO_RESET || (state==PORT_PC_OPTIONS_PAGE && sOptionPcReset)) {
         if(gOption->resetStep==1 && Dialog_IsOpen()) {
             hit=Port_SelectionMouseHit(&mouse,4,"mc_menu_plate_%d",1,2,128,64,256);
             if(hit>0) Port_DialogMouseSelect(hit-1);
-            Port_SelectionMouseButtons(&mouse,0,hit>0);
+            Port_SelectionDialogButtons(&mouse,0,hit>0);
         }
         return;
     }
@@ -358,7 +371,7 @@ static void Option_MouseInput(void) {
         }
         if(Option_MouseHit(&mouse,"mc_yajirusi_up",32,32,0) && mouse.confirm) gPad[0].gameRepeat|=PADG_UP;
         else if(Option_MouseHit(&mouse,"mc_yajirusi_down",32,32,0) && mouse.confirm) gPad[0].gameRepeat|=PADG_DOWN;
-        else if(mouse.confirm && hit>=0) gPad[0].gamePressed|=PADG_CROSS;
+        else if(mouse.confirm && (hit>=0 || mouse.tap)) gPad[0].gamePressed|=PADG_CROSS;
         if(mouse.wheel) gPad[0].gameRepeat|=mouse.wheel<0 ? PADG_UP : PADG_DOWN;
         return;
     }
@@ -380,13 +393,14 @@ static void Option_MouseInput(void) {
         }
         if(Option_MouseHit(&mouse,"mc_yajirusi_left",32,32,256) && mouse.confirm) gPad[0].gameRepeat|=PADG_LEFT;
         if(Option_MouseHit(&mouse,"mc_yajirusi_right",32,32,256) && mouse.confirm) gPad[0].gameRepeat|=PADG_RIGHT;
+        if(mouse.confirm && mouse.tap && !(gPad[0].gameRepeat & (PADG_LEFT | PADG_RIGHT))) gPad[0].gamePressed|=PADG_CROSS;
         if(mouse.wheel) gPad[0].gameRepeat|=mouse.wheel<0 ? PADG_LEFT:PADG_RIGHT;
         return;
     }
     if(state==7) {
         if(Option_MouseHit(&mouse,"mc_yajirusi_left",32,32,256) && mouse.confirm) gPad[0].gamePressed|=PADG_LEFT;
         else if(Option_MouseHit(&mouse,"mc_yajirusi_right",32,32,256) && mouse.confirm) gPad[0].gamePressed|=PADG_RIGHT;
-        else if(Option_MouseHit(&mouse,"mc_type_image_1",256,224,256) && mouse.confirm) gPad[0].gamePressed|=PADG_CROSS;
+        else if((Option_MouseHit(&mouse,"mc_type_image_1",256,224,256) || mouse.tap) && mouse.confirm) gPad[0].gamePressed|=PADG_CROSS;
         if(mouse.wheel) gPad[0].gamePressed|=mouse.wheel<0 ? PADG_LEFT:PADG_RIGHT;
         return;
     }
@@ -397,10 +411,14 @@ static void Option_MouseInput(void) {
         if(n>=0 && gOption->keyOld<0) {
             gOption->keyRow=rowForText[n];gOption->keyCursor=cursorForRow[gOption->keyRow];
             Option_SetKeyMark(gOption->keyRow);
-            if(mouse.confirm) {
-                gOption->keyOld=gSaveData->keyEdit[gOption->pad][gOption->keyRow];
-                gPad[0].gameHeld|=PADG_CROSS;gPad[0].gamePressed|=PADG_RIGHT;
-            }
+        }
+        if(mouse.confirm && (n>=0 || mouse.tap) && gOption->keyOld<0) {
+            gOption->keyOld=gSaveData->keyEdit[gOption->pad][gOption->keyRow];
+            gPad[0].gameHeld|=PADG_CROSS;gPad[0].gamePressed|=PADG_RIGHT;
+        }
+        if(mouse.swipeAxis && mouse.wheel) {
+            gPad[0].gamePressed|=mouse.swipeAxis==1 ? (mouse.wheel<0 ? PADG_LEFT:PADG_RIGHT) :
+                (mouse.wheel<0 ? PADG_UP:PADG_DOWN);
         }
         return;
     }
@@ -411,8 +429,9 @@ static void Option_MouseInput(void) {
             hit=n-(bottom ? 3:1);
             /* Editing on/off writes immediately: hover alone must not toggle it. */
             if(hit!=gOption->value && (!bottom || mouse.confirm)) Option_MouseStep(PADG_RIGHT,0);
-            if(mouse.confirm) gPad[0].gamePressed|=state==17 || state==18 ? PADG_DOWN : bottom && state==20 ? PADG_UP:PADG_CROSS;
         }
+        if(mouse.confirm && (n>0 || mouse.tap))
+            gPad[0].gamePressed|=state==17 || state==18 ? PADG_DOWN : state==20 ? PADG_UP:PADG_CROSS;
         if(mouse.wheel) gPad[0].gamePressed|=mouse.wheel<0 ? PADG_LEFT:PADG_RIGHT;
         return;
     }
@@ -425,7 +444,7 @@ static void Option_MouseInput(void) {
             else if(mouse.y>336) gPad[0].gameRepeat|=PADG_DOWN;
             else gPad[0].gamePressed|=PADG_CROSS;
         }
-        if(mouse.wheel) gPad[0].gameRepeat|=mouse.wheel<0 ? PADG_UP:PADG_DOWN;
+        if(mouse.wheel) Port_SelectionScreenButtons(&mouse,0,0);
     }
 }
 #endif

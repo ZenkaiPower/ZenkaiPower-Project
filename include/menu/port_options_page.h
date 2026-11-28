@@ -156,7 +156,10 @@ static s32 Option_PortTopMouse(PortMenuMouse *mouse) {
     if(mouse->wheel) gPad[0].gameRepeat|=mouse->wheel<0 ? PADG_UP:PADG_DOWN;
     if((mouse->moved || mouse->confirm) && !mouse->wheel &&
        Port_FlashMenuMouseHit(68,"mc_bottom_plate_1",512,32,0,mouse->x,mouse->y)) return 5;
-    if(sOptionTopScroll>0.5f || sOptionTopScroll< -0.5f) return -1;
+    if(sOptionTopScroll>0.5f || sOptionTopScroll< -0.5f) {
+        mouse->confirm=0;
+        return -1;
+    }
     if(!(mouse->moved || mouse->confirm) || mouse->wheel) return -1;
     for(i=0;i<2;i++) {
         /* Center of the visible list bounds: x=32..512. */
@@ -167,6 +170,7 @@ static s32 Option_PortTopMouse(PortMenuMouse *mouse) {
             if(mouse->confirm) {
                 gOption->cursor=sOptionTopOrder[i ? sOptionTopFirst+3:sOptionTopFirst];
                 gPad[0].gameRepeat|=i ? PADG_DOWN:PADG_UP;
+                mouse->confirm=0;
             }
             return -1;
         }
@@ -279,8 +283,9 @@ static void Option_PortScreenMouse(PortMenuMouse *mouse) {
             Snd_PlaySe(1,0);
         }
         if(mouse->confirm) gPad[0].gamePressed|=PADG_CROSS;
-        break;
+        return;
     }
+    if(mouse->confirm && mouse->tap) gPad[0].gamePressed|=PADG_CROSS;
 }
 static void Option_PortVideoMouse(PortMenuMouse *mouse) {
     s32 i;
@@ -325,7 +330,7 @@ static void Option_PortVideoMouse(PortMenuMouse *mouse) {
         if(!Option_PortHit(mouse,y,y+32)) continue;
         {
             s32 row=sOptionVideoFirst+i;
-            if(sOptionVideoEditing && row!=sOptionVideoRow) break;
+            if(sOptionVideoEditing && row!=sOptionVideoRow) return;
             if(row!=sOptionVideoRow) {
                 sOptionVideoEditing=0;
                 Snd_PlaySe(1,0);
@@ -345,9 +350,9 @@ static void Option_PortVideoMouse(PortMenuMouse *mouse) {
                 gPad[0].gameRepeat|=PADG_RIGHT;
             else gPad[0].gamePressed|=PADG_CROSS;
         }
-        break;
+        return;
     }
-    if(mouse->cancel) gPad[0].gamePressed|=PADG_TRIANGLE;
+    if(mouse->confirm && mouse->tap) gPad[0].gamePressed|=PADG_CROSS;
     if(mouse->wheel) gPad[0].gameRepeat|=sOptionVideoEditing ?
         (mouse->wheel<0 ? PADG_LEFT:PADG_RIGHT):(mouse->wheel<0 ? PADG_UP:PADG_DOWN);
 }
@@ -356,14 +361,13 @@ static void Option_PortPickerMouse(PortMenuMouse *mouse) {
     if(sOptionPickerClosing) return;
     hit=Port_SelectionMouseHit(mouse,68,"mc_select_plate_%d",1,2,256,32,256);
     if(hit>0) {
-        hit--;
-        if(hit!=gOption->value) {
+        if(hit-1!=gOption->value) {
             Option_PlateGoto(0,OPT_CLIP_PICK,"fl_off_start");
-            gOption->value=hit;
+            gOption->value=hit-1;
             Option_PlateGoto(0,OPT_CLIP_PICK,"fl_on_start");Snd_PlaySe(1,0);
         }
-        if(mouse->confirm) gPad[0].gamePressed|=PADG_CROSS;
     }
+    if(mouse->confirm && (hit>0 || mouse->tap)) gPad[0].gamePressed|=PADG_CROSS;
     if(mouse->cancel) gPad[0].gamePressed|=PADG_TRIANGLE;
     if(mouse->wheel) gPad[0].gameRepeat|=mouse->wheel<0 ? PADG_LEFT:PADG_RIGHT;
 }

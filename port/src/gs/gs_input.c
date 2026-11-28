@@ -282,39 +282,20 @@ int PortMenuMouse_Hovered(void) {
     return hovered;
 }
 
-void PortMenuMouse_Read(PortMenuMouse *out) {
-    pthread_mutex_lock(&sMenuMouseLock);
-    *out = sMenuMouse;
-    if (out->confirm) {
-        out->x = sMenuMouseClickX;
-        out->y = sMenuMouseClickY;
-    }
-    if (!Port_Setting("mouse_support", 1) || !sMenuMouseEnabled || !sMenuMouseReady || gPortOverlayOpen || gPortInputCapture || gPortChatTyping)
-        memset(out, 0, sizeof(*out));
-    if (out->moved || out->confirm || out->wheel) {
-        sMenuMouseHoverPending = 0;
-        sMenuMouseHoverCheck = 1;
-    }
-    sMenuMouse.moved = sMenuMouse.confirm = sMenuMouse.cancel = sMenuMouse.wheel = 0;
-    sMenuMouse.dragStart = sMenuMouse.dragEnd = 0;
-    pthread_mutex_unlock(&sMenuMouseLock);
-}
-
-void PortMenuMouse_ReadScroll(PortMenuMouse *out) {
+static void menu_mouse_swipe(PortMenuMouse *out) {
     static int active, axis;
     static float lastX,lastY,remainder;
-    PortMenuMouse_Read(out);
     if(out->dragStart || (!active && out->dragHeld)) {
         active=1;axis=0;remainder=0;
         lastX=out->dragX;lastY=out->dragY;
     }
     if(active && (out->dragHeld || out->dragEnd)) {
-        float dx=lastX-out->x,dy=lastY-out->y;
+        float dx=out->x-lastX,dy=out->y-lastY;
         /* Game coordinates keep the distance consistent across device sizes.
            Lock to the dominant direction after one row's worth of movement. */
         if(!axis && (fabsf(dx)>=24 || fabsf(dy)>=24)) axis=fabsf(dx)>fabsf(dy) ? 1:2;
         if(axis) {
-            float delta=axis==1 ? -dx:dy;
+            float delta=axis==1 ? dx:dy;
             if(delta*remainder<0) remainder=0;
             remainder+=delta;
             lastX=out->x;lastY=out->y;
@@ -325,9 +306,28 @@ void PortMenuMouse_ReadScroll(PortMenuMouse *out) {
             }
         }
         /* A swipe must never hover-select a different item or confirm it. */
-        out->moved=out->confirm=0;
+        out->moved=out->confirm=out->tap=0;
     }
     if(!out->dragHeld || out->cancel) {active=0;axis=0;remainder=0;}
+}
+
+void PortMenuMouse_Read(PortMenuMouse *out) {
+    pthread_mutex_lock(&sMenuMouseLock);
+    *out = sMenuMouse;
+    if (out->confirm) {
+        out->x = sMenuMouseClickX;
+        out->y = sMenuMouseClickY;
+    }
+    if (!Port_Setting("mouse_support", 1) || !sMenuMouseEnabled || !sMenuMouseReady || gPortOverlayOpen || gPortInputCapture || gPortChatTyping)
+        memset(out, 0, sizeof(*out));
+    menu_mouse_swipe(out);
+    if (out->moved || out->confirm || out->wheel || out->dragStart) {
+        sMenuMouseHoverPending = 0;
+        sMenuMouseHoverCheck = 1;
+    }
+    sMenuMouse.moved = sMenuMouse.confirm = sMenuMouse.tap = sMenuMouse.cancel = sMenuMouse.wheel = 0;
+    sMenuMouse.dragStart = sMenuMouse.dragEnd = 0;
+    pthread_mutex_unlock(&sMenuMouseLock);
 }
 
 int PortInput_AnyButtonPressed(void) {
@@ -384,7 +384,7 @@ void PortMenuMouse_NetSample(unsigned char *pad) {
        gPortOverlayOpen || gPortInputCapture || gPortChatTyping) {
         memset(&sNetMouse,0,sizeof(sNetMouse));return;
     }
-    PortMenuMouse_ReadScroll(&mouse);
+    PortMenuMouse_Read(&mouse);
     /* Keyboard/controller input takes ownership over a pending pointer target. */
     if(pad[0]!=255 || pad[1]!=255 || pad[2]<100 || pad[2]>155 ||
        pad[3]<100 || pad[3]>155 || pad[4]<100 || pad[4]>155 || pad[5]<100 || pad[5]>155) {
@@ -478,7 +478,11 @@ void PortInput_MenuMouseEvent(const SDL_Event *ev, int consumed) {
     pthread_mutex_lock(&sMenuMouseLock);
     if (!consumed && !gPortOverlayOpen && !gPortInputCapture && !gPortChatTyping &&
         ((ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat) ||
-         (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN && Port_Setting("mouse_support", 1)))) {
+         (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+#ifdef __ANDROID__
+          ev->button.button != SDL_BUTTON_MIDDLE &&
+#endif
+          Port_Setting("mouse_support", 1)))) {
         sAnyButtonPressed = 1;
     }
     /* UI consumption only affects menu navigation. It must not clear held
@@ -550,6 +554,9 @@ void PortInput_MenuMouseEvent(const SDL_Event *ev, int consumed) {
     }
     if (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN && ev->button.button == SDL_BUTTON_LEFT && !sMenuMouse.confirm) {
         sMenuMouse.confirm = 1;
+#ifdef __ANDROID__
+        sMenuMouse.tap = ev->button.which == SDL_TOUCH_MOUSEID;
+#endif
         sMenuMouseClickX = x; sMenuMouseClickY = y;
     }
     if (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN && ev->button.button == SDL_BUTTON_RIGHT) sMenuMouse.cancel = 1;

@@ -596,6 +596,7 @@ static void HistSel_MouseInput(void) {
                 gPad[0].gameRepeat |= PADG_LEFT;
             else if (Port_FlashMenuMouseHit(5, "mc_scenario_3", 256, 256, 0, mouse.x, mouse.y))
                 gPad[0].gameRepeat |= PADG_RIGHT;
+            if (gPad[0].gameRepeat & (PADG_LEFT | PADG_RIGHT)) mouse.confirm = 0;
         }
         if (mouse.wheel) gPad[0].gameRepeat |= mouse.wheel < 0 ? PADG_LEFT : PADG_RIGHT;
         mouse.wheel = 0;

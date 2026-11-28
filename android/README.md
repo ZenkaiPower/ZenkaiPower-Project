@@ -306,11 +306,9 @@ follow the motor strength; other devices use their default vibration strength.
 Vibration stops when virtual controls turn off, the battle ends, the app pauses,
 or the window loses focus. Devices without a vibrator continue normally.
 
-Outside combat, slide one finger
-to move the mouse pointer without clicking. Tap
-once to left-click; tap with two fingers together to right-click (Back/Cancel).
-Dragging or holding a touch does not click when released. Physical mice and
-pens continue to use SDL's normal input handling.
+Swipe on a game menu to move through its options. Tap a visible control to use
+it, or tap empty space in the game picture to confirm the highlighted option.
+Drag a scrollbar thumb to scroll directly. A two-finger tap sends Back/Cancel.
 
 The data exporter extracts the original button artwork (including pressed face
 buttons from the battle recovery prompts) into `gamedata/touch-buttons.pak` in the

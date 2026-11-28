@@ -209,7 +209,7 @@ void PortLanguage_Run(void) {
                 PortA11y_Say(sLanguage[choice].name, 1);
             }
             if ((gPad[0].gamePressed & (PADG_CROSS | PADG_START)) ||
-                (mouse.confirm && mouseHit >= 0)) {
+                (mouse.confirm && (mouseHit >= 0 || mouse.tap))) {
                 Snd_PlaySe(1, 1); /* native confirm sound */
                 selected = 1;
                 ColorFade_StartOut(0, 0, 0, 15);

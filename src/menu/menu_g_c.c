@@ -627,7 +627,10 @@ void DuelMenu_Input(s32 *result) {
                 DM->idle = 0;
                 Snd_PlaySe(1, 0);
             }
-        } else row = -1;
+        } else {
+            if (row > 0) mouse.confirm = 0;
+            row = -1;
+        }
         if (DM->level == DUEL_LEVEL_VALUE) {
             char name[64];
             s32 choice, column;
@@ -648,7 +651,9 @@ void DuelMenu_Input(s32 *result) {
                 }
             }
         }
-        Port_SelectionMouseButtons(&mouse, 0, row > 0);
+        if (DM->level == DUEL_LEVEL_VALUE && DM->sel[DUEL_LEVEL_SETTING] == 3)
+            Port_SelectionScreenButtons(&mouse, 0, row > 0);
+        else Port_SelectionMouseButtons(&mouse, 0, row > 0);
     }
 #endif
     switch (DM->level) {
@@ -1055,7 +1060,7 @@ void DuelMenu_UpdateReset(void) {
         PortMenuMouse_Read(&mouse);
         choice = Port_SelectionMouseHit(&mouse, 4, "mc_menu_plate_%d", 1, 2, 128, 64, 256);
         if (choice > 0) Port_DialogMouseSelect(choice - 1);
-        Port_SelectionMouseButtons(&mouse, 0, choice > 0);
+        Port_SelectionDialogButtons(&mouse, 0, choice > 0);
         r->answer = Dialog_Input(1);
         r->timer = 12;
     }

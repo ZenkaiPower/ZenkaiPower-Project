@@ -494,7 +494,10 @@ static void MisSel_MouseInput(void) {
         if (hit < 0) {
             s32 left = Port_SelectionMouseHit(&mouse, 19, "mc_yajirusi_l", 0, 1, 32, 32, 0);
             s32 right = Port_SelectionMouseHit(&mouse, 19, "mc_yajirusi_r", 0, 1, 32, 32, 0);
-            if (mouse.confirm && (left >= 0 || right >= 0)) gPad[0].gameRepeat |= left >= 0 ? PADG_LEFT : PADG_RIGHT;
+            if (mouse.confirm && (left >= 0 || right >= 0)) {
+                gPad[0].gameRepeat |= left >= 0 ? PADG_LEFT : PADG_RIGHT;
+                mouse.confirm = 0;
+            }
         }
     } else {
         /* The expanded mission/course panel accepts confirm anywhere. */

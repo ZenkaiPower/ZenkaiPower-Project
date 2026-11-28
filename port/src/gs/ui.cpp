@@ -1506,6 +1506,31 @@ int Ui_Event(const SDL_Event *ev) {
         return 0;
     }
     if (sQuit && PortQuit_Active()) { // game dialog: keyboard and controller operate its native Yes / No plates
+#ifdef __ANDROID__
+        // The touch surface sends a middle button while the finger is swiping.
+        static bool quitDrag = false;
+        static float quitDragX, quitDragY;
+        if (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN && ev->button.button == SDL_BUTTON_MIDDLE) {
+            quitDrag = Port_Setting("mouse_support", 1) && PortQuit_Ready() &&
+                PortInput_MousePoint(ev->button.x, ev->button.y, &quitDragX, &quitDragY);
+            return 1;
+        }
+        if (ev->type == SDL_EVENT_MOUSE_BUTTON_UP && ev->button.button == SDL_BUTTON_MIDDLE) quitDrag = false;
+        if (ev->type == SDL_EVENT_MOUSE_MOTION && quitDrag) {
+            float x, y;
+            if (PortInput_MousePoint(ev->motion.x, ev->motion.y, &x, &y)) {
+                float dx = x - quitDragX, dy = y - quitDragY;
+                float delta = fabsf(dx) > fabsf(dy) ? dx : dy;
+                if (fabsf(delta) >= 24) {
+                    int choice = delta > 0 ? 1 : 0;
+                    if (PortQuit_Cursor() != choice) PortQuit_Action(PORT_QUIT_MOVE);
+                    quitDragX = x;
+                    quitDragY = y;
+                }
+            }
+            return 1;
+        }
+#endif
         if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat) {
             SDL_Scancode key = ev->key.scancode;
             if (key == SDL_SCANCODE_ESCAPE) { PortQuit_Action(PORT_QUIT_CANCEL); }
@@ -1522,12 +1547,19 @@ int Ui_Event(const SDL_Event *ev) {
             int button = motion ? 0 : ev->button.button;
             if ((motion && (ev->motion.xrel != 0 || ev->motion.yrel != 0)) ||
                 button == SDL_BUTTON_LEFT || button == SDL_BUTTON_RIGHT) {
+                int action = motion ? 0 : button == SDL_BUTTON_LEFT ? 1 : 2;
+#ifdef __ANDROID__
+                if (action == 1 && ev->button.which == SDL_TOUCH_MOUSEID) action = 3;
+#endif
                 if (PortInput_MousePoint(motion ? ev->motion.x : ev->button.x,
                                          motion ? ev->motion.y : ev->button.y, &x, &y))
-                    PortQuit_Mouse((int)(x * 16.0f), (int)(y * 16.0f), motion ? 0 : button == SDL_BUTTON_LEFT ? 1 : 2);
+                    PortQuit_Mouse((int)(x * 16.0f), (int)(y * 16.0f), action);
                 else PortQuit_Mouse(-1, -1, 0);
             }
         } else if (ev->type == SDL_EVENT_WINDOW_FOCUS_LOST || ev->type == SDL_EVENT_WINDOW_MOUSE_LEAVE) {
+#ifdef __ANDROID__
+            quitDrag = false;
+#endif
             PortQuit_Action(0); /* discard pending pointer input */
         } else if (ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
             SDL_GamepadButton button = (SDL_GamepadButton)ev->gbutton.button;

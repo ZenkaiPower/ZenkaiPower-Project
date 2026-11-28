@@ -198,16 +198,25 @@ static s32 CharRef_MouseArrow(PortMenuMouse *mouse,s32 down) {
     return Port_SelectionMouseHit(mouse,67,down ? "mc_yajirusi_down":"mc_yajirusi_up",0,1,32,32,512)>=0;
 }
 static s32 CharRef_MouseScroll(PortMenuMouse *mouse) {
+    static s32 touchDrag;
     f32 u,v;
     s32 held=PortMenuMouse_LeftHeld();
-    if(!held || mouse->cancel || gCharRef->count<=CHARREF_ROWS) sCharRefMouseDragging=0;
+    if((touchDrag ? !(mouse->dragHeld || mouse->dragEnd) : !held) ||
+        mouse->cancel || gCharRef->count<=CHARREF_ROWS) sCharRefMouseDragging=0;
     if(!Port_FlashMenuMousePosition(67,"mc_scroll_bar_point",16,32,512,mouse->x,mouse->y,&u,&v)) {
         sCharRefMouseDragging=0;return 0;
     }
     if(u>=0 && u<=1 && v>=0 && v<=1) {
         PortMenuMouse_SetHover(1);
         if(mouse->confirm && held && gCharRef->count>CHARREF_ROWS) {
-            sCharRefMouseDragging=1;sCharRefMouseGrab=v;
+            sCharRefMouseDragging=1;touchDrag=0;sCharRefMouseGrab=v;
+        }
+    }
+    if(mouse->dragStart && gCharRef->count>CHARREF_ROWS) {
+        f32 startU,startV;
+        if(Port_FlashMenuMousePosition(67,"mc_scroll_bar_point",16,32,512,mouse->dragX,mouse->dragY,&startU,&startV) &&
+           startU>=0 && startU<=1 && startV>=0 && startV<=1) {
+            sCharRefMouseDragging=touchDrag=1;sCharRefMouseGrab=startV;
         }
     }
     if(sCharRefMouseDragging) {
@@ -221,6 +230,7 @@ static s32 CharRef_MouseScroll(PortMenuMouse *mouse) {
             CharRef_ClipGoto(0,0,"fl_on_start");gCharRef->idle=0;
         }
         mouse->confirm=mouse->wheel=0;
+        if(touchDrag && !mouse->dragHeld) sCharRefMouseDragging=0;
         return 1;
     }
     return mouse->confirm && u>=0 && u<=1 && v>=0 && v<=1;
@@ -231,7 +241,7 @@ static void CharRef_MouseInput(void) {
     PortMenuMouse_Read(&mouse);
     if(state!=CHARREF_ST_LIST) sCharRefMouseDragging=0;
     if(state==CHARREF_ST_LIST) {
-        if(CharRef_MouseScroll(&mouse)) {Port_SelectionMouseButtons(&mouse,0,0);return;}
+        if(CharRef_MouseScroll(&mouse)) {mouse.confirm=0;Port_SelectionMouseButtons(&mouse,0,0);return;}
         hit=Port_SelectionMouseHit(&mouse,67,"mc_menu_plate2_%d",1,CHARREF_ROWS,512,48,512);
         if(hit>=1 && gCharRef->row!=hit-1) {
             s32 cursor=(gCharRef->cursor-gCharRef->row+hit-1+gCharRef->count)%gCharRef->count;
@@ -267,7 +277,8 @@ static void CharRef_MouseInput(void) {
         hit=0;
         if(mouse.wheel) {gPad[0].gamePressed|=mouse.wheel<0 ? PADG_UP:PADG_DOWN;mouse.wheel=0;}
     } else if(state==CHARREF_ST_COMMENT || state==CHARREF_ST_VOICE) hit=0;
-    Port_SelectionMouseButtons(&mouse,0,hit>=0);
+    if(state==CHARREF_ST_DETAILS) Port_SelectionScreenButtons(&mouse,0,hit>=0);
+    else Port_SelectionMouseButtons(&mouse,0,hit>=0);
 }
 #endif
 

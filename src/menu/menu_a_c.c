@@ -257,7 +257,7 @@ void Title_Input(s32 *result) {
     PortMenuMouse mouse;
     s32 row;
     s32 anyButton = PortInput_AnyButtonPressed();
-    PortMenuMouse_ReadScroll(&mouse);
+    PortMenuMouse_Read(&mouse);
     if (gPortOverlayOpen) {
         return;
     }
@@ -276,6 +276,7 @@ void Title_Input(s32 *result) {
                 if (mouse.confirm) pressed = 0x200;
             }
             if (mouse.cancel) pressed = PADG_TRIANGLE;
+            else if (mouse.confirm && mouse.tap) pressed = 0x200;
             else if (mouse.wheel) repeat = mouse.wheel < 0 ? 8 : 4;
         }
         if (mouse.moved || mouse.confirm || mouse.cancel || mouse.wheel) gTitle->idle = 0;

@@ -544,7 +544,8 @@ void Port_DialogMemoryMouse(void) {
             else if (Port_FlashMenuMouseHit(4, "mc_menu_plate_2", 128, 64, 256, mouse.x, mouse.y)) hit = 1;
         }
         if (hit >= 0) Port_DialogMouseSelect(hit);
-        if (mouse.confirm && hit >= 0) gPad[gDialog->port].gamePressed |= PADG_CROSS;
+        if (mouse.confirm && !mouse.wheel && (hit >= 0 || mouse.tap)) gPad[gDialog->port].gamePressed |= PADG_CROSS;
+        if (mouse.swipeAxis && mouse.wheel) gPad[gDialog->port].gameRepeat |= mouse.wheel < 0 ? PADG_LEFT : PADG_RIGHT;
     } else if (mouse.confirm) {
         /* Existing card states decide which informational messages accept OK. */
         gPad[0].gamePressed |= PADG_CROSS;

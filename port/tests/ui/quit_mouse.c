@@ -70,6 +70,12 @@ int main(void) {
     assert(sQuitState == 3 && cancelled == 1 && !accepted);
     ready(); PortQuit_Mouse(256 * 16, 300 * 16, 1); PortQuit_Draw(1);
     assert(sQuitState == 2 && !accepted && !cancelled); /* gap */
+    PortQuit_Mouse(256 * 16, 300 * 16, 3); PortQuit_Draw(1);
+    assert(sQuitState == 3 && cancelled == 1 && !accepted); /* touch confirms No */
+    ready(); dialog.cursor = 0;
+    PortQuit_Mouse(256 * 16, 300 * 16, 3); PortQuit_Draw(1);
+    assert(sQuitState == 4 && accepted == 1); /* touch confirms Yes */
+    ready();
     PortQuit_Mouse(150 * 16, 300 * 16, 2); PortQuit_Draw(1);
     assert(sQuitState == 3 && !accepted && cancelled == 1);
     ready(); dialog.flash[0].flags = 0;

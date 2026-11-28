@@ -35,9 +35,7 @@ static void Port_SelectionNetTarget(PortMenuMouse *mouse,PortMouseNetNav *nav,Po
     } else if(state==3) {
         extern void Port_ItemPanelNetTarget(s32,PortMenuMouse *,PortMouseNetNav *);
         Port_ItemPanelNetTarget(side,mouse,nav);
-#ifdef __ANDROID__
-        if(mouse->confirm && !mouse->wheel && nav->target<0 && !nav->action) nav->action=0x4000;
-#endif
+        if(mouse->confirm && mouse->tap && !mouse->wheel && nav->target<0 && !nav->action) nav->action=0x4000;
         return;
     } else if(state==4) {if(mouse->confirm) nav->action=0x4000;}
     else if(state==9 || state==10) {
@@ -57,8 +55,6 @@ static void Port_SelectionNetTarget(PortMenuMouse *mouse,PortMouseNetNav *nav,Po
         s32 down=Port_SelectionMouseHit(mouse,scope,"mc_yajirusi_down",0,1,32,32,pivot);
         if(up>=0 || down>=0) nav->action=up>=0 ? 0x10:0x40;
     }
-#ifdef __ANDROID__
-    if(hit<0 && mouse->confirm && !mouse->wheel && !nav->action) nav->action=0x4000;
-#endif
+    if(hit<0 && mouse->confirm && mouse->tap && !mouse->wheel && !nav->action) nav->action=0x4000;
 }
 #endif

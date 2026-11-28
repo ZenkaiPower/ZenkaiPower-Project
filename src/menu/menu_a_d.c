@@ -525,7 +525,7 @@ void ModeMenu_PlateGoto(s32 movie, s32 kind, char *label) {
 /* Narration accepts Start rather than Cross; also handle the delay between lines. */
 static void ModeMenu_MouseScriptInput(void) {
     PortMenuMouse mouse;
-    PortMenuMouse_ReadScroll(&mouse);
+    PortMenuMouse_Read(&mouse);
     if (mouse.confirm) {
         if (gModeMenu->step >= MODEMENU_STEP_NARR_INIT &&
             gModeMenu->step <= MODEMENU_STEP_NARR_END) {
@@ -542,7 +542,7 @@ static void ModeMenu_MouseInput(void) {
     PortMenuMouse mouse;
     s32 hit = -1, i;
     char name[32];
-    PortMenuMouse_ReadScroll(&mouse);
+    PortMenuMouse_Read(&mouse);
     if (gModeMenu->focus == 0) {
         if ((mouse.moved || mouse.confirm) && !mouse.wheel) {
             for (i = 0; i < 3 && gModeMenu->top + i <= gModeMenu->bottom; ++i) {
@@ -563,13 +563,16 @@ static void ModeMenu_MouseInput(void) {
         }
         if (mouse.wheel) gPad[0].gameRepeat |= mouse.wheel < 0 ? PADG_LEFT : PADG_RIGHT;
         if (mouse.confirm && hit < 0) {
-            if (Port_FlashMenuMouseHit(6, "mc_yajirusi_left", 32, 32, 0, mouse.x, mouse.y))
+            if (Port_FlashMenuMouseHit(6, "mc_yajirusi_left", 32, 32, 0, mouse.x, mouse.y)) {
                 gPad[0].gameRepeat |= PADG_LEFT;
-            else if (Port_FlashMenuMouseHit(6, "mc_yajirusi_right", 32, 32, 0, mouse.x, mouse.y))
+                mouse.confirm = 0;
+            } else if (Port_FlashMenuMouseHit(6, "mc_yajirusi_right", 32, 32, 0, mouse.x, mouse.y)) {
                 gPad[0].gameRepeat |= PADG_RIGHT;
+                mouse.confirm = 0;
+            }
         }
     }
-    if (mouse.confirm && (hit >= 0 || gModeMenu->focus == 1)) gPad[0].gamePressed |= PADG_CROSS;
+    if (mouse.confirm && (hit >= 0 || gModeMenu->focus == 1 || mouse.tap)) gPad[0].gamePressed |= PADG_CROSS;
     if (mouse.cancel) gPad[0].gamePressed |= PADG_TRIANGLE;
 }
 #endif

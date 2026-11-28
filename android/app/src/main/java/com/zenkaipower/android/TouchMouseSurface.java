@@ -92,7 +92,6 @@ final class TouchMouseSurface extends SDLSurface {
             if (cameraDragMode==2 && startX<getWidth()*.5f) cameraDragMode=0;
             started = event.getEventTime();
             moved = multiple = cancelled = false;
-            move(startX, startY);
             return true;
         }
         if (primaryId == -1) return true;
@@ -125,7 +124,7 @@ final class TouchMouseSurface extends SDLSurface {
                     GameActivity.nativeCameraDrag(cameraDragMode,(x-dragX)/getWidth(),(y-dragY)/getHeight());
                     dragX=x;dragY=y;
                 }
-                move(x, y);
+                if (moved) move(x, y);
             }
         }
         int secondary = event.findPointerIndex(secondaryId);
@@ -135,8 +134,19 @@ final class TouchMouseSurface extends SDLSurface {
 
         if (action == MotionEvent.ACTION_UP) {
             endDrag();
-            if (!cancelled && !moved && event.getEventTime() - started <= ViewConfiguration.getLongPressTimeout())
-                click(multiple ? MotionEvent.BUTTON_SECONDARY : MotionEvent.BUTTON_PRIMARY, mouseX, mouseY);
+            if (!cancelled && !moved && event.getEventTime() - started <= ViewConfiguration.getLongPressTimeout()) {
+                if (multiple) {
+                    move(startX, startY);
+                    click(MotionEvent.BUTTON_SECONDARY, mouseX, mouseY);
+                } else if (primary >= 0 && getWidth() > 0 && getHeight() > 0) {
+                    // SDL tags the mouse click synthesized from this touch.
+                    // Send it only after the gesture has been classified as a tap.
+                    float x = event.getX(primary) / getWidth();
+                    float y = event.getY(primary) / getHeight();
+                    SDLActivity.onNativeTouch(event.getDeviceId(), primaryId, MotionEvent.ACTION_DOWN, x, y, 1);
+                    SDLActivity.onNativeTouch(event.getDeviceId(), primaryId, MotionEvent.ACTION_UP, x, y, 0);
+                }
+            }
             primaryId = -1;
         }
         // Consume fingers so SDL does not synthesize a second left click.

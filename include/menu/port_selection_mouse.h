@@ -19,17 +19,23 @@ static s32 Port_SelectionMusicHit(PortMenuMouse *mouse, s32 grid) {
 }
 
 static void Port_SelectionMouseButtons(PortMenuMouse *mouse, s32 pad, s32 hit) {
-    if (mouse->confirm && hit) gPad[pad].gamePressed |= PADG_CROSS;
+    if (mouse->confirm && !mouse->wheel && (hit || mouse->tap)) gPad[pad].gamePressed |= PADG_CROSS;
     if (mouse->cancel) gPad[pad].gamePressed |= PADG_TRIANGLE;
-    if (mouse->wheel) gPad[pad].gameRepeat |= mouse->swipeAxis == 1 ?
-        (mouse->wheel < 0 ? PADG_LEFT : PADG_RIGHT) : (mouse->wheel < 0 ? PADG_UP : PADG_DOWN);
+    if (mouse->wheel) gPad[pad].gameRepeat |= mouse->wheel < 0 ? PADG_UP : PADG_DOWN;
 }
-/* Only character/stage/music selectors opt in. Navigation controls consume
-   confirm before reaching here so a tap never both navigates and accepts. */
+/* Grid selectors also accept horizontal swipes for column navigation. */
 static void Port_SelectionScreenButtons(PortMenuMouse *mouse, s32 pad, s32 hit) {
-#ifdef __ANDROID__
-    if (!mouse->wheel) hit = 1;
-#endif
+    if (mouse->wheel && mouse->swipeAxis == 1) {
+        gPad[pad].gameRepeat |= mouse->wheel < 0 ? PADG_LEFT : PADG_RIGHT;
+        if (mouse->cancel) gPad[pad].gamePressed |= PADG_TRIANGLE;
+    } else Port_SelectionMouseButtons(mouse, pad, hit);
+}
+
+static void Port_SelectionDialogButtons(PortMenuMouse *mouse, s32 pad, s32 hit) {
+    if (mouse->swipeAxis && mouse->wheel) {
+        gPad[pad].gameRepeat |= mouse->wheel < 0 ? PADG_LEFT : PADG_RIGHT;
+        mouse->wheel = 0;
+    }
     Port_SelectionMouseButtons(mouse, pad, hit);
 }
 #endif

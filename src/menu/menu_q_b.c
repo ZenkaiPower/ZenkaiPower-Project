@@ -2038,6 +2038,8 @@ static void SimDay_MouseInput(void) {
     if (state == SIMDAY_ST_CONFIRM) {
         hit = Port_SelectionMouseHit(&mouse, 4, "mc_menu_plate_%d", 1, 2, 128, 64, 256);
         if (hit >= 1) Port_DialogMouseSelect(hit - 1);
+        Port_SelectionDialogButtons(&mouse, 0, hit >= 1);
+        return;
     } else if (state == SIMDAY_ST_BOARD || state == SIMDAY_ST_TRAIN || state == SIMDAY_ST_SELECT || state == SIMDAY_ST_WINDOW) {
         s32 first = state == SIMDAY_ST_TRAIN ? 6 : state == SIMDAY_ST_SELECT ? 4 : state == SIMDAY_ST_WINDOW ? 1 : 0;
         s32 count = state == SIMDAY_ST_BOARD ? 4 : state == SIMDAY_ST_SELECT ? 2 : 3;
@@ -2045,8 +2047,12 @@ static void SimDay_MouseInput(void) {
         s32 scope = state == SIMDAY_ST_WINDOW ? 30 : 24;
         hit = Port_SelectionMouseHit(&mouse, scope, state == SIMDAY_ST_WINDOW ? "mc_menu_plate_%d" : "mc_sim_botan%02d",
                                      first, count, 256, 32, state == SIMDAY_ST_WINDOW ? 256 : 512);
-        if (hit >= first && state == SIMDAY_ST_BOARD && ((QPROG->sim.off >> (hit - first)) & 1)) hit = -1;
-        if (hit >= first && state == SIMDAY_ST_WINDOW && hit - first == 1 && !SimDay_CountItems()) hit = -1;
+        if (hit >= first &&
+            ((state == SIMDAY_ST_BOARD && ((QPROG->sim.off >> (hit - first)) & 1)) ||
+             (state == SIMDAY_ST_WINDOW && hit - first == 1 && !SimDay_CountItems()))) {
+            mouse.confirm = 0;
+            hit = -1;
+        }
         if (hit >= first && gSimDay->cur[state] != hit - first) {
             SimDay_ClipGoto(state == SIMDAY_ST_WINDOW ? 5 : 0, kind, "fl_off_start");
             gSimDay->cur[state] = hit - first;
@@ -2065,8 +2071,10 @@ static void SimDay_MouseInput(void) {
             extern u8 gSimCardPicked;
             extern void SimEv28_SelectCard(SimDay *), SimEv28_UnselectCard(SimDay *);
             hit = Port_SelectionMouseHit(&mouse, 25, "mc_card_anime%02d", 0, gSimTrain0[gSimCardRank].param, 64, 96, 256);
-            if (hit >= 0 && ((gSimCardPicked >> hit) & 1)) hit = -1;
-            if (gSimCardNext < 0) hit = -1;
+            if ((hit >= 0 && ((gSimCardPicked >> hit) & 1)) || gSimCardNext < 0) {
+                mouse.confirm = 0;
+                hit = -1;
+            }
             if (hit >= 0 && gSimDay->cur[state] != hit) {
                 SimEv28_UnselectCard(gSimDay);
                 gSimDay->cur[state] = hit;

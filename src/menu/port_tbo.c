@@ -757,7 +757,9 @@ static void Tb_MouseInput(s32 live) {
     if(!ready) return;
     if(sTb->mode==TB_WII_NAME || sTb->mode==TB_WII_FRIEND_CODE) {
         hit=Port_DcNameMouse(sTb->lower,&sTb->keyRow,&sTb->keyCol,&mouse);
-        if(mouse.wheel) {gPad[0].gamePressed|=PADG_CIRCLE;mouse.wheel=0;}
+        if(mouse.wheel && !mouse.swipeAxis) {gPad[0].gamePressed|=PADG_CIRCLE;mouse.wheel=0;}
+        Port_SelectionScreenButtons(&mouse,0,hit>=0);
+        return;
     } else {
         for(i=sTbMouseCount-1;i>=0;i--) {
             TbMouseRow *r=&sTbMouseRows[i];
@@ -3094,7 +3096,8 @@ static void OnlineResult_MouseInput(s32 closing) {
     if(hit>=0 && (mouse.moved || mouse.confirm) && sOnlineResult->cursor[me]!=hit) {
         sOnlineResult->cursor[me]=hit;Snd_PlaySe(1,0);
     }
-    if(mouse.confirm && hit>=0) gPad[me].pressed|=PAD_CROSS;
+    if(mouse.wheel) gPad[me].pressed|=mouse.wheel<0 ? PAD_LEFT:PAD_RIGHT;
+    if(mouse.confirm && (hit>=0 || mouse.tap)) gPad[me].pressed|=PAD_CROSS;
     if(mouse.cancel) {sOnlineResult->cursor[me]=1;gPad[me].pressed|=PAD_CROSS;}
 }
 

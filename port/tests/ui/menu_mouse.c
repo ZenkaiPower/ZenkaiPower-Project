@@ -114,6 +114,37 @@ int main(void) {
     mouseSupport = 1; empty();
     ev = motion(500, 350); PortInput_MenuMouseEvent(&ev, 0);
     PortMenuMouse_Read(&mouse); assert(mouse.moved && PortMenuMouse_Visible());
+#ifdef __ANDROID__
+    ev = click(SDL_BUTTON_LEFT, 500, 350);
+    PortInput_MenuMouseEvent(&ev, 0);
+    PortMenuMouse_Read(&mouse); assert(mouse.confirm && !mouse.tap);
+    ev.button.which = SDL_TOUCH_MOUSEID;
+    PortInput_MenuMouseEvent(&ev, 0);
+    PortMenuMouse_Read(&mouse); assert(mouse.confirm && mouse.tap);
+    PortMenuMouse_Read(&mouse); assert(!mouse.confirm && !mouse.tap);
+    ev = click(SDL_BUTTON_MIDDLE, 500, 350);
+    PortInput_MenuMouseEvent(&ev, 0);
+    ev = motion(501, 346);
+    PortInput_MenuMouseEvent(&ev, 0);
+    PortMenuMouse_Read(&mouse); assert(mouse.dragStart && mouse.dragHeld && !mouse.moved && !mouse.wheel);
+    ev = motion(510, 300);
+    PortInput_MenuMouseEvent(&ev, 0);
+    PortMenuMouse_Read(&mouse); assert(mouse.wheel == -1 && mouse.swipeAxis == 2 && !mouse.moved && !mouse.confirm);
+    empty(); /* a stationary finger does not navigate again */
+    ev = motion(510, 255);
+    PortInput_MenuMouseEvent(&ev, 0);
+    ev = click(SDL_BUTTON_MIDDLE, 510, 255);
+    ev.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    PortInput_MenuMouseEvent(&ev, 0);
+    PortMenuMouse_Read(&mouse); assert(mouse.dragEnd && !mouse.dragHeld && mouse.wheel == -1 && !mouse.confirm);
+    empty();
+    ev = click(SDL_BUTTON_MIDDLE, 500, 350);
+    PortInput_MenuMouseEvent(&ev, 0);
+    ev = motion(560, 350);
+    PortInput_MenuMouseEvent(&ev, 0);
+    PortMenuMouse_Ready(0); PortMenuMouse_Ready(1);
+    empty();
+#endif
     PortMenuMouse_Enable(0); PortInput_MenuMouseEvent(&ev, 0); empty(); assert(!PortMenuMouse_Visible());
     puts("Menu mouse input checks passed");
     return 0;

@@ -66,7 +66,17 @@ int main(void) {
             pending.y=448;
             BtlMenu_MouseInput(&menu,pad);
             assert(work.list[pad].cursor[page]==19 && work.list[pad].scroll[page]==13);
-            held=0;pending.confirm=1;pending.moved=0;
+            held=0;pending.confirm=0;pending.moved=0;
+            pending.dragStart=pending.dragHeld=1;pending.dragX=pending.x;
+            pending.dragY=24+64+(int)(19*190.0f/26)+2;
+            pending.y=0;pending.wheel=-1;pending.swipeAxis=2;
+            gPad[pad].gameRepeat=0;
+            BtlMenu_MouseInput(&menu,pad);
+            assert(work.list[pad].cursor[page]==0 && !gPad[pad].gameRepeat);
+            pending.dragStart=pending.dragHeld=0;pending.dragEnd=1;pending.y=448;
+            BtlMenu_MouseInput(&menu,pad);
+            assert(work.list[pad].cursor[page]==19 && !gPad[pad].gameRepeat);
+            pending.dragEnd=pending.wheel=pending.swipeAxis=0;pending.confirm=1;
         }
         skills=0;menu.count=2;menu.padY=10;menu.cursor=0;
         pending.x=256;pending.y=(448-400)*.5f+10+28+12;

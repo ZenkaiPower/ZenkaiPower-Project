@@ -81,6 +81,10 @@ int main(void) {
     assert(option.cursor==3 && option.voiceLine==3 && !gPad[0].gamePressed);
     pointer(0,"mc_bottom_plate_1",1);Option_MouseInput();assert(option.cursor==5 && (gPad[0].gamePressed&PADG_CROSS));
     pointer(2,"mc_menu_plate_2",1);Option_MouseInput();assert(option.cursor==8);
+    pointer(2,"",1);input.tap=1;Option_MouseInput();
+    assert(option.cursor==8 && gPad[0].gamePressed==PADG_CROSS);
+    pointer(2,"",0);input.wheel=1;input.swipeAxis=2;Option_MouseInput();
+    assert(gPad[0].gameRepeat==PADG_DOWN && !gPad[0].gamePressed);
     pointer(3,"mc_menu_plate_3",0);Option_MouseInput();assert(option.cursor==14 && option.voiceLine==17);
     pointer(4,"mc_menu_plate_2",0);Option_MouseInput();assert(option.cursor==18 && option.voiceLine==24);
     pointer(1,"mc_select_plate_2",1);option.value=0;Option_MouseInput();assert(option.value==1 && (gPad[0].gamePressed&PADG_CROSS));

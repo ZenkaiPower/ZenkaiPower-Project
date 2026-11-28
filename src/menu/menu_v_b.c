@@ -67,7 +67,9 @@ static void EvoZ_MouseInput(EvoZ *ez) {
     PortMenuMouse_Read(&mouse);
     if(ez->state==EVOZ_ST_GRID) {
         hit=Port_SelectionMouseHit(&mouse,11,"mc_chara_chip_%03d",0,7,60,60,0);
-        if(hit>=0 && !ChrGrid_IsSelectable(ez->grid,ez->side->row*7+hit)) hit=-1;
+        if(hit>=0 && !ChrGrid_IsSelectable(ez->grid,ez->side->row*7+hit)) {
+            mouse.confirm=0;hit=-1;
+        }
         if(hit>=0 && ez->side->col!=hit) {
             EvoZ_ClipGoto(ez,1,EVOZ_CLIP_CHIP,0,"fl_off_start");ez->side->col=hit;
             ez->side->chara=ez->side->chip[hit];EvoZ_ClipGoto(ez,1,EVOZ_CLIP_CHIP,0,"fl_on_start");
@@ -149,13 +151,17 @@ static void EvoZ_MouseInput(EvoZ *ez) {
     } else hit=0;
     if(format && cursor) {
         hit=Port_SelectionMouseHit(&mouse,scope,format,first,count,256,32,scope==53 ? 256:512);
-        if(ez->state==EVOZ_ST_SLOTS && hit>=1 && hit!=8 && hit-1>=ez->rowsUsed) hit=-1;
+        if(ez->state==EVOZ_ST_SLOTS && hit>=1 && hit!=8 && hit-1>=ez->rowsUsed) {
+            mouse.confirm=0;hit=-1;
+        }
         if(hit>=first && *cursor!=hit-first) {
             EvoZ_ClipGoto(ez,scope==53 ? 2:0,kind,0,"fl_off_start");*cursor=hit-first;
             EvoZ_ClipGoto(ez,scope==53 ? 2:0,kind,0,"fl_on_start");Snd_PlaySe(1,0);
         }
     }
-    Port_SelectionMouseButtons(&mouse,0,hit>=0);
+    if(ez->state==EVOZ_ST_GRID || ez->state==EVOZ_ST_MENU || ez->state==EVOZ_ST_SLOTS || ez->state==EVOZ_ST_ZP)
+        Port_SelectionScreenButtons(&mouse,0,hit>=0);
+    else Port_SelectionMouseButtons(&mouse,0,hit>=0);
 }
 #endif
 

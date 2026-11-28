@@ -648,6 +648,7 @@ void BtlMenu_SetTop(BtlMenu *menu) {
 static void BtlMenu_MouseInput(BtlMenu *menu,s32 pad) {
     static BtlMenu *scrollMenu;
     static s32 scrollPad,scrollPage;
+    static s32 touchScroll;
     static f32 scrollGrab;
     PortMenuMouse mouse;
     s32 i,hit=-1,w,h;
@@ -659,13 +660,16 @@ static void BtlMenu_MouseInput(BtlMenu *menu,s32 pad) {
     PortMenuMouse_Ready(menu->state==BTL_MENU_STATE_ACTIVE);
     PortMenuMouse_Read(&mouse);
     if(menu->state!=BTL_MENU_STATE_ACTIVE) {scrollMenu=NULL;return;}
-    if(!PortMenuMouse_LeftHeld() || mouse.cancel) scrollMenu=NULL;
+    if((touchScroll ? !(mouse.dragHeld || mouse.dragEnd) : !PortMenuMouse_LeftHeld()) || mouse.cancel) scrollMenu=NULL;
     /* Pause sprites and text narrow around the page centre on widescreen.
        Convert the pointer back to their native coordinates before hit testing. */
     {
         extern int Port_PageAspectMilli(void);
         s32 aspect=Port_PageAspectMilli();
-        if(aspect>1340) mouse.x=256.0f+(mouse.x-256.0f)*(f32)aspect/1333.333f;
+        if(aspect>1340) {
+            mouse.x=256.0f+(mouse.x-256.0f)*(f32)aspect/1333.333f;
+            mouse.dragX=256.0f+(mouse.dragX-256.0f)*(f32)aspect/1333.333f;
+        }
     }
     w=BtlMenu_GetWidth(menu);h=BtlMenu_GetHeight(menu);
     x=(512-w)*0.5f;y=(448-h)*0.5f+menu->padY;rowHeight=28*menu->scale;
@@ -682,9 +686,13 @@ static void BtlMenu_MouseInput(BtlMenu *menu,s32 pad) {
             /* Match BtlText_DrawScrollBar's inset, unit and cursor-based thumb. */
             f32 unit=190.0f/(count+6),thumb=7*unit;
             f32 thumbTop=top+64+(s32)(list->cursor[page]*unit);
-            if(mouse.confirm && barHit) {
-                scrollGrab=mouse.y>=thumbTop && mouse.y<thumbTop+thumb ? mouse.y-thumbTop:thumb*.5f;
+            s32 dragBar=mouse.dragStart && mouse.dragX>=x+w-menu->padX-3 && mouse.dragX<x+w-menu->padX+12 &&
+                        mouse.dragY>=top+62 && mouse.dragY<top+256;
+            if((mouse.confirm && barHit) || dragBar) {
+                f32 grabY=dragBar ? mouse.dragY:mouse.y;
+                scrollGrab=grabY>=thumbTop && grabY<thumbTop+thumb ? grabY-thumbTop:thumb*.5f;
                 scrollMenu=menu;scrollPad=pad;scrollPage=page;
+                touchScroll=dragBar;
             }
             if(scrollMenu==menu) {
                 s32 cursor=(s32)((mouse.y-top-64-scrollGrab)/unit+.5f);
@@ -697,7 +705,7 @@ static void BtlMenu_MouseInput(BtlMenu *menu,s32 pad) {
                 if(list->cursor[page]!=cursor) Snd_PlaySe(1,0);
                 list->cursor[page]=cursor;list->scroll[page]=scroll;
                 PortMenuMouse_SetHover(1);scrolling=1;
-                if(!PortMenuMouse_LeftHeld()) scrollMenu=NULL;
+                if(touchScroll ? !mouse.dragHeld : !PortMenuMouse_LeftHeld()) scrollMenu=NULL;
             }
         }
         if(!scrolling && (mouse.moved || mouse.confirm)) {
@@ -713,17 +721,18 @@ static void BtlMenu_MouseInput(BtlMenu *menu,s32 pad) {
                 }
             }
         }
-        if(mouse.wheel) gPad[pad].gameRepeat|=mouse.wheel<0 ? PADG_UP:PADG_DOWN;
+        if(!scrolling && mouse.wheel) gPad[pad].gameRepeat|=mouse.wheel<0 ? PADG_UP:PADG_DOWN;
     } else if(BtlMenu_IsControls(menu)) {
         if(mouse.confirm) gPad[pad].gamePressed|=PADG_CROSS;
         if(mouse.wheel) gPad[pad].gameRepeat|=mouse.wheel<0 ? PADG_UP:PADG_DOWN;
     } else {
         if((mouse.moved || mouse.confirm) && !mouse.wheel && mouse.x>=x && mouse.x<x+w)
-            for(i=0;i<menu->count;i++) if(mouse.y>=y+i*rowHeight && mouse.y<y+(i+1)*rowHeight && !menu->items[i].disabled) {
+            for(i=0;i<menu->count;i++) if(mouse.y>=y+i*rowHeight && mouse.y<y+(i+1)*rowHeight) {
+                if(menu->items[i].disabled) {mouse.confirm=0;break;}
                 hit=i;PortMenuMouse_SetHover(1);
                 if(menu->cursor!=i) {menu->cursor=i;Snd_PlaySe(1,0);}break;
             }
-        if(mouse.confirm && hit>=0) gPad[pad].gamePressed|=PADG_CROSS;
+        if(mouse.confirm && (hit>=0 || mouse.tap)) gPad[pad].gamePressed|=PADG_CROSS;
         if(mouse.wheel) gPad[pad].gamePressed|=mouse.wheel<0 ? PADG_UP:PADG_DOWN;
     }
     if(mouse.cancel) gPad[pad].gamePressed|=PADG_TRIANGLE;
