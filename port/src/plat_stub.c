@@ -740,6 +740,14 @@ PORT_HOST static int sMenuAspectFrame;
 PORT_HOST static float sMenuAspectStart;
 PORT_HOST static float sMenuAspectCurrent;
 
+/* The first visible frame after online startup uses the selector's aspect. */
+void Port_MenuAspectSync(void) {
+    sMenuAspectTarget = Port_PageAspectTargetMilli();
+    sMenuAspectCurrent = (float)sMenuAspectTarget;
+    sMenuAspectFrame = 20;
+    sMenuAspectReady = 1;
+}
+
 /* Advance the displayed aspect once before rendering, never from presentation's repeated getters. */
 void Port_MenuAspectFrame(void) {
     int target = Port_PageAspectTargetMilli();

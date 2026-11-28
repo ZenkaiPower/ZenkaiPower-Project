@@ -2292,6 +2292,8 @@ int Port_NetWarp(void) {
     return Port_NetSession() && !sArrived;
 }
 void Port_NetArrived(void) {
+    extern void Port_MenuAspectSync(void);
+    Port_MenuAspectSync();
     sArrived = 1;
     fprintf(stderr, "zenkaipower: net: the start-up is over at blank %u, %u ms after connecting: the character select\n", (unsigned)sTick, (unsigned)(now_ms() - sStartedMs));
 }

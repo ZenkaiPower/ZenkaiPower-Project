@@ -11,6 +11,7 @@ int Port_Setting(const char *key, int fallback) { (void)key; return fallback; }
 int Port_MenuArtScreenCovered(void) { return Port_MenuArtModeCovered(mode) && (mode != 62 || Port_MenuArtOptionsStateCovered(optionState)); }
 extern int Port_Menus43(void), Port_Menus43Configured(void), Port_PageAspectMilli(void);
 extern void Port_MenuAspectFrame(void);
+extern void Port_MenuAspectSync(void);
 extern void Port_Menus43Set(int on), Port_TitleMainChars43Set(int on);
 extern void Port_Opening43Set(int on);
 extern void Port_SetAspectMilli(int milli);
@@ -57,6 +58,15 @@ int main(void) {
     assert(!Port_Menus43() && Port_PageAspectMilli() == 1778);
     mode = 41; /* separate Versus team selector */
     assert(Port_Menus43());
+    for (int selector = 39; selector <= 40; selector++) {
+        mode = 41;
+        settle();
+        mode = selector;
+        Port_MenuAspectSync(); /* online arrival after hidden startup frames */
+        assert(Port_PageAspectMilli() == 1778);
+        Port_MenuAspectFrame();
+        assert(Port_PageAspectMilli() == 1778);
+    }
     mode = 999; /* future modes default safely to the fallback */
     assert(Port_Menus43());
     gPortMenuMode = 0; /* a fight must not inherit a menu fallback */
@@ -69,6 +79,9 @@ int main(void) {
     assert(Port_PageAspectMilli() == 1778);
     Port_Opening43Set(0);
     Port_Menus43Set(1);
+    mode = 39;
+    Port_MenuAspectSync();
+    assert(Port_PageAspectMilli() == 1333); /* explicit 4:3 menu preference */
     settle();
     assert(Port_Menus43() && Port_PageAspectMilli() == 1333);
     Port_TitleMainChars43Set(1);
