@@ -1578,9 +1578,8 @@ static void vk_frame_end(void) {
         {
             /* The picture keeps its shape whatever the window's: 4:3, or 16:9 in widescreen, centred, the rest
                black. (The 512 x 448 buffer is not square-pixelled: it always fills a 4:3 or 16:9 screen.) */
-            extern int Port_PageAspectMilli(void); /* plat_stub.c: 4:3 while the menus run, if asked for */
             int pictureWidth, pictureHeight;
-            GsScreenText_Size(sw, sh, Port_PageAspectMilli(), &pictureWidth, &pictureHeight);
+            GsScreenText_Size(sw, sh, GsDraw_PresentAspectMilli(), &pictureWidth, &pictureHeight);
             Uint32 w = (Uint32)pictureWidth, h = (Uint32)pictureHeight;
             bl.destination.x = (sw - w) / 2;
             bl.destination.y = (sh - h) / 2;

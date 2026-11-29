@@ -61,6 +61,15 @@ extern int Port_Menus43(void);
 extern int gPortMusicPercent, gPortSePercent, gPortVoicePercent, gPortStagePercent;
 
 static GsBackend *sBackend;
+static int sHoldingFrame;
+static int sLastPresentedAspect;
+
+int GsDraw_PresentAspectMilli(void) {
+    /* Hidden session startup can change the menu aspect while the backend is
+       still presenting the previous visible frame. */
+    if (sHoldingFrame && sLastPresentedAspect) return sLastPresentedAspect;
+    return sLastPresentedAspect = Port_PageAspectMilli();
+}
 
 /* The last picture again, with the overlay on it (Port_UiBanner, ui.cpp), and the window's events taken: for the
    game's thread while it waits inside a blank (the start of an online match, gs/net.c), so that the window shows
@@ -80,7 +89,9 @@ void Gs_HoldFrame(void) {
     }
     Gs_RenderIdle(); /* (from the game's thread: the list and the back end are the render thread's while it runs one) */
     gsDrawCount = gsVertCount = gsVuVertCount = gsVuIdxCount = gsVuUniCount = 0;
+    sHoldingFrame = 1;
     sBackend->frameEnd();
+    sHoldingFrame = 0;
     gsDrawCount = draws;
     gsVertCount = verts;
     gsVuVertCount = vuVerts;

@@ -1148,9 +1148,8 @@ static void frame_end(void) {
         glClear(GL_COLOR_BUFFER_BIT);
         glEnable(GL_SCISSOR_TEST);
         if (best >= 0 && gsTargets[best].cleared) {
-            extern int Port_PageAspectMilli(void); /* plat_stub.c: 4:3 while the menus run, if asked for */
             int w, h, dx, dy;
-            GsScreenText_Size(sw, sh, Port_PageAspectMilli(), &w, &h);
+            GsScreenText_Size(sw, sh, GsDraw_PresentAspectMilli(), &w, &h);
             dx = (sw - w) / 2;
             dy = (sh - h) / 2;
             if (getenv("ZENKAIPOWER_GS_VERBOSE") != NULL) {
