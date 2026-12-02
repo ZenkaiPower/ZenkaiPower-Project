@@ -188,7 +188,13 @@ void McFlow_SetupRequest(s32 kind, s32 slot) {
         strcpy((char *)&gMcFlow->req.title, MCFLOW_TITLE_REPLAY);
         gMcFlow->req.titleBreak = 0x1E;
         gMcFlow->req.title.text[0x2D] += slot + 1;
+#ifdef PORT
+        /* Replays run recorded inputs under the active rules. Give each ruleset
+           its own slots; the old untagged replay files cannot be classified. */
+        McCardFile_SetNames(&gMcFlow->req, Port_ZenkaiPackEnabled() ? "DBZT3RS" : "DBZT3RC", slot, -1, 1);
+#else
         McCardFile_SetNames(&gMcFlow->req, "DBZT3R", slot, -1, 1);
+#endif
     }
 }
 
