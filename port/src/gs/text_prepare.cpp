@@ -126,6 +126,7 @@ bool applyBundledUiOverrides(const std::string &dataDir,const char *locale) {
         const std::string targetSource=extracted["source"].get<std::string>();
         const bool generated=(targetSource=="extracted USA game text, version 2" || targetSource=="extracted USA game text, version 3") ||
             targetSource.rfind("European disc, version ",0)==0 ||
+            (strcmp(locale,"ja")==0 && targetSource=="SLPS-25815") ||
             targetSource=="bundled UI overrides, based on extracted USA game text, version 2";
         if (!generated) return true;
     } else {
@@ -198,7 +199,11 @@ extern "C" int Port_PrepareText(void) {
     if (UiText_EuropeanOnStartup(dir.c_str(),why,sizeof(why))<0) {
         fprintf(stderr,"zenkaipower: European text generation failed: %s\n",why); return 1;
     }
-    for (const char *locale : {"en","de","es","fr","it"}) {
+    if (UiText_JapaneseOnStartup(dir.c_str())<0) {
+        fprintf(stderr,"zenkaipower: Japanese text generation failed\n"); return 1;
+    }
+    for (const char *locale : {"en","de","es","fr","it","ja"}) {
+        if (!strcmp(locale,"ja") && !Port_PackExists((dir+"/translations/ui/ja.json").c_str())) continue;
         if (!applyBundledUiOverrides(data,locale)) {
             fprintf(stderr,"zenkaipower: failed to apply bundled %s UI overrides\n",locale); return 1;
         }

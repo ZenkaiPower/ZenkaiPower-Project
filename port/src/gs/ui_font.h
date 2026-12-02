@@ -4,7 +4,8 @@
 #include "../port_pack.h"
 
 // Load font bytes through the virtual filesystem: release fonts live in fonts.pak.
-static ImFont *ui_font_load(const char *path, float pixels) {
+static ImFont *ui_font_load(const char *path, float pixels, const ImFontConfig *config = NULL,
+                            const ImWchar *ranges = NULL) {
     FILE *fp = Port_PackFopen(path, "rb");
     if (!fp) return NULL;
     long size;
@@ -17,7 +18,7 @@ static ImFont *ui_font_load(const char *path, float pixels) {
     bool read = fread(data, 1, (size_t)size, fp) == (size_t)size;
     fclose(fp);
     if (!read) { IM_FREE(data); return NULL; }
-    return ImGui::GetIO().Fonts->AddFontFromMemoryTTF(data, (int)size, pixels);
+    return ImGui::GetIO().Fonts->AddFontFromMemoryTTF(data, (int)size, pixels, config, ranges);
 }
 
 #endif

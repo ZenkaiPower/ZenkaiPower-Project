@@ -130,6 +130,7 @@ static inline FILE *Port_MeteorPackage(const char *path, int64_t *base, int64_t 
     size_t prefix;
     if (!mark) mark = strstr(path,"/title/sparking-meteor.bin");
     if (!mark) mark = strstr(path,"/disc/DATA/ZS3JP");
+    if (!mark) mark = strstr(path,"/pzs3jp1/");
     if (!mark) return NULL;
     prefix=(size_t)(mark-path);
     if (prefix+sizeof("/sparking-meteor.pak")>sizeof(archive)) return NULL;

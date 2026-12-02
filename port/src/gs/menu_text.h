@@ -79,7 +79,8 @@ uint8_t *MenuText_RenderStage(const char *text, int scale, int *outWidth, int *o
 /* Wii Dragon Net rows and headers in Evolution Z's plate-caption styles. GS alpha. */
 uint8_t *MenuText_RenderWiiLabel(const char *text, int style, int scale, int *outWidth, int *outHeight);
 /* A line of UTF-8 text for the PC's own screens (gs/tbo_text.c): `kind` 0 in the Menu font, 1 in the Dialogue / UI
-   font (on "Original", the first font of fonts.tsv for that use); kind 2 uses fixed Anton for the battle HUD.
+   font (on "Original", the first font of fonts.tsv for that use); kind 2 uses the Japanese Dialogue / UI font
+   in Japanese and Anton otherwise for the battle HUD.
    Capitals `cap` pixels high, `pad` pixels of
    room round it; the picture is *w x *h coverage bytes with the baseline *base rows down and the pen `pad` in.
    Measure returns how far the pen goes (0: no font or no text); Render returns the picture (free() it) or NULL.

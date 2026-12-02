@@ -104,13 +104,17 @@ struct AfsReader {
         require(h.starts("AFS\0",4) && count>0 && (Uint64)count*8+8<=length && count<1000000,SetupText("error.invalid_afs_archive"));
         records.resize((size_t)count*8); read(8,records.data(),records.size());
     }
-    Bytes entry(Uint32 id,size_t limit=64u<<20) {
+    std::pair<Uint64,Uint64> entry_bounds(Uint32 id,size_t limit) const {
         require(id<count,SetupText("error.missing_optional_afs_entry"));
         View table(records); Uint64 at=table.word(id*8),size=table.word(id*8+4);
         require(at>=8+(Uint64)count*8 && at<=length && size<=length-at && size<=limit,
                 SetupText("error.invalid_optional_afs_entry_bounds_entry") + std::to_string(id) +
                 SetupText("error.offset") + std::to_string(at) + SetupText("error.size") + std::to_string(size) +
                 SetupText("error.archive_size") + std::to_string(length) + SetupText("error.size_limit") + std::to_string(limit) + ".");
+        return {at,size};
+    }
+    Bytes entry(Uint32 id,size_t limit=64u<<20) {
+        auto [at,size]=entry_bounds(id,limit);
         Bytes out((size_t)size); read(at,out.data(),out.size()); check_cancel(); return out;
     }
     std::vector<Uint32> dragon_entries() {
@@ -175,7 +179,19 @@ void extract_japanese(const std::string &root,const std::string &path) {
         return AfsReader([&iso,base](Uint64 at,void *p,size_t n){iso.read(base+at,p,n);},file->size);
     };
     AfsReader menus=archive("DATA/PZS3JP1.AFS"),sounds=archive("DATA/PZS3JP2.AFS");
+    Uint64 menuBase=iso.find("DATA/PZS3JP1.AFS")->offset;
     Assets assets;
+    // Store the Japanese banks under their corresponding USA entry IDs.
+    auto languageBank=[&](Uint32 usa,Uint32 japan) {
+        auto [at,size]=menus.entry_bounds(japan,16u<<20);
+        require(size>=12,SetupText("error.missing_optional_afs_entry"));
+        std::string name=numbered("pzs3jp1/%05u.bin",usa);
+        assets.emplace(name,NamedAsset(iso,IsoFile{name,menuBase+at,size}));
+    };
+    languageBank(4,4); // native fonts
+    languageBank(5,5);
+    for (Uint32 usa=448;usa<479;usa++) languageBank(usa,usa-1);
+    for (Uint32 usa=560;usa<610;usa++) languageBank(usa,usa-32);
     auto screen=[&](Uint32 id,size_t member) {
         Bytes packed=menus.entry(id,4<<20); auto parts=ps2_pack(packed);
         require(member<parts.size(),SetupText("error.missing_japanese_menu_screen"));

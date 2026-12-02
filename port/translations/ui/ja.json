@@ -1,0 +1,130 @@
+{
+	"schema_version": 1,
+	"labels_version": 1,
+	"translation_version": 1,
+	"locale": "ja",
+	"name": "日本語",
+	"source": "ZENKAI Power!",
+	"labels": {
+		"pzs3us1/00448/1/25/6/0": {
+			"original": "MEMORY CARD slot 1",
+			"text": "保存先"
+		},
+		"pzs3us1/00448/1/25/6/1": {
+			"original": "MEMORY CARD slot 2",
+			"text": "保存先"
+		},
+		"pzs3us1/00448/1/25/6/2": {
+			"original": "MEMORY CARD slot 1 \nand MEMORY CARD slot 2",
+			"text": "保存先"
+		},
+		"pzs3us1/00448/1/25/6/5": {
+			"original": "Checking memory card (PS2)...\nDo not remove memory card (PS2),\ncontroller, reset, or switch off the console.",
+			"text": "保存先を確認しています…\nゲームを終了しないでください。"
+		},
+		"pzs3us1/00448/1/25/6/6": {
+			"original": "No memory card (PS2) inserted.\nAt least 61 KB of free space \nis required to save this game data. \nContinue anyway?",
+			"text": "保存先を利用できません。\nこのまま続けますか？"
+		},
+		"pzs3us1/00448/1/25/6/7": {
+			"original": "Not enough free space on memory \ncard (PS2). At least 61 KB of free \nspace is required to save this game \ndata. Continue anyway?",
+			"text": "空き容量が不足しています。\nこのまま続けますか？"
+		},
+		"pzs3us1/00448/1/25/6/9": {
+			"original": "Do you wish to create a save file \non the memory card (PS2)?",
+			"text": "セーブデータを作成しますか？"
+		},
+		"pzs3us1/00448/1/25/6/10": {
+			"original": "Creating save file. \nDo not remove memory card (PS2),\ncontroller, reset, or switch off the console.",
+			"text": "セーブデータを作成しています…\nゲームを終了しないでください。"
+		},
+		"pzs3us1/00448/1/25/6/11": {
+			"original": "Save file successfully created.",
+			"text": "セーブデータを作成しました。"
+		},
+		"pzs3us1/00448/1/25/6/12": {
+			"original": "Save file creation failed.",
+			"text": "セーブデータを作成できませんでした。"
+		},
+		"pzs3us1/00448/1/25/6/13": {
+			"original": "Save game data?",
+			"text": "ゲームデータを保存しますか？"
+		},
+		"pzs3us1/00448/1/25/6/14": {
+			"original": "Save data already exists.\nWould you like to overwrite the data?",
+			"text": "セーブデータがすでにあります。\n上書きしますか？"
+		},
+		"pzs3us1/00448/1/25/6/15": {
+			"original": "Memory card (PS2) has been replaced\nwith another.\nSave game data?",
+			"text": "保存先が変更されました。\nゲームデータを保存しますか？"
+		},
+		"pzs3us1/00448/1/25/6/16": {
+			"original": "Saving data. \nDo not remove memory card (PS2), \ncontroller, reset, or switch off the console.",
+			"text": "保存しています…\nゲームを終了しないでください。"
+		},
+		"pzs3us1/00448/1/25/6/17": {
+			"original": "Save successful.",
+			"text": "保存しました。"
+		},
+		"pzs3us1/00448/1/25/6/18": {
+			"original": "Save failed.\nPlease check memory card \n(PS2) and try again.",
+			"text": "保存できませんでした。\n保存先を確認し、もう一度お試しください。"
+		},
+		"pzs3us1/00448/1/25/6/19": {
+			"original": "Exit without saving?",
+			"text": "保存せずに終了しますか？"
+		},
+		"pzs3us1/00448/1/25/6/20": {
+			"original": "Loading data. \nDo not remove memory card (PS2), \nreset, or switch off the console.",
+			"text": "読み込んでいます…\nゲームを終了しないでください。"
+		},
+		"pzs3us1/00448/1/25/6/21": {
+			"original": "Load successful.",
+			"text": "読み込みました。"
+		},
+		"pzs3us1/00448/1/25/6/22": {
+			"original": "Load failed.\nPlease check memory card (PS2) and try again.",
+			"text": "読み込めませんでした。\n保存先を確認し、もう一度お試しください。"
+		},
+		"pzs3us1/00448/1/25/6/24": {
+			"original": "Memory card (PS2)\nis unformatted.\nFormat memory card (PS2)?",
+			"text": "保存先が初期化されていません。\n初期化しますか？"
+		},
+		"pzs3us1/00448/1/25/6/25": {
+			"original": "Formatting memory card (PS2). \nDo not remove memory card (PS2), \ncontroller, reset, or switch off the console.",
+			"text": "保存先を初期化しています…\nゲームを終了したり、処理を中断したりしないでください。"
+		},
+		"pzs3us1/00448/1/25/6/26": {
+			"original": "Format successful.",
+			"text": "初期化しました。"
+		},
+		"pzs3us1/00448/1/25/6/27": {
+			"original": "Format failed!\nPlease check memory card (PS2)\nand try again.",
+			"text": "初期化できませんでした。\n保存先を確認し、もう一度お試しください。"
+		},
+		"pzs3us1/00448/1/25/6/28": {
+			"original": "No memory card (PS2) inserted.",
+			"text": "保存先を利用できません。"
+		},
+		"pzs3us1/00448/1/25/6/29": {
+			"original": "Game data not found \nin memory card (PS2).",
+			"text": "セーブデータが見つかりません。"
+		},
+		"pzs3us1/00448/1/25/6/30": {
+			"original": "Load Failed. \nMemory card (PS2) error!\nData may be corrupt.",
+			"text": "読み込めませんでした。\nデータが破損しているか、\n保存先への書き込み権限がない可能性があります。"
+		},
+		"pzs3us1/00448/1/25/6/31": {
+			"original": "Not enough free space on memory \ncard (PS2). At least 61 KB of free \nspace is required to save this game \ndata.",
+			"text": "空き容量が不足しています。"
+		},
+		"pzs3us1/00448/1/25/6/32": {
+			"original": "Settings have been\nchanged. Save the\nchanged settings?",
+			"text": "設定が変更されました。\n変更を保存しますか？"
+		},
+		"pzs3us1/00448/1/25/6/40": {
+			"original": "Checking memory card (PS2)...\nDo not remove memory card (PS2),\ncontroller, reset, or switch off the console.",
+			"text": "保存先を確認しています…\nゲームを終了しないでください。"
+		}
+	}
+}

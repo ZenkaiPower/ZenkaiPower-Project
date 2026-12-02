@@ -525,11 +525,20 @@ static ImFont *panel_font_load(int choice) {
 
 static ImFont *settings_font_load(void) {
     char path[1400];
+    const char *locale = MenuTranslation_Locale();
     int fallback = MenuText_FirstFontId(MENU_TEXT_DIALOGUE);
-    int choice = MenuText_FontChoice(Port_Setting("text_font_id", fallback));
+    int id = locale && !strcmp(locale, "ja") ? fallback : Port_Setting("text_font_id", fallback);
+    int choice = MenuText_FontChoice(id);
     if (!choice) choice = MenuText_FontChoice(fallback);
-    if (!choice || !MenuText_FontFile(choice, path, sizeof(path))) return NULL;
-    return ui_font_load(path, 18.0f);
+    ImFont *font = NULL;
+    if (choice && MenuText_FontFile(choice, path, sizeof(path))) font = ui_font_load(path, 18.0f);
+    if (!font) font = ImGui::GetIO().Fonts->Fonts[0];
+    static const ImWchar japaneseName[] = {0x65E5, 0x65E5, 0x672C, 0x672C, 0x8A9E, 0x8A9E, 0};
+    ImFontConfig config;
+    config.MergeMode = true;
+    config.DstFont = font;
+    ui_font_load("fonts/mplus-rounded-1c/MPLUSRounded1c-Medium.ttf", 18.0f, &config, japaneseName);
+    return font;
 }
 
 static void fonts_apply(void) {

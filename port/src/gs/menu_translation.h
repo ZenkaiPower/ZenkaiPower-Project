@@ -1,6 +1,7 @@
 /* Menu and battle text loaded from a locale JSON in game-text. */
 #ifndef ZENKAIPOWER_MENU_TRANSLATION_H
 #define ZENKAIPOWER_MENU_TRANSLATION_H
+#define MENU_TRANSLATION_JAPANESE_NAME "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E"
 #include <stddef.h>
 #ifdef __cplusplus
 extern "C" {

@@ -1,0 +1,2107 @@
+{
+  "schema_version": 1,
+  "labels_version": 5,
+  "translation_version": 3,
+  "labels_count": 524,
+  "locale": "ja",
+  "name": "日本語",
+  "order": 0,
+  "labels": {
+    "timer-white/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "timer-white/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "timer-white/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "timer-white/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "timer-white/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "timer-white/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "timer-white/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "timer-white/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "timer-white/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "timer-white/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "timer-white/0/10": {
+      "original": "∞",
+      "text": "∞"
+    },
+    "timer-yellow/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "timer-yellow/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "timer-yellow/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "timer-yellow/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "timer-yellow/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "timer-yellow/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "timer-yellow/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "timer-yellow/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "timer-yellow/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "timer-yellow/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "timer-yellow/0/10": {
+      "original": "∞",
+      "text": "∞"
+    },
+    "timer-red/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "timer-red/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "timer-red/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "timer-red/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "timer-red/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "timer-red/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "timer-red/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "timer-red/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "timer-red/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "timer-red/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "timer-red/0/10": {
+      "original": "∞",
+      "text": "∞"
+    },
+    "win-counter/0/0": {
+      "original": "Wins",
+      "text": "人"
+    },
+    "blast-stock-counter/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "blast-stock-counter/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "blast-stock-counter/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "blast-stock-counter/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "blast-stock-counter/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "blast-stock-counter/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "blast-stock-counter/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "blast-stock-counter/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "notice-blue/0/0": {
+      "original": "Ready!",
+      "text": "READY?"
+    },
+    "notice-orange/0/0": {
+      "original": "Fight!",
+      "text": "FIGHT!"
+    },
+    "notice-red/0/0": {
+      "original": "K.O.!",
+      "text": "K.O.!"
+    },
+    "notice-silver/0/0": {
+      "original": "Success",
+      "text": "SUCCESS!"
+    },
+    "notice-silver/0/1": {
+      "original": "Perfect!",
+      "text": "PERFECT!"
+    },
+    "notice-green/0/0": {
+      "original": "Ringout!",
+      "text": "RING OUT"
+    },
+    "notice-green/0/1": {
+      "original": "Time Up!",
+      "text": "TIME UP"
+    },
+    "notice-gold/0/0": {
+      "original": "Winner!",
+      "text": "WINNER!"
+    },
+    "notice-purple/0/0": {
+      "original": "Loser",
+      "text": "LOSER!"
+    },
+    "combo-red-digits/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "combo-red-digits/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "combo-red-digits/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "combo-red-digits/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "combo-red-digits/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "combo-red-digits/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "combo-red-digits/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "combo-red-digits/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "combo-red-digits/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "combo-red-digits/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "combo-orange-digits/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "combo-orange-digits/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "combo-orange-digits/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "combo-orange-digits/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "combo-orange-digits/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "combo-orange-digits/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "combo-orange-digits/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "combo-orange-digits/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "combo-orange-digits/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "combo-orange-digits/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "combo-hits/0/0": {
+      "original": "Hits!",
+      "text": "HITS!"
+    },
+    "combo-counter/0/0": {
+      "original": "Counter!",
+      "text": "Counter!"
+    },
+    "combo-max-power/0/0": {
+      "original": "MAX POWER!",
+      "text": "Sparking!"
+    },
+    "combo-lock-on/0/0": {
+      "original": "Lock on",
+      "text": "Z Search!"
+    },
+    "combo-first-attack/0/0": {
+      "original": "First Attack!",
+      "text": "First Attack!"
+    },
+    "combo-boost/0/0": {
+      "original": "BOOST!",
+      "text": "Boost!"
+    },
+    "stage/0/0": {
+      "original": "Wasteland - Noon",
+      "text": "荒野 (昼)"
+    },
+    "stage/0/1": {
+      "original": "Rocky Area - Noon",
+      "text": "岩場 (昼)"
+    },
+    "stage/0/2": {
+      "original": "Planet Namek",
+      "text": "ナメック星"
+    },
+    "stage/0/3": {
+      "original": "Dying Namek",
+      "text": "ナメック星崩壊"
+    },
+    "stage/1/0": {
+      "original": "World Tournament Stage - Noon",
+      "text": "天下一武道会会場 (昼)"
+    },
+    "stage/1/1": {
+      "original": "Kami's Lookout",
+      "text": "神様の神殿"
+    },
+    "stage/1/2": {
+      "original": "Cell Games Arena - Evening",
+      "text": "セルゲーム会場 (夕方)"
+    },
+    "stage/1/3": {
+      "original": "Supreme Kai's World",
+      "text": "界王神界"
+    },
+    "stage/2/0": {
+      "original": "Hyperbolic Time Chamber",
+      "text": "精神と時の部屋"
+    },
+    "stage/2/1": {
+      "original": "City Ruins - Noon",
+      "text": "廃墟の都 (昼)"
+    },
+    "stage/2/2": {
+      "original": "Mountain Road - Noon",
+      "text": "山道 (昼)"
+    },
+    "stage/2/3": {
+      "original": "Islands",
+      "text": "島"
+    },
+    "stage/3/0": {
+      "original": "Kame House",
+      "text": "カメハウス"
+    },
+    "stage/3/1": {
+      "original": "Planet - Night",
+      "text": "惑星 (夜)"
+    },
+    "stage/3/2": {
+      "original": "Glacier",
+      "text": "氷河地帯"
+    },
+    "stage/3/3": {
+      "original": "Ruined Earth",
+      "text": "地球崩壊"
+    },
+    "stage/4/0": {
+      "original": "Outer Space",
+      "text": "宇宙空間"
+    },
+    "stage/4/1": {
+      "original": "Penguin Village",
+      "text": "ペンギン村"
+    },
+    "stage/4/2": {
+      "original": "Hell",
+      "text": "地獄"
+    },
+    "stage/4/3": {
+      "original": "Desert - Noon",
+      "text": "砂漠 (昼)"
+    },
+    "stage/5/0": {
+      "original": "King's Castle",
+      "text": "キングキャッスル"
+    },
+    "stage/5/1": {
+      "original": "Muscle Tower",
+      "text": "マッスルタワー"
+    },
+    "stage/5/2": {
+      "original": "Mount Paozu",
+      "text": "パオズ山"
+    },
+    "stage/5/3": {
+      "original": "Wasteland - Evening",
+      "text": "荒野 (夕方)"
+    },
+    "stage/6/0": {
+      "original": "Wasteland - Night",
+      "text": "荒野 (夜)"
+    },
+    "stage/6/1": {
+      "original": "Rocky Area - Evening",
+      "text": "岩場 (夕方)"
+    },
+    "stage/6/2": {
+      "original": "Rocky Area - Night",
+      "text": "岩場 (夜)"
+    },
+    "stage/6/3": {
+      "original": "World Tournament Stage - Evening",
+      "text": "天下一武道会会場 (夕方)"
+    },
+    "stage/7/0": {
+      "original": "Cell Game - Noon",
+      "text": "セルゲーム会場 (昼)"
+    },
+    "stage/7/1": {
+      "original": "City Ruins - Evening",
+      "text": "廃墟の都 (夕方)"
+    },
+    "stage/7/2": {
+      "original": "City Ruins - Night",
+      "text": "廃墟の都 (夜)"
+    },
+    "stage/7/3": {
+      "original": "Desert - Evening",
+      "text": "砂漠 (夕方)"
+    },
+    "stage/8/0": {
+      "original": "Desert - Night",
+      "text": "砂漠 (夜)"
+    },
+    "stage/8/1": {
+      "original": "Mountain Road - Evening",
+      "text": "山道 (夕方)"
+    },
+    "stage/8/2": {
+      "original": "Planet - Evening",
+      "text": "惑星 (夕方)"
+    },
+    "stage/8/3": {
+      "original": "Random",
+      "text": "ランダム"
+    },
+    "song/0/0": {
+      "original": "The Meteor",
+      "text": "CHA-LA HEAD-CHA-LA(Variations)"
+    },
+    "song/0/1": {
+      "original": "Vital Burner",
+      "text": "ニューヒーロー登場"
+    },
+    "song/0/2": {
+      "original": "Innocent World",
+      "text": "カリン塔のカリン様"
+    },
+    "song/0/3": {
+      "original": "After The Fire",
+      "text": "正義を愛する者！"
+    },
+    "song/0/4": {
+      "original": "Sweet Vibration",
+      "text": "孫悟飯とピッコロ大魔王"
+    },
+    "song/0/5": {
+      "original": "Survive",
+      "text": "極限バトル!!三大超サイヤ人"
+    },
+    "song/0/6": {
+      "original": "Heat Capacity",
+      "text": "プロローグ&サブタイトルI"
+    },
+    "song/0/7": {
+      "original": "Overture",
+      "text": "ロマンティックあげるよ"
+    },
+    "song/1/0": {
+      "original": "Shine",
+      "text": "DAN DAN 心魅かれてく (プロローグver.)"
+    },
+    "song/1/1": {
+      "original": "Power Scale",
+      "text": "ドラゴンボールZ (映画)"
+    },
+    "song/1/2": {
+      "original": "Edge of Spirit",
+      "text": "恐怖のギニュー特戦隊"
+    },
+    "song/1/3": {
+      "original": "Caution !",
+      "text": "とびっきりの最強対最強"
+    },
+    "song/1/4": {
+      "original": "Menace",
+      "text": "天下分け目の超決戦!!"
+    },
+    "song/1/5": {
+      "original": "Hot Soul",
+      "text": "人造人間 街へ…"
+    },
+    "song/1/6": {
+      "original": "High and Scream",
+      "text": "死を呼ぶセルゲーム"
+    },
+    "song/1/7": {
+      "original": "Shootout In Meteor",
+      "text": "悪魔のブロリー"
+    },
+    "song/2/0": {
+      "original": "Dynamite Battle",
+      "text": "ソリッドステート・スカウター"
+    },
+    "song/2/1": {
+      "original": "Burnin' Up",
+      "text": "最強のフュージョン"
+    },
+    "song/2/2": {
+      "original": "Wild Rush",
+      "text": "摩訶不思議アドベンチャー"
+    },
+    "song/2/3": {
+      "original": "Evolution",
+      "text": "めざせ天下一"
+    },
+    "song/2/4": {
+      "original": "********",
+      "text": "Super Survivor (Vocal Full ver.)"
+    },
+    "song/2/5": {
+      "original": "********",
+      "text": "Super Survivor (Instrumental Full ver.)"
+    },
+    "song/2/6": {
+      "original": "********",
+      "text": "Super Survivor (Vocal OP ver.)"
+    },
+    "song/2/7": {
+      "original": "********",
+      "text": "Super Survivor (Instrumental OP ver.)"
+    },
+    "song-highlighted/0/0": {
+      "original": "The Meteor",
+      "text": "CHA-LA HEAD-CHA-LA(Variations)"
+    },
+    "song-highlighted/0/1": {
+      "original": "Vital Burner",
+      "text": "ニューヒーロー登場"
+    },
+    "song-highlighted/0/2": {
+      "original": "Innocent World",
+      "text": "カリン塔のカリン様"
+    },
+    "song-highlighted/0/3": {
+      "original": "After The Fire",
+      "text": "正義を愛する者！"
+    },
+    "song-highlighted/0/4": {
+      "original": "Sweet Vibration",
+      "text": "孫悟飯とピッコロ大魔王"
+    },
+    "song-highlighted/0/5": {
+      "original": "Survive",
+      "text": "極限バトル!!三大超サイヤ人"
+    },
+    "song-highlighted/0/6": {
+      "original": "Heat Capacity",
+      "text": "プロローグ&サブタイトルI"
+    },
+    "song-highlighted/0/7": {
+      "original": "Overture",
+      "text": "ロマンティックあげるよ"
+    },
+    "song-highlighted/1/0": {
+      "original": "Shine",
+      "text": "DAN DAN 心魅かれてく (プロローグver.)"
+    },
+    "song-highlighted/1/1": {
+      "original": "Power Scale",
+      "text": "ドラゴンボールZ (映画)"
+    },
+    "song-highlighted/1/2": {
+      "original": "Edge of Spirit",
+      "text": "恐怖のギニュー特戦隊"
+    },
+    "song-highlighted/1/3": {
+      "original": "Caution !",
+      "text": "とびっきりの最強対最強"
+    },
+    "song-highlighted/1/4": {
+      "original": "Menace",
+      "text": "天下分け目の超決戦!!"
+    },
+    "song-highlighted/1/5": {
+      "original": "Hot Soul",
+      "text": "人造人間 街へ…"
+    },
+    "song-highlighted/1/6": {
+      "original": "High and Scream",
+      "text": "死を呼ぶセルゲーム"
+    },
+    "song-highlighted/1/7": {
+      "original": "Shootout In Meteor",
+      "text": "悪魔のブロリー"
+    },
+    "song-highlighted/2/0": {
+      "original": "Dynamite Battle",
+      "text": "ソリッドステート・スカウター"
+    },
+    "song-highlighted/2/1": {
+      "original": "Burnin' Up",
+      "text": "最強のフュージョン"
+    },
+    "song-highlighted/2/2": {
+      "original": "Wild Rush",
+      "text": "摩訶不思議アドベンチャー"
+    },
+    "song-highlighted/2/3": {
+      "original": "Evolution",
+      "text": "めざせ天下一"
+    },
+    "song-highlighted/2/4": {
+      "original": "********",
+      "text": "Super Survivor (Vocal Full ver.)"
+    },
+    "song-highlighted/2/5": {
+      "original": "********",
+      "text": "Super Survivor (Instrumental Full ver.)"
+    },
+    "song-highlighted/2/6": {
+      "original": "********",
+      "text": "Super Survivor (Vocal OP ver.)"
+    },
+    "song-highlighted/2/7": {
+      "original": "********",
+      "text": "Super Survivor (Instrumental OP ver.)"
+    },
+    "main-5/0/0": {
+      "original": "Dragon History",
+      "text": "ドラゴンヒストリー"
+    },
+    "main-5/0/1": {
+      "original": "Ultimate Battle",
+      "text": "アルティメットバトル"
+    },
+    "main-5/0/2": {
+      "original": "Dragon World Tour",
+      "text": "ドラゴンワールドツアー"
+    },
+    "main-5/0/3": {
+      "original": "Duel",
+      "text": "対戦"
+    },
+    "main-5/0/4": {
+      "original": "Dragon Net Battle",
+      "text": "ドラゴンネットバトル"
+    },
+    "main-5/0/5": {
+      "original": "Evolution Z",
+      "text": "エボリューションZ"
+    },
+    "main-5/0/6": {
+      "original": "Ultimate Training",
+      "text": "超修行"
+    },
+    "main-5/0/7": {
+      "original": "Data Center",
+      "text": "データセンター"
+    },
+    "main-5/1/0": {
+      "original": "Character Reference",
+      "text": "キャラクター図鑑"
+    },
+    "main-5/1/1": {
+      "original": "Options",
+      "text": "オプション"
+    },
+    "main-5/1/2": {
+      "original": "Shenron",
+      "text": "神龍"
+    },
+    "main-6/0/0": {
+      "original": "Dragon History",
+      "text": "ドラゴンヒストリー"
+    },
+    "main-6/0/1": {
+      "original": "Ultimate Battle",
+      "text": "アルティメットバトル"
+    },
+    "main-6/0/2": {
+      "original": "Dragon World Tour",
+      "text": "ドラゴンワールドツアー"
+    },
+    "main-6/0/3": {
+      "original": "Duel",
+      "text": "対戦"
+    },
+    "main-6/0/4": {
+      "original": "Dragon Net Battle",
+      "text": "ドラゴンネットバトル"
+    },
+    "main-6/0/5": {
+      "original": "Evolution Z",
+      "text": "エボリューションZ"
+    },
+    "main-6/0/6": {
+      "original": "Ultimate Training",
+      "text": "超修行"
+    },
+    "main-6/0/7": {
+      "original": "Data Center",
+      "text": "データセンター"
+    },
+    "main-6/1/0": {
+      "original": "Character Reference",
+      "text": "キャラクター図鑑"
+    },
+    "main-6/1/1": {
+      "original": "Options",
+      "text": "オプション"
+    },
+    "main-6/1/2": {
+      "original": "Shenron",
+      "text": "神龍"
+    },
+    "main-heading/0/0": {
+      "original": "Main Menu",
+      "text": "メインメニュー"
+    },
+    "versus-heading/0/0": {
+      "original": "Versus Menu",
+      "text": "対戦メニュー"
+    },
+    "history-heading/0/0": {
+      "original": "Dragon History",
+      "text": "ドラゴンヒストリー"
+    },
+    "ultimate-heading/0/0": {
+      "original": "Ultimate Battle",
+      "text": "アルティメットバトル"
+    },
+    "sim-heading/0/0": {
+      "original": "Sim Dragon",
+      "text": "シムドラゴン"
+    },
+    "mission-heading/0/0": {
+      "original": "Mission 100",
+      "text": "ミッション100"
+    },
+    "survival-heading/0/0": {
+      "original": "Survival",
+      "text": "サバイバル"
+    },
+    "fusion-heading/0/0": {
+      "original": "Disc Fusion",
+      "text": "ディスクフュージョン"
+    },
+    "tour-heading/0/0": {
+      "original": "Dragon World Tour",
+      "text": "ドラゴンワールドツアー"
+    },
+    "evolution-heading/0/0": {
+      "original": "Evolution Z",
+      "text": "エボリューションZ"
+    },
+    "shop-heading/0/0": {
+      "original": "Item Shop",
+      "text": "アイテムショップ"
+    },
+    "map-heading/0/0": {
+      "original": "Map Select",
+      "text": "マップ選択"
+    },
+    "bgm-select-heading/0/0": {
+      "original": "BGM Select",
+      "text": "BGM選択"
+    },
+    "training-heading/0/0": {
+      "original": "Ultimate Training",
+      "text": "超修行"
+    },
+    "heading-battle-training/0/0": {
+      "original": "Battle Training",
+      "text": "バトル修行"
+    },
+    "data-heading/0/0": {
+      "original": "Data Center",
+      "text": "データセンター"
+    },
+    "password-heading/0/0": {
+      "original": "Password Input Screen",
+      "text": "パスワード入力画面"
+    },
+    "fighter-heading/0/0": {
+      "original": "Fighter Catalog",
+      "text": "戦士一覧"
+    },
+    "battle-registration-heading/0/0": {
+      "original": "Battle\nRegistration",
+      "text": "戦士登録"
+    },
+    "replay-heading/0/0": {
+      "original": "Replay Data",
+      "text": "リプレイデータ"
+    },
+    "reference-heading/0/0": {
+      "original": "Character Reference",
+      "text": "キャラクター図鑑"
+    },
+    "options-heading/0/0": {
+      "original": "Options",
+      "text": "オプション"
+    },
+    "screen-heading/0/0": {
+      "original": "Screen",
+      "text": "画面設定"
+    },
+    "sound-heading/0/0": {
+      "original": "Sound",
+      "text": "サウンド設定"
+    },
+    "bgm-heading/0/0": {
+      "original": "BGM Test",
+      "text": "BGM試聴"
+    },
+    "controller-heading/0/0": {
+      "original": "Controller",
+      "text": "コントローラ設定"
+    },
+    "shenron-heading/0/0": {
+      "original": "Shenron",
+      "text": "神龍"
+    },
+    "battle-class-heading/0/0": {
+      "original": "Basic",
+      "text": "初級"
+    },
+    "battle-class-heading/0/1": {
+      "original": "Intermediate",
+      "text": "中級"
+    },
+    "battle-class-heading/0/2": {
+      "original": "Advanced",
+      "text": "上級"
+    },
+    "title-normal/0/0": {
+      "original": "New Game",
+      "text": "ニューゲーム"
+    },
+    "title-normal/0/1": {
+      "original": "Continue",
+      "text": "コンティニュー"
+    },
+    "title-selected/0/0": {
+      "original": "New Game",
+      "text": "ニューゲーム"
+    },
+    "title-selected/0/1": {
+      "original": "Continue",
+      "text": "コンティニュー"
+    },
+    "title-press-start/0/0": {
+      "original": "Press START button",
+      "text": "Press START button"
+    },
+    "versus-normal/0/0": {
+      "original": "1P VS COM",
+      "text": "1P vs COM"
+    },
+    "versus-normal/0/1": {
+      "original": "1P VS 2P",
+      "text": "1P vs 2P"
+    },
+    "versus-normal/0/2": {
+      "original": "COM VS COM",
+      "text": "COM vs COM"
+    },
+    "versus-normal/0/3": {
+      "original": "Battle Settings",
+      "text": "バトル設定"
+    },
+    "versus-selected/0/0": {
+      "original": "1P VS COM",
+      "text": "1P vs COM"
+    },
+    "versus-selected/0/1": {
+      "original": "1P VS 2P",
+      "text": "1P vs 2P"
+    },
+    "versus-selected/0/2": {
+      "original": "COM VS COM",
+      "text": "COM vs COM"
+    },
+    "versus-selected/0/3": {
+      "original": "Battle Settings",
+      "text": "バトル設定"
+    },
+    "versus-type-normal/0/0": {
+      "original": "Single Battle",
+      "text": "シングルバトル"
+    },
+    "versus-type-normal/0/1": {
+      "original": "Team Battle",
+      "text": "チームバトル"
+    },
+    "versus-type-normal/0/2": {
+      "original": "DP Battle",
+      "text": "DPバトル"
+    },
+    "versus-type-selected/0/0": {
+      "original": "Single Battle",
+      "text": "シングルバトル"
+    },
+    "versus-type-selected/0/1": {
+      "original": "Team Battle",
+      "text": "チームバトル"
+    },
+    "versus-type-selected/0/2": {
+      "original": "DP Battle",
+      "text": "DPバトル"
+    },
+    "options-normal/0/0": {
+      "original": "Save/Load",
+      "text": "セーブ・ロード"
+    },
+    "options-normal/0/1": {
+      "original": "Screen",
+      "text": "画面設定"
+    },
+    "options-normal/0/2": {
+      "original": "Sound",
+      "text": "サウンド設定"
+    },
+    "options-normal/0/3": {
+      "original": "Controller",
+      "text": "コントローラ設定"
+    },
+    "options-normal/0/4": {
+      "original": "Camera Type",
+      "text": "カメラタイプ"
+    },
+    "options-normal/0/5": {
+      "original": "Screen Shake",
+      "text": "画面揺れ"
+    },
+    "options-normal/0/6": {
+      "original": "Screen Adjust",
+      "text": "レイアウト変更"
+    },
+    "options-normal/0/7": {
+      "original": "Speaker",
+      "text": "スピーカー"
+    },
+    "options-sound-normal/0/0": {
+      "original": "Volume",
+      "text": "ボリューム"
+    },
+    "options-sound-normal/0/1": {
+      "original": "BGM Test",
+      "text": "BGM試聴"
+    },
+    "options-sound-normal/0/2": {
+      "original": "Change Voice",
+      "text": "ボイス変更"
+    },
+    "options-sound-normal/0/3": {
+      "original": "Control Type",
+      "text": "操作タイプ"
+    },
+    "options-sound-normal/0/4": {
+      "original": "Vibration",
+      "text": "振動"
+    },
+    "options-selected/0/0": {
+      "original": "Save/Load",
+      "text": "セーブ・ロード"
+    },
+    "options-selected/0/1": {
+      "original": "Screen",
+      "text": "画面設定"
+    },
+    "options-selected/0/2": {
+      "original": "Sound",
+      "text": "サウンド設定"
+    },
+    "options-selected/0/3": {
+      "original": "Controller",
+      "text": "コントローラ設定"
+    },
+    "options-selected/0/4": {
+      "original": "Camera Type",
+      "text": "カメラタイプ"
+    },
+    "options-selected/0/5": {
+      "original": "Screen Shake",
+      "text": "画面揺れ"
+    },
+    "options-selected/0/6": {
+      "original": "Screen Adjust",
+      "text": "レイアウト変更"
+    },
+    "options-selected/0/7": {
+      "original": "Speaker",
+      "text": "スピーカー"
+    },
+    "options-sound-selected/0/0": {
+      "original": "Volume",
+      "text": "ボリューム"
+    },
+    "options-sound-selected/0/1": {
+      "original": "BGM Test",
+      "text": "BGM試聴"
+    },
+    "options-sound-selected/0/2": {
+      "original": "Change Voice",
+      "text": "ボイス変更"
+    },
+    "options-sound-selected/0/3": {
+      "original": "Control Type",
+      "text": "操作タイプ"
+    },
+    "options-sound-selected/0/4": {
+      "original": "Vibration",
+      "text": "振動"
+    },
+    "options-actions-normal/0/0": {
+      "original": "EXIT",
+      "text": "EXIT"
+    },
+    "options-actions-normal/0/1": {
+      "original": "Default",
+      "text": "デフォルト"
+    },
+    "save-confirm-normal/0/0": {
+      "original": "Yes",
+      "text": "はい"
+    },
+    "save-confirm-normal/0/1": {
+      "original": "No",
+      "text": "いいえ"
+    },
+    "options-actions-selected/0/0": {
+      "original": "EXIT",
+      "text": "EXIT"
+    },
+    "options-actions-selected/0/1": {
+      "original": "Default",
+      "text": "デフォルト"
+    },
+    "save-confirm-selected/0/0": {
+      "original": "Yes",
+      "text": "はい"
+    },
+    "save-confirm-selected/0/1": {
+      "original": "No",
+      "text": "いいえ"
+    },
+    "options-values-normal/0/0": {
+      "original": "ON",
+      "text": "ON"
+    },
+    "options-values-normal/0/1": {
+      "original": "OFF",
+      "text": "OFF"
+    },
+    "options-values-normal/0/2": {
+      "original": "Save",
+      "text": "セーブ"
+    },
+    "options-values-normal/0/3": {
+      "original": "Load",
+      "text": "ロード"
+    },
+    "options-values-normal/0/4": {
+      "original": "Stereo",
+      "text": "ステレオ"
+    },
+    "options-values-normal/0/5": {
+      "original": "Mono",
+      "text": "モノラル"
+    },
+    "options-values-normal/0/6": {
+      "original": "English",
+      "text": "仮／ENGLISH"
+    },
+    "options-values-normal/0/7": {
+      "original": "Japanese",
+      "text": "仮／JAPANESE"
+    },
+    "options-controls-normal/0/0": {
+      "original": "1P",
+      "text": "1P"
+    },
+    "options-controls-normal/0/1": {
+      "original": "2P",
+      "text": "2P"
+    },
+    "options-controls-normal/0/2": {
+      "original": "Normal",
+      "text": "ノーマル"
+    },
+    "options-controls-normal/0/3": {
+      "original": "Custom",
+      "text": "カスタム"
+    },
+    "options-controls-normal/0/4": {
+      "original": "Simple",
+      "text": "かんたん"
+    },
+    "options-values-selected/0/0": {
+      "original": "ON",
+      "text": "ON"
+    },
+    "options-values-selected/0/1": {
+      "original": "OFF",
+      "text": "OFF"
+    },
+    "options-values-selected/0/2": {
+      "original": "Save",
+      "text": "セーブ"
+    },
+    "options-values-selected/0/3": {
+      "original": "Load",
+      "text": "ロード"
+    },
+    "options-values-selected/0/4": {
+      "original": "Stereo",
+      "text": "ステレオ"
+    },
+    "options-values-selected/0/5": {
+      "original": "Mono",
+      "text": "モノラル"
+    },
+    "options-values-selected/0/6": {
+      "original": "English",
+      "text": "仮／ENGLISH"
+    },
+    "options-values-selected/0/7": {
+      "original": "Japanese",
+      "text": "仮／JAPANESE"
+    },
+    "options-controls-selected/0/0": {
+      "original": "1P",
+      "text": "1P"
+    },
+    "options-controls-selected/0/1": {
+      "original": "2P",
+      "text": "2P"
+    },
+    "options-controls-selected/0/2": {
+      "original": "Normal",
+      "text": "ノーマル"
+    },
+    "options-controls-selected/0/3": {
+      "original": "Custom",
+      "text": "カスタム"
+    },
+    "options-controls-selected/0/4": {
+      "original": "Simple",
+      "text": "かんたん"
+    },
+    "history-difficulty-normal/0/0": {
+      "original": "Easy",
+      "text": "やさしい"
+    },
+    "history-difficulty-normal/0/1": {
+      "original": "Normal",
+      "text": "ふつう"
+    },
+    "history-difficulty-normal/0/2": {
+      "original": "Hard",
+      "text": "むずかしい"
+    },
+    "history-difficulty-selected/0/0": {
+      "original": "Easy",
+      "text": "やさしい"
+    },
+    "history-difficulty-selected/0/1": {
+      "original": "Normal",
+      "text": "ふつう"
+    },
+    "history-difficulty-selected/0/2": {
+      "original": "Hard",
+      "text": "むずかしい"
+    },
+    "history-action-normal/0/0": {
+      "original": "Select Scenario",
+      "text": "シナリオ選択"
+    },
+    "history-action-normal/0/1": {
+      "original": "Select Difficulty",
+      "text": "難易度選択"
+    },
+    "history-action-selected/0/0": {
+      "original": "Select Scenario",
+      "text": "シナリオ選択"
+    },
+    "history-action-selected/0/1": {
+      "original": "Select Difficulty",
+      "text": "難易度選択"
+    },
+    "ultimate-battle/0/0": {
+      "original": "Sim Dragon",
+      "text": "シムドラゴン"
+    },
+    "ultimate-battle/0/1": {
+      "original": "Mission 100",
+      "text": "ミッション100"
+    },
+    "ultimate-battle/0/2": {
+      "original": "Survival",
+      "text": "サバイバル"
+    },
+    "ultimate-battle/0/3": {
+      "original": "Disc Fusion",
+      "text": "ディスクフュージョン"
+    },
+    "ultimate-battle/0/4": {
+      "original": "???",
+      "text": "???"
+    },
+    "sim-dragon-actions/0/0": {
+      "original": "Start",
+      "text": "はじめる"
+    },
+    "sim-dragon-actions/0/1": {
+      "original": "Battle Record",
+      "text": "戦歴"
+    },
+    "sim-dragon-actions/0/2": {
+      "original": "Explanation",
+      "text": "説明"
+    },
+    "evolution-normal/0/0": {
+      "original": "Character Customize",
+      "text": "キャラクターカスタマイズ"
+    },
+    "evolution-normal/0/1": {
+      "original": "Item Shop",
+      "text": "アイテムショップ"
+    },
+    "evolution-normal/0/2": {
+      "original": "Evolution Z Explanation",
+      "text": "エボリューションZの説明"
+    },
+    "customize-menu-normal/0/0": {
+      "original": "Equip Item",
+      "text": "アイテム装備"
+    },
+    "customize-menu-normal/0/1": {
+      "original": "Password",
+      "text": "パスワード"
+    },
+    "customize-menu-normal/0/2": {
+      "original": "Distribute Z Points",
+      "text": "Zポイント振り分け"
+    },
+    "customize-slots-normal/0/3": {
+      "original": "Distribute Z Points",
+      "text": "Zポイント振り分け"
+    },
+    "item-shop-normal/0/0": {
+      "original": "Item Exchange",
+      "text": "アイテムと交換"
+    },
+    "item-shop-normal/0/1": {
+      "original": "Item List",
+      "text": "アイテムリスト"
+    },
+    "data-center-normal/0/0": {
+      "original": "Password Input Screen",
+      "text": "パスワード入力画面"
+    },
+    "data-center-normal/0/1": {
+      "original": "Replay",
+      "text": "リプレイ"
+    },
+    "data-center-normal/0/2": {
+      "original": "Fighter Catalog",
+      "text": "戦士一覧"
+    },
+    "character-reference-normal/0/0": {
+      "original": "Character Introduction",
+      "text": "人物紹介"
+    },
+    "character-reference-normal/0/1": {
+      "original": "Voice Playback",
+      "text": "ボイス再生"
+    },
+    "character-reference-normal/0/2": {
+      "original": "Chi-Chi's Commentary",
+      "text": "チチのコメント"
+    },
+    "character-reference-normal/0/3": {
+      "original": "View Model",
+      "text": "モデル鑑賞"
+    },
+    "evolution-selected/0/0": {
+      "original": "Character Customize",
+      "text": "キャラクターカスタマイズ"
+    },
+    "evolution-selected/0/1": {
+      "original": "Item Shop",
+      "text": "アイテムショップ"
+    },
+    "evolution-selected/0/2": {
+      "original": "Evolution Z Explanation",
+      "text": "エボリューションZの説明"
+    },
+    "customize-menu-selected/0/0": {
+      "original": "Equip Item",
+      "text": "アイテム装備"
+    },
+    "customize-menu-selected/0/1": {
+      "original": "Password",
+      "text": "パスワード"
+    },
+    "customize-menu-selected/0/2": {
+      "original": "Distribute Z Points",
+      "text": "Zポイント振り分け"
+    },
+    "customize-slots-selected/0/3": {
+      "original": "Distribute Z Points",
+      "text": "Zポイント振り分け"
+    },
+    "item-shop-selected/0/0": {
+      "original": "Item Exchange",
+      "text": "アイテムと交換"
+    },
+    "item-shop-selected/0/1": {
+      "original": "Item List",
+      "text": "アイテムリスト"
+    },
+    "data-center-selected/0/0": {
+      "original": "Password Input Screen",
+      "text": "パスワード入力画面"
+    },
+    "data-center-selected/0/1": {
+      "original": "Replay",
+      "text": "リプレイ"
+    },
+    "data-center-selected/0/2": {
+      "original": "Fighter Catalog",
+      "text": "戦士一覧"
+    },
+    "character-reference-selected/0/0": {
+      "original": "Character Introduction",
+      "text": "人物紹介"
+    },
+    "character-reference-selected/0/1": {
+      "original": "Voice Playback",
+      "text": "ボイス再生"
+    },
+    "character-reference-selected/0/2": {
+      "original": "Chi-Chi's Commentary",
+      "text": "チチのコメント"
+    },
+    "character-reference-selected/0/3": {
+      "original": "View Model",
+      "text": "モデル鑑賞"
+    },
+    "training-normal/0/0": {
+      "original": "Training",
+      "text": "トレーニング"
+    },
+    "training-normal/0/1": {
+      "original": "Battle Training",
+      "text": "バトル修行"
+    },
+    "training-selected/0/0": {
+      "original": "Training",
+      "text": "トレーニング"
+    },
+    "training-selected/0/1": {
+      "original": "Battle Training",
+      "text": "バトル修行"
+    },
+    "practice-normal/0/0": {
+      "original": "Single Practice",
+      "text": "シングルで練習"
+    },
+    "practice-normal/0/1": {
+      "original": "Team Practice",
+      "text": "チームで練習"
+    },
+    "practice-selected/0/0": {
+      "original": "Single Practice",
+      "text": "シングルで練習"
+    },
+    "practice-selected/0/1": {
+      "original": "Team Practice",
+      "text": "チームで練習"
+    },
+    "training-controller-normal/0/0": {
+      "original": "Nunchuk Style",
+      "text": "ヌンチャク・スタイル"
+    },
+    "training-controller-normal/0/1": {
+      "original": "Classic Style",
+      "text": "クラシック・スタイル"
+    },
+    "training-controller-normal/0/2": {
+      "original": "GC Controller",
+      "text": "GCコントローラー"
+    },
+    "training-controller-selected/0/0": {
+      "original": "Nunchuk Style",
+      "text": "ヌンチャク・スタイル"
+    },
+    "training-controller-selected/0/1": {
+      "original": "Classic Style",
+      "text": "クラシック・スタイル"
+    },
+    "training-controller-selected/0/2": {
+      "original": "GC Controller",
+      "text": "GCコントローラー"
+    },
+    "ultimate-battle-normal/0/0": {
+      "original": "Sim Dragon",
+      "text": "シムドラゴン"
+    },
+    "ultimate-battle-normal/0/1": {
+      "original": "Mission 100",
+      "text": "ミッション100"
+    },
+    "ultimate-battle-normal/0/2": {
+      "original": "Survival",
+      "text": "サバイバル"
+    },
+    "ultimate-battle-normal/0/3": {
+      "original": "Disc Fusion",
+      "text": "ディスクフュージョン"
+    },
+    "ultimate-battle-normal/0/4": {
+      "original": "???",
+      "text": "???"
+    },
+    "sim-dragon-actions-normal/0/0": {
+      "original": "Start",
+      "text": "はじめる"
+    },
+    "sim-dragon-actions-normal/0/1": {
+      "original": "Battle Record",
+      "text": "戦歴"
+    },
+    "sim-dragon-actions-normal/0/2": {
+      "original": "Explanation",
+      "text": "説明"
+    },
+    "world-tour-list-normal/0/0": {
+      "original": "World Tour",
+      "text": "ワールドツアー"
+    },
+    "world-tour-list-normal/0/1": {
+      "original": "Free",
+      "text": "フリー"
+    },
+    "world-tour-list-normal/0/2": {
+      "original": "World Tournament",
+      "text": "天下一武道会"
+    },
+    "world-tour-list-normal/0/3": {
+      "original": "World Martial Arts Big Tournament",
+      "text": "天下一大武道会"
+    },
+    "world-tour-list-normal/0/4": {
+      "original": "Cell Games",
+      "text": "セルゲーム"
+    },
+    "world-tour-list-normal/0/5": {
+      "original": "Otherworld Tournament",
+      "text": "あの世一武道会"
+    },
+    "world-tour-list-normal/0/6": {
+      "original": "Yamcha Game",
+      "text": "ヤムチャゲーム"
+    },
+    "world-tour-custom-normal/0/0": {
+      "original": "Normal",
+      "text": "ノーマル"
+    },
+    "world-tour-custom-normal/0/1": {
+      "original": "Custom 1",
+      "text": "カスタム1"
+    },
+    "world-tour-custom-normal/0/2": {
+      "original": "Custom 2",
+      "text": "カスタム2"
+    },
+    "world-tour-custom-normal/0/3": {
+      "original": "Custom 3",
+      "text": "カスタム3"
+    },
+    "versus-settings-normal/0/0": {
+      "original": "Duel Time",
+      "text": "VS対戦時間設定"
+    },
+    "versus-settings-normal/0/1": {
+      "original": "COM Level",
+      "text": "VS時COM難易度"
+    },
+    "versus-settings-normal/0/2": {
+      "original": "Referee",
+      "text": "レフェリー"
+    },
+    "versus-settings-normal/0/3": {
+      "original": "Transformations",
+      "text": "COM変身設定"
+    },
+    "versus-settings-normal/0/4": {
+      "original": "Map Setting",
+      "text": "MAP破壊設定"
+    },
+    "versus-settings-normal/0/5": {
+      "original": "Default",
+      "text": "デフォルト"
+    },
+    "versus-dp-normal/0/0": {
+      "original": "10",
+      "text": "10"
+    },
+    "versus-dp-normal/0/1": {
+      "original": "15",
+      "text": "15"
+    },
+    "versus-dp-normal/0/2": {
+      "original": "20",
+      "text": "20"
+    },
+    "versus-onoff-normal/0/0": {
+      "original": "ON",
+      "text": "ON"
+    },
+    "versus-onoff-normal/0/1": {
+      "original": "OFF",
+      "text": "OFF"
+    },
+    "versus-time-normal/0/0": {
+      "original": "60",
+      "text": "60"
+    },
+    "versus-time-normal/0/1": {
+      "original": "90",
+      "text": "90"
+    },
+    "versus-time-normal/0/2": {
+      "original": "180",
+      "text": "180"
+    },
+    "versus-time-normal/0/3": {
+      "original": "240",
+      "text": "240"
+    },
+    "versus-time-normal/0/4": {
+      "original": "∞",
+      "text": "∞"
+    },
+    "versus-com-level-normal/0/0": {
+      "original": "Very Weak",
+      "text": "トテモヨワイ"
+    },
+    "versus-com-level-normal/0/1": {
+      "original": "Weak",
+      "text": "ヨワイ"
+    },
+    "versus-com-level-normal/0/2": {
+      "original": "Average",
+      "text": "フツウ"
+    },
+    "versus-com-level-normal/0/3": {
+      "original": "Strong",
+      "text": "ツヨイ"
+    },
+    "versus-com-level-normal/0/4": {
+      "original": "Very Strong",
+      "text": "トテモツヨイ"
+    },
+    "versus-referee-normal/0/0": {
+      "original": "Ox King",
+      "text": "牛魔王"
+    },
+    "versus-referee-normal/0/1": {
+      "original": "Videl",
+      "text": "ビーデル"
+    },
+    "versus-referee-normal/0/2": {
+      "original": "Supreme Kai™",
+      "text": "界王神"
+    },
+    "versus-referee-normal/0/3": {
+      "original": "Shenron",
+      "text": "神龍"
+    },
+    "versus-referee-normal/0/4": {
+      "original": "Announcer 1",
+      "text": "アナウンサー1"
+    },
+    "versus-referee-normal/0/5": {
+      "original": "Announcer 2",
+      "text": "アナウンサー2"
+    },
+    "versus-referee-normal/0/6": {
+      "original": "Announcer 3",
+      "text": "アナウンサー3"
+    },
+    "versus-transform-1p-normal/0/0": {
+      "original": "1P:ON",
+      "text": "1P:ON"
+    },
+    "versus-transform-1p-normal/0/1": {
+      "original": "1P:OFF",
+      "text": "1P:OFF"
+    },
+    "versus-transform-2p-normal/0/0": {
+      "original": "2P:ON",
+      "text": "2P:ON"
+    },
+    "versus-transform-2p-normal/0/1": {
+      "original": "2P:OFF",
+      "text": "2P:OFF"
+    },
+    "item-shop-confirm-normal/0/0": {
+      "original": "Yes",
+      "text": "はい"
+    },
+    "item-shop-confirm-normal/0/1": {
+      "original": "No",
+      "text": "いいえ"
+    },
+    "item-shop-confirm-normal/0/2": {
+      "original": "Explanation",
+      "text": "説明"
+    },
+    "world-tour-list-selected/0/0": {
+      "original": "World Tour",
+      "text": "ワールドツアー"
+    },
+    "world-tour-list-selected/0/1": {
+      "original": "Free",
+      "text": "フリー"
+    },
+    "world-tour-list-selected/0/2": {
+      "original": "World Tournament",
+      "text": "天下一武道会"
+    },
+    "world-tour-list-selected/0/3": {
+      "original": "World Martial Arts Big Tournament",
+      "text": "天下一大武道会"
+    },
+    "world-tour-list-selected/0/4": {
+      "original": "Cell Games",
+      "text": "セルゲーム"
+    },
+    "world-tour-list-selected/0/5": {
+      "original": "Otherworld Tournament",
+      "text": "あの世一武道会"
+    },
+    "world-tour-list-selected/0/6": {
+      "original": "Yamcha Game",
+      "text": "ヤムチャゲーム"
+    },
+    "world-tour-custom-selected/0/0": {
+      "original": "Normal",
+      "text": "ノーマル"
+    },
+    "world-tour-custom-selected/0/1": {
+      "original": "Custom 1",
+      "text": "カスタム1"
+    },
+    "world-tour-custom-selected/0/2": {
+      "original": "Custom 2",
+      "text": "カスタム2"
+    },
+    "world-tour-custom-selected/0/3": {
+      "original": "Custom 3",
+      "text": "カスタム3"
+    },
+    "versus-settings-selected/0/0": {
+      "original": "Duel Time",
+      "text": "VS対戦時間設定"
+    },
+    "versus-settings-selected/0/1": {
+      "original": "COM Level",
+      "text": "VS時COM難易度"
+    },
+    "versus-settings-selected/0/2": {
+      "original": "Referee",
+      "text": "レフェリー"
+    },
+    "versus-settings-selected/0/3": {
+      "original": "Transformations",
+      "text": "COM変身設定"
+    },
+    "versus-settings-selected/0/4": {
+      "original": "Map Setting",
+      "text": "MAP破壊設定"
+    },
+    "versus-settings-selected/0/5": {
+      "original": "Default",
+      "text": "デフォルト"
+    },
+    "versus-dp-selected/0/0": {
+      "original": "10",
+      "text": "10"
+    },
+    "versus-dp-selected/0/1": {
+      "original": "15",
+      "text": "15"
+    },
+    "versus-dp-selected/0/2": {
+      "original": "20",
+      "text": "20"
+    },
+    "versus-onoff-selected/0/0": {
+      "original": "ON",
+      "text": "ON"
+    },
+    "versus-onoff-selected/0/1": {
+      "original": "OFF",
+      "text": "OFF"
+    },
+    "versus-time-selected/0/0": {
+      "original": "60",
+      "text": "60"
+    },
+    "versus-time-selected/0/1": {
+      "original": "90",
+      "text": "90"
+    },
+    "versus-time-selected/0/2": {
+      "original": "180",
+      "text": "180"
+    },
+    "versus-time-selected/0/3": {
+      "original": "240",
+      "text": "240"
+    },
+    "versus-time-selected/0/4": {
+      "original": "∞",
+      "text": "∞"
+    },
+    "versus-com-level-selected/0/0": {
+      "original": "Very Weak",
+      "text": "トテモヨワイ"
+    },
+    "versus-com-level-selected/0/1": {
+      "original": "Weak",
+      "text": "ヨワイ"
+    },
+    "versus-com-level-selected/0/2": {
+      "original": "Average",
+      "text": "フツウ"
+    },
+    "versus-com-level-selected/0/3": {
+      "original": "Strong",
+      "text": "ツヨイ"
+    },
+    "versus-com-level-selected/0/4": {
+      "original": "Very Strong",
+      "text": "トテモツヨイ"
+    },
+    "versus-referee-selected/0/0": {
+      "original": "Ox King",
+      "text": "牛魔王"
+    },
+    "versus-referee-selected/0/1": {
+      "original": "Videl",
+      "text": "ビーデル"
+    },
+    "versus-referee-selected/0/2": {
+      "original": "Supreme Kai™",
+      "text": "界王神"
+    },
+    "versus-referee-selected/0/3": {
+      "original": "Shenron",
+      "text": "神龍"
+    },
+    "versus-referee-selected/0/4": {
+      "original": "Announcer 1",
+      "text": "アナウンサー1"
+    },
+    "versus-referee-selected/0/5": {
+      "original": "Announcer 2",
+      "text": "アナウンサー2"
+    },
+    "versus-referee-selected/0/6": {
+      "original": "Announcer 3",
+      "text": "アナウンサー3"
+    },
+    "versus-transform-1p-selected/0/0": {
+      "original": "1P:ON",
+      "text": "1P:ON"
+    },
+    "versus-transform-1p-selected/0/1": {
+      "original": "1P:OFF",
+      "text": "1P:OFF"
+    },
+    "versus-transform-2p-selected/0/0": {
+      "original": "2P:ON",
+      "text": "2P:ON"
+    },
+    "versus-transform-2p-selected/0/1": {
+      "original": "2P:OFF",
+      "text": "2P:OFF"
+    },
+    "item-shop-confirm-selected/0/0": {
+      "original": "Yes",
+      "text": "はい"
+    },
+    "item-shop-confirm-selected/0/1": {
+      "original": "No",
+      "text": "いいえ"
+    },
+    "item-shop-confirm-selected/0/2": {
+      "original": "Explanation",
+      "text": "説明"
+    },
+    "battle-training-normal/0/0": {
+      "original": "Basic",
+      "text": "初級"
+    },
+    "battle-training-normal/0/1": {
+      "original": "Intermediate",
+      "text": "中級"
+    },
+    "battle-training-normal/0/2": {
+      "original": "Advanced",
+      "text": "上級"
+    },
+    "battle-training-selected/0/0": {
+      "original": "Basic",
+      "text": "初級"
+    },
+    "battle-training-selected/0/1": {
+      "original": "Intermediate",
+      "text": "中級"
+    },
+    "battle-training-selected/0/2": {
+      "original": "Advanced",
+      "text": "上級"
+    },
+    "team-end-normal/0/0": {
+      "original": "END",
+      "text": "END"
+    },
+    "sound-digits-normal/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "sound-digits-normal/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "sound-digits-normal/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "sound-digits-normal/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "sound-digits-normal/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "sound-digits-normal/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "sound-digits-normal/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "sound-digits-normal/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "sound-digits-normal/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "sound-digits-normal/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "character-color-normal/0/0": {
+      "original": "1",
+      "text": "1"
+    },
+    "character-color-normal/0/1": {
+      "original": "2",
+      "text": "2"
+    },
+    "character-color-normal/0/2": {
+      "original": "3",
+      "text": "3"
+    },
+    "character-color-normal/0/3": {
+      "original": "4",
+      "text": "4"
+    },
+    "team-end-selected/0/0": {
+      "original": "END",
+      "text": "END"
+    },
+    "sound-digits-selected/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "sound-digits-selected/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "sound-digits-selected/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "sound-digits-selected/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "sound-digits-selected/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "sound-digits-selected/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "sound-digits-selected/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "sound-digits-selected/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "sound-digits-selected/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "sound-digits-selected/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "character-color-selected/0/0": {
+      "original": "1",
+      "text": "1"
+    },
+    "character-color-selected/0/1": {
+      "original": "2",
+      "text": "2"
+    },
+    "character-color-selected/0/2": {
+      "original": "3",
+      "text": "3"
+    },
+    "character-color-selected/0/3": {
+      "original": "4",
+      "text": "4"
+    },
+    "character-preview-color/0/0": {
+      "original": "0",
+      "text": "0"
+    },
+    "character-preview-color/0/1": {
+      "original": "1",
+      "text": "1"
+    },
+    "character-preview-color/0/2": {
+      "original": "2",
+      "text": "2"
+    },
+    "character-preview-color/0/3": {
+      "original": "3",
+      "text": "3"
+    },
+    "character-preview-color/0/4": {
+      "original": "4",
+      "text": "4"
+    },
+    "character-preview-color/0/5": {
+      "original": "5",
+      "text": "5"
+    },
+    "character-preview-color/0/6": {
+      "original": "6",
+      "text": "6"
+    },
+    "character-preview-color/0/7": {
+      "original": "7",
+      "text": "7"
+    },
+    "character-preview-color/0/8": {
+      "original": "8",
+      "text": "8"
+    },
+    "character-preview-color/0/9": {
+      "original": "9",
+      "text": "9"
+    },
+    "song-random/0/0": {
+      "original": "Random",
+      "text": "ランダム"
+    },
+    "song-random-highlighted/0/0": {
+      "original": "Random",
+      "text": "ランダム"
+    },
+    "fusion-ranking-heading/0/0": {
+      "original": "Ranking Battle",
+      "text": "ランキングバトル"
+    },
+    "fusion-course-heading/0/0": {
+      "original": "Course Battle",
+      "text": "コースバトル"
+    },
+    "fighter-actions-normal/0/0": {
+      "original": "Z Item",
+      "text": "Zアイテム"
+    },
+    "fighter-actions-selected/0/0": {
+      "original": "Z Item",
+      "text_from": "fighter-actions-normal/0/0"
+    },
+    "fighter-actions-normal/0/1": {
+      "original": "Password",
+      "text": "パスワード"
+    },
+    "fighter-actions-selected/0/1": {
+      "original": "Password",
+      "text_from": "fighter-actions-normal/0/1"
+    },
+    "fighter-actions-normal/0/2": {
+      "original": "Erase Data",
+      "text": "データ消去"
+    },
+    "fighter-actions-selected/0/2": {
+      "original": "Erase Data",
+      "text_from": "fighter-actions-normal/0/2"
+    },
+    "pause-menu/0/0": {
+      "original": "1P PAUSE",
+      "text": "1P PAUSE"
+    },
+    "pause-menu/0/1": {
+      "original": "2P PAUSE",
+      "text": "2P PAUSE"
+    },
+    "pause-menu/0/2": {
+      "original": "EXIT ?",
+      "text": "EXIT?"
+    },
+    "pause-menu/0/3": {
+      "original": "COM Settings",
+      "text": "COM"
+    },
+    "pause-menu/0/4": {
+      "original": "Training Content",
+      "text": "修行内容"
+    },
+    "training-settings/0/0": {
+      "original": "Health Regeneration",
+      "text": "体力回復"
+    },
+    "training-settings/0/1": {
+      "original": "On",
+      "text": "ON"
+    },
+    "training-settings/0/2": {
+      "original": "Off",
+      "text": "OFF"
+    },
+    "training-settings/0/3": {
+      "original": "Ki Regeneration",
+      "text": "気力回復"
+    },
+    "training-settings/0/4": {
+      "original": "Blast Stock Regeneration",
+      "text": "ブラストストック回復"
+    },
+    "training-settings/0/5": {
+      "original": "Training Settings",
+      "text": "トレーニング設定"
+    },
+    "training-settings/0/6": {
+      "original": "Switch Gauge Regeneration",
+      "text": "交代ゲージ回復"
+    }
+  }
+}

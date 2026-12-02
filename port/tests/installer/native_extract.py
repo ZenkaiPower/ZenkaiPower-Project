@@ -78,8 +78,10 @@ def iso_record(name, sector, size, directory=False):
 def japanese_iso(path):
     logo = struct.pack('<I', 1) + bytes(132480-4)
     names = struct.pack('<I', 4) + bytes(431424-4)
-    menus = afs({448: pack([bpe(pack([b'1234']*4+[logo]+[b'1234']*9, '<'), '<')], '<'),
-                 447: pack([b'1234', bpe(pack([b'1234']*2+[names]*2, '<'), '<')], '<')})
+    banks = {i: f'language bank {i}'.encode() for i in (4, 5, *range(447, 478), *range(528, 578))}
+    banks[448] = pack([bpe(pack([b'1234']*4+[logo]+[b'1234']*9, '<'), '<')], '<')
+    banks[447] = pack([b'1234', bpe(pack([b'1234']*2+[names]*2, '<'), '<')], '<')
+    menus = afs(banks)
     track = bytearray(2048)
     track[:8] = bytes.fromhex('800007fc03120402')
     struct.pack_into('>I', track, 8, 24000)
@@ -252,7 +254,11 @@ def main():
         image=root/'Japanese disc.iso'; japanese_iso(image)
         python_jp(image,reference)
         native_run('jp',native,image,check=True)
-        assert named_package(native/'gamedata/sparking-meteor.pak')==named_package(reference/'sparking-meteor.pak')
+        japanese = named_package(native/'gamedata/sparking-meteor.pak')
+        assert japanese==named_package(reference/'sparking-meteor.pak')
+        assert japanese['pzs3jp1/00004.bin']==b'language bank 4'
+        assert japanese['pzs3jp1/00560.bin']==b'language bank 528'
+        assert len([name for name in japanese if name.startswith('pzs3jp1/')])==83
         custom_install=root/'custom install';custom_install.mkdir()
         custom_data=root/'custom extracted data';custom_data.mkdir()
         configured=('Z:'+str(custom_data.resolve()).replace('/','\\')) if args.runner else str(custom_data)

@@ -375,7 +375,7 @@ static int ut_files_same(const char *aPath, const char *bPath) {
     fclose(bFile);
     return same;
 }
-/* The lines of one disc: the USA one's (bank -1, gamedata/pzs3us1) or a European language bank's (0 English ...). */
+/* USA (-1), Japanese (-2, stored under matching USA IDs), or a European bank (0 English ...). */
 static int ut_collect(const char *data, int bank, UtWriter *w) {
     int i;
     for (i = 0; i < (int)(sizeof(kUtTextFiles) / sizeof(kUtTextFiles[0])); i++) {
@@ -388,7 +388,8 @@ static int ut_collect(const char *data, int bank, UtWriter *w) {
         int entry = bank < 0 ? usa : usa == UT_EU_HUD ? UT_EU_HUD + bank :
                     usa >= 560 ? 656 + (usa - 560) + bank * 50 :
                     UT_EU_FIRST + (usa - 448) + bank * UT_EU_STRIDE;
-        if (snprintf(path, sizeof(path), "%s/%s/%05d.bin", data, bank < 0 ? "pzs3us1" : "pzs3eu1", entry) >= (int)sizeof(path)) return 0;
+        const char *archive = bank == -2 ? "pzs3jp1" : bank < 0 ? "pzs3us1" : "pzs3eu1";
+        if (snprintf(path, sizeof(path), "%s/%s/%05d.bin", data, archive, entry) >= (int)sizeof(path)) return 0;
         if ((bytes = ut_read(path, &size)) == NULL) return 0;
         b.p = bytes; b.n = size;
         snprintf(id, sizeof(id), "pzs3us1/%05d", usa);
@@ -396,6 +397,52 @@ static int ut_collect(const char *data, int bank, UtWriter *w) {
         free(bytes);
     }
     return !w->failed && w->nLines > 0;
+}
+
+int UiText_JapaneseOnStartup(const char *gameTextDir) {
+    const char *data = getenv("ZENKAIPOWER_DATA");
+    char parent[1300], dir[1300], path[1400], temp[1420];
+    UtWriter usa = {0}, japan = {0};
+    unsigned i, written = 0;
+    FILE *fp;
+    int result = -1;
+    if (!data || !*data) data = "gamedata";
+    if (!gameTextDir || !*gameTextDir ||
+        snprintf(path, sizeof(path), "%s/pzs3jp1/00005.bin", data) >= (int)sizeof(path) ||
+        !Port_PackExists(path)) return 0;
+    if (snprintf(parent, sizeof(parent), "%s/translations", gameTextDir) >= (int)sizeof(parent) ||
+        snprintf(dir, sizeof(dir), "%s/ui", parent) >= (int)sizeof(dir)) return -1;
+    snprintf(path, sizeof(path), "%s/ja.json", dir);
+    if (Port_PackExists(path)) return 0;
+    if (!ut_collect(data, -1, &usa) || !ut_collect(data, -2, &japan)) goto done;
+    qsort(japan.lines, japan.nLines, sizeof(*japan.lines), ut_line_order);
+#ifdef _WIN32
+    _mkdir(gameTextDir); _mkdir(parent); _mkdir(dir);
+#else
+    mkdir(gameTextDir, 0755); mkdir(parent, 0755); mkdir(dir, 0755);
+#endif
+    snprintf(temp, sizeof(temp), "%s.part", path);
+    if ((fp = Port_PackFopen(temp, "wb")) == NULL) goto done;
+    fputs("{\n  \"schema_version\": 1,\n  \"labels_version\": 1,\n  \"translation_version\": 1,\n"
+          "  \"locale\": \"ja\",\n  \"name\": \"" MENU_TRANSLATION_JAPANESE_NAME "\",\n  \"source\": \"SLPS-25815\",\n  \"labels\": {\n", fp);
+    for (i = 0; i < usa.nLines; i++) {
+        const UtLine *u = &usa.lines[i];
+        const UtLine *j = ut_line_find(&japan, u->id);
+        if (!j || j->tableLines != u->tableLines) continue;
+        fprintf(fp, "%s    \"%s\": {\"original\": ", written++ ? ",\n" : "", u->id);
+        ut_json_string(fp, (UtBuf){u->text, u->n});
+        fputs(", \"text\": ", fp);
+        ut_json_string(fp, (UtBuf){j->text, j->n});
+        fputc('}', fp);
+    }
+    fprintf(fp, "\n  },\n  \"labels_count\": %u\n}\n", written);
+    i = ferror(fp);
+    if (fclose(fp) != 0 || i || !written || rename(temp, path) != 0) remove(temp);
+    else result = 1;
+done:
+    ut_lines_free(&usa);
+    ut_lines_free(&japan);
+    return result;
 }
 /* A catalog of ours that is current (made by this version from the disc), or one that is someone else's (written by
    a person, or by an older tool): left as it is. Missing, or ours from another version: made. */

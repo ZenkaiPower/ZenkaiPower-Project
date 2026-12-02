@@ -17,4 +17,6 @@ int UiText_EuropeanOnStartup(const char *gameTextDir, char *why, size_t whyLen);
    in USA character packs. Reads only script sections; preserves edited catalogs. */
 void UiText_ExtractSkills(const char *gameTextDir);
 
+int UiText_JapaneseOnStartup(const char *gameTextDir);
+
 #endif

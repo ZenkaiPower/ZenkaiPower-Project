@@ -290,7 +290,8 @@ static const struct { const char *id, *original; } kPortText[] = {
     {"controls/pc-action/camera-right", "Camera Right"},
     {"controls/pc-action/change-camera", "Change Camera"},
     {"controls/pc-action/switch-character", "Switch Character"},
-    {"controls/pc-action/transform-progress", "Transform/Progress"}
+    {"controls/pc-action/transform-progress", "Transform/Progress"},
+    {"options/confirm/classic-on", "Enable Classic Mode?\nYou cannot turn it off again."}
 };
 /* Wii text indexes are a game-side ABI; catalog rows may be added or removed. */
 static const char *const kPortWiiTextIds[] = {
@@ -1190,12 +1191,19 @@ int MenuTranslation_List(const char *outDir, MenuTranslationOption *out, int cap
         if (snprintf(extraDir, sizeof(extraDir), "%s/port", bundled) < (int)sizeof(extraDir))
             tr_list_extra(extraDir, out, capacity, &count, 0);
     }
-    /* Explicit order first, then name and locale for missing or duplicate order values. */
+    /* Japanese leads when installed. Other entries follow catalog order, name and locale. */
+    for (i = 0; i < count; i++) {
+        if (!strcmp(out[i].locale, "ja"))
+            snprintf(out[i].name, sizeof(out[i].name), "%s", MENU_TRANSLATION_JAPANESE_NAME);
+    }
     for (i = 0; i < count; i++) for (j = i + 1; j < count; j++) {
+        int japaneseI = !strcmp(out[i].locale, "ja");
+        int japaneseJ = !strcmp(out[j].locale, "ja");
         int byName = strcmp(out[j].name, out[i].name);
-        if (out[j].order < out[i].order ||
-            (out[j].order == out[i].order &&
-             (byName < 0 || (byName == 0 && strcmp(out[j].locale, out[i].locale) < 0)))) {
+        if (japaneseJ > japaneseI || (japaneseJ == japaneseI &&
+            (out[j].order < out[i].order ||
+             (out[j].order == out[i].order &&
+              (byName < 0 || (byName == 0 && strcmp(out[j].locale, out[i].locale) < 0)))))) {
             MenuTranslationOption swap = out[i]; out[i] = out[j]; out[j] = swap;
         }
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract the title logo, soundtrack, opening and staff credits from the player's Japanese PS2 disc."""
+"""Extract language banks and regional assets from the player's Japanese PS2 disc."""
 import argparse
 import pathlib
 import struct
@@ -57,6 +57,13 @@ def extract(iso, data):
     with open(iso, 'rb') as disc:
         if iso_file(disc, 'SLPS_258.15') is None:
             raise ValueError('expected the Japanese PS2 release (SLPS-25815)')
+        entries = [(4, 4), (5, 5), *((i, i - 1) for i in range(448, 479)),
+                   *((i, i - 32) for i in range(560, 610))]
+        for usa, japan in entries:
+            bank = afs_entry(disc, 'DATA/PZS3JP1.AFS', japan, 16 << 20)
+            if len(bank) < 12:
+                raise ValueError(f'missing Japanese language bank {japan}')
+            assets[f'pzs3jp1/{usa:05d}.bin'] = bank
         title = screen(afs_entry(disc, 'DATA/PZS3JP1.AFS', 448, 4 * 1024 * 1024), 1)
         logo = title[4][1] if len(title) == 14 else None
         if not logo or len(logo) != 132480 or u32(logo) != 1:
@@ -111,7 +118,7 @@ def main():
     except (OSError, ValueError, IndexError, struct.error) as error:
         print(f'extract_jp: {error}', file=sys.stderr)
         return 1
-    print('sparking-meteor.pak: title logo, soundtrack (24 tracks), music names, opening and staff credits installed')
+    print('sparking-meteor.pak: language banks, title logo, soundtrack, music names, opening and staff credits installed')
     return 0
 
 

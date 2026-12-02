@@ -1,0 +1,1719 @@
+{
+  "schema_version": 1,
+  "labels_version": 4,
+  "translation_version": 1,
+  "labels_count": 427,
+  "locale": "ja",
+  "name": "日本語",
+  "order": 0,
+  "labels": {
+    "quit/confirm": {
+      "original": "Close the game?\n\nUnsaved progress will be lost.",
+      "text": "ゲームを終了しますか？\n\n保存していない進行状況は失われます。"
+    },
+    "net/rival_here": {
+      "original": "Your rival \"{name}\" is here! The match begins.",
+      "text": "対戦相手「{name}」が見つかりました！対戦を開始します。"
+    },
+    "net/player_left": {
+      "original": "The other player left the match.",
+      "text": "対戦相手が退出しました。"
+    },
+    "net/synchronization_lost": {
+      "original": "Synchronization lost.",
+      "text": "同期が失われました。"
+    },
+    "net/connection_lost": {
+      "original": "Connection lost.",
+      "text": "接続が切断されました。"
+    },
+    "dragon-net/home/title": {
+      "original": "Dragon Net Battle",
+      "text": "ドラゴンネットバトル"
+    },
+    "dragon-net/home/battle": {
+      "original": "Nintendo WFC Battle",
+      "text": "Wi-Fi対戦"
+    },
+    "dragon-net/home/dragon-net-battle": {
+      "original": "Dragon Net Battle",
+      "text": "ドラゴンネットバトル"
+    },
+    "dragon-net/home/friends": {
+      "original": "Manage Friends",
+      "text": "ともだち管理"
+    },
+    "dragon-net/home/settings": {
+      "original": "User Settings",
+      "text": "ユーザー設定"
+    },
+    "dragon-net/battle/title": {
+      "original": "Nintendo WFC Battle",
+      "text": "Wi-Fi対戦"
+    },
+    "dragon-net/battle/custom": {
+      "original": "Custom Battle",
+      "text": "カスタム対戦"
+    },
+    "dragon-net/battle/normal": {
+      "original": "Normal Battle",
+      "text": "ノーマル対戦"
+    },
+    "dragon-net/battle/friend": {
+      "original": "Friend Battle",
+      "text": "ともだち対戦"
+    },
+    "dragon-net/battle/ranking": {
+      "original": "Ranking Battle",
+      "text": "ランキング対戦"
+    },
+    "dragon-net/battle/view-ranking": {
+      "original": "View Ranking",
+      "text": "戦闘力ランキング"
+    },
+    "dragon-net/battle/record": {
+      "original": "Battle Record",
+      "text": "戦歴"
+    },
+    "dragon-net/normal/title": {
+      "original": "Normal Battle",
+      "text": "ノーマル対戦"
+    },
+    "dragon-net/custom/title": {
+      "original": "Custom Battle",
+      "text": "カスタム対戦"
+    },
+    "dragon-net/custom/one-v-one": {
+      "original": "1 VS 1 Battle",
+      "text": "シングル戦"
+    },
+    "dragon-net/custom/team": {
+      "original": "Team Battle",
+      "text": "チーム戦"
+    },
+    "dragon-net/custom/team-10-dp": {
+      "original": "10 DP Team Battle",
+      "text": "10 DP チーム戦"
+    },
+    "dragon-net/custom/team-15-dp": {
+      "original": "15 DP Team Battle",
+      "text": "15 DP チーム戦"
+    },
+    "dragon-net/custom/team-20-dp": {
+      "original": "20 DP Team Battle",
+      "text": "20 DP チーム戦"
+    },
+    "dragon-net/friend/host": {
+      "original": "Host Battle",
+      "text": "対戦を開く"
+    },
+    "dragon-net/friend/join": {
+      "original": "Join Battle",
+      "text": "対戦に参加"
+    },
+    "dragon-net/friends/title": {
+      "original": "Manage Friends",
+      "text": "ともだち管理"
+    },
+    "dragon-net/friends/list": {
+      "original": "Friend List",
+      "text": "ともだちリスト"
+    },
+    "dragon-net/friends/add": {
+      "original": "Add Friend",
+      "text": "ともだちコード入力"
+    },
+    "dragon-net/friends/code": {
+      "original": "My Friend Code",
+      "text": "ともだちコード確認"
+    },
+    "dragon-net/settings/title": {
+      "original": "User Settings",
+      "text": "ユーザー設定"
+    },
+    "dragon-net/settings/name": {
+      "original": "Create Player Name",
+      "text": "ニックネームの変更"
+    },
+    "dragon-net/settings/initialize": {
+      "original": "Initialize Wi-Fi Data",
+      "text": "Wi-Fiデータの初期化"
+    },
+    "dragon-net/settings/player-name": {
+      "original": "Player Name",
+      "text": "プレイヤー名"
+    },
+    "dragon-net/settings/initialize-net-battle": {
+      "original": "Initialize Data",
+      "text": "データの初期化"
+    },
+    "dragon-net/ranking/title": {
+      "original": "View Ranking",
+      "text": "戦闘力ランキング"
+    },
+    "dragon-net/ranking/global": {
+      "original": "Global",
+      "text": "世界"
+    },
+    "dragon-net/ranking/area": {
+      "original": "My Area",
+      "text": "自分の地域"
+    },
+    "dragon-net/ranking/top-10": {
+      "original": "Top 10",
+      "text": "上位10名"
+    },
+    "dragon-net/name/title": {
+      "original": "Create Player Name",
+      "text": "ニックネーム設定"
+    },
+    "dragon-net/results/rematch": {
+      "original": "Rematch Request",
+      "text": "再戦を希望"
+    },
+    "dragon-net/results/end": {
+      "original": "End Battle",
+      "text": "対戦を終了"
+    },
+    "account/code-title": {
+      "original": "Access Code",
+      "text": "アクセスコード"
+    },
+    "account/code-help": {
+      "original": "Enter the six-character access code for this player name.",
+      "text": "このプレイヤー名のアクセスコードを6文字で入力してください。"
+    },
+    "account/code-length": {
+      "original": "An access code has six letters and numbers.",
+      "text": "アクセスコードは半角英数字6文字です。"
+    },
+    "account/save-code": {
+      "original": "Your access code: %s\n\nKeep your username and access code in\na safe place. Without them, you may\npermanently lose access to your\nplayer data.\n\nHave you safely stored your\nusername and access code?",
+      "text": "アクセスコード：%s\n\n名前とコードを保管してください。\n紛失するとデータを使えなくなる場合があります。\n\n名前とコードを保存しましたか？"
+    },
+    "account/save-error": {
+      "original": "Could not save your login.",
+      "text": "ログイン情報を保存できませんでした。"
+    },
+    "account/success": {
+      "original": "Your player data is initialized.",
+      "text": "プレイヤーデータを初期化しました。"
+    },
+    "account/unavailable": {
+      "original": "The account service could not be reached.\nCheck the local matchmaking server.",
+      "text": "アカウントサービスに接続できません。\nローカルの対戦サーバーを確認してください。"
+    },
+    "account/login-error": {
+      "original": "Login failed. Check your player name\nand access code, or account status.",
+      "text": "ログインできませんでした。\nプレイヤー名、アクセスコード、\nアカウントの状態を確認してください。"
+    },
+    "account/inactive": {
+      "original": "This player account is inactive.",
+      "text": "このプレイヤーアカウントは無効です。"
+    },
+    "account/throttled": {
+      "original": "Too many account attempts.\nPlease try again in 15 minutes.",
+      "text": "試行回数が上限に達しました。\n15分後にもう一度お試しください。"
+    },
+    "account/invalid-name": {
+      "original": "Invalid name, please chose another one.",
+      "text": "その名前では登録できません。別の名前に変更してください。"
+    },
+    "account/working": {
+      "original": "Connecting to the account service...",
+      "text": "アカウントサービスに接続しています…"
+    },
+    "music/meteor/00": {
+      "original": "CHA-LA HEAD-CHA-LA(Variations)",
+      "text": "CHA-LA HEAD-CHA-LA(Variations)"
+    },
+    "music/meteor/01": {
+      "original": "ニューヒーロー登場",
+      "text": "ニューヒーロー登場"
+    },
+    "music/meteor/02": {
+      "original": "カリン塔のカリン様",
+      "text": "カリン塔のカリン様"
+    },
+    "music/meteor/03": {
+      "original": "正義を愛する者！",
+      "text": "正義を愛する者！"
+    },
+    "music/meteor/04": {
+      "original": "孫悟飯とピッコロ大魔王",
+      "text": "孫悟飯とピッコロ大魔王"
+    },
+    "music/meteor/05": {
+      "original": "極限バトル!!三大超サイヤ人",
+      "text": "極限バトル！！三大超サイヤ人"
+    },
+    "music/meteor/06": {
+      "original": "プロローグ&サブタイトルI",
+      "text": "プロローグ＆サブタイトル I"
+    },
+    "music/meteor/07": {
+      "original": "ロマンティックあげるよ",
+      "text": "ロマンティックあげるよ"
+    },
+    "music/meteor/08": {
+      "original": "DAN DAN 心魅かれてく(プロローグver.)",
+      "text": "DAN DAN 心魅かれてく"
+    },
+    "music/meteor/09": {
+      "original": "ドラゴンボールZ(映画)",
+      "text": "ドラゴンボールZ（映画）"
+    },
+    "music/meteor/10": {
+      "original": "恐怖のギニュー特戦隊",
+      "text": "恐怖のギニュー特戦隊"
+    },
+    "music/meteor/11": {
+      "original": "とびっきりの最強対最強",
+      "text": "とびっきりの最強対最強"
+    },
+    "music/meteor/12": {
+      "original": "天下分け目の超決戦!!",
+      "text": "天下分け目の超決戦！！"
+    },
+    "music/meteor/13": {
+      "original": "人造人間 街へ…",
+      "text": "人造人間 街へ…"
+    },
+    "music/meteor/14": {
+      "original": "死を呼ぶセルゲーム",
+      "text": "死を呼ぶセルゲーム"
+    },
+    "music/meteor/15": {
+      "original": "悪魔のブロリー",
+      "text": "悪魔のブロリー"
+    },
+    "music/meteor/16": {
+      "original": "ソリッドステート・スカウター",
+      "text": "ソリッドステート・スカウター"
+    },
+    "music/meteor/17": {
+      "original": "最強のフュージョン",
+      "text": "最強のフュージョン"
+    },
+    "music/meteor/18": {
+      "original": "摩訶不思議アドベンチャー",
+      "text": "魔訶不思議アドベンチャー"
+    },
+    "music/meteor/19": {
+      "original": "めざせ天下一",
+      "text": "めざせ天下一"
+    },
+    "music/meteor/20": {
+      "original": "Super Survivor(Vocal Full ver.)",
+      "text": "Super Survivor（ボーカル）"
+    },
+    "music/meteor/21": {
+      "original": "Super Survivor(Instrumental Full ver.)",
+      "text": "Super Survivor(Instrumental Full ver.)"
+    },
+    "music/meteor/22": {
+      "original": "Super Survivor(Vocal OP ver.)",
+      "text": "Super Survivor（ボーカル・OP版）"
+    },
+    "music/meteor/23": {
+      "original": "Super Survivor(Instrumental OP ver.)",
+      "text": "Super Survivor（OP版）"
+    },
+    "options/category/video": {
+      "original": "Video Settings",
+      "text": "画面設定"
+    },
+    "options/category/battle-effects": {
+      "original": "Visual Effects",
+      "text": "演出設定"
+    },
+    "options/general/title": {
+      "original": "General",
+      "text": "基本設定"
+    },
+    "options/setting/resolution": {
+      "original": "Resolution",
+      "text": "解像度"
+    },
+    "options/setting/aspect-ratio": {
+      "original": "Aspect Ratio",
+      "text": "アスペクト比"
+    },
+    "options/setting/2d-filtering": {
+      "original": "2D Filtering",
+      "text": "2Dフィルタリング"
+    },
+    "options/setting/fullscreen": {
+      "original": "Fullscreen",
+      "text": "フルスクリーン"
+    },
+    "options/setting/vsync": {
+      "original": "VSync",
+      "text": "垂直同期"
+    },
+    "options/setting/frame-skipping": {
+      "original": "Frame Skipping",
+      "text": "フレームスキップ"
+    },
+    "options/setting/graphics-api": {
+      "original": "Graphics API",
+      "text": "グラフィックスAPI"
+    },
+    "options/setting/show-fps": {
+      "original": "Show FPS",
+      "text": "FPS表示"
+    },
+    "options/help/show-fps": {
+      "original": "Show frames per second (FPS) during battles.",
+      "text": "バトル中に毎秒の描画フレーム数（FPS）を表示します。"
+    },
+    "options/setting/frame-rate": {
+      "original": "Frame Interpolation",
+      "text": "フレーム補間"
+    },
+    "options/setting/character-outlines": {
+      "original": "Character Outlines",
+      "text": "キャラクターの輪郭線"
+    },
+    "options/setting/occlusion-tint": {
+      "original": "Occlusion Tint",
+      "text": "遮蔽時の色表示"
+    },
+    "options/setting/depth-haze": {
+      "original": "Depth Haze",
+      "text": "遠景のかすみ"
+    },
+    "options/setting/bloom": {
+      "original": "Bloom",
+      "text": "ブルーム"
+    },
+    "options/setting/depth-of-field": {
+      "original": "Depth of Field",
+      "text": "被写界深度"
+    },
+    "options/setting/motion-blur": {
+      "original": "Motion Blur",
+      "text": "モーションブラー"
+    },
+    "options/setting/sharp-stage-blur": {
+      "original": "Sharp Stage Blur",
+      "text": "ステージぼかしの高精細化"
+    },
+    "options/setting/weather": {
+      "original": "Weather",
+      "text": "天候"
+    },
+    "options/setting/startup-logos": {
+      "original": "Startup Logos",
+      "text": "起動時のロゴ"
+    },
+    "options/setting/intro-movie": {
+      "original": "Intro Movie",
+      "text": "オープニングムービー"
+    },
+    "options/setting/language-selection": {
+      "original": "Language Selection",
+      "text": "言語選択"
+    },
+    "options/setting/game-edition": {
+      "original": "Game Edition",
+      "text": "ゲーム版"
+    },
+    "options/setting/network-mode": {
+      "original": "Network Mode",
+      "text": "ネットワークモード"
+    },
+    "options/setting/remember-teams": {
+      "original": "Battle Preferences",
+      "text": "対戦設定の記憶"
+    },
+    "options/help/remember-teams": {
+      "original": "Keep your characters, stage, and music last selection when exiting the game.",
+      "text": "最後に選んだキャラクター、ステージ、BGMを終了時に記憶します。"
+    },
+    "options/setting/autosave": {
+      "original": "Autosave",
+      "text": "オートセーブ"
+    },
+    "options/help/resolution": {
+      "original": "Set the internal rendering resolution.",
+      "text": "内部描画解像度を設定します。"
+    },
+    "options/help/aspect-ratio": {
+      "original": "Change the screen aspect ratio.",
+      "text": "画面のアスペクト比を変更します。"
+    },
+    "options/help/2d-filtering": {
+      "original": "Choose sharp pixels or smooth filtering for 2D artwork.",
+      "text": "2D画像をくっきり表示するか、滑らかに表示するかを選びます。"
+    },
+    "options/help/fullscreen": {
+      "original": "Switch between windowed and fullscreen display.",
+      "text": "ウィンドウ表示とフルスクリーン表示を切り替えます。"
+    },
+    "options/help/vsync": {
+      "original": "Synchronize frames with the display to reduce tearing.",
+      "text": "描画を画面の更新に同期させ、画面のずれを抑えます。"
+    },
+    "options/help/frame-skipping": {
+      "original": "Skip rendering frames when needed to maintain game speed.",
+      "text": "ゲーム速度を維持するため、必要に応じて描画を省略します。"
+    },
+    "options/help/graphics-api": {
+      "original": "Choose Vulkan or OpenGL. Takes effect after restarting the game.",
+      "text": "VulkanまたはOpenGLを選びます。再起動後に反映されます。"
+    },
+    "options/help/frame-rate": {
+      "original": "Interpolate frames for smoother motion. Select 30 to disable interpolation.",
+      "text": "フレームを補間して動きを滑らかにします。30を選ぶと無効になります。"
+    },
+    "options/help/character-outlines": {
+      "original": "Show the dark outlines around fighters.",
+      "text": "キャラクターの周りに暗い輪郭線を表示します。"
+    },
+    "options/help/occlusion-tint": {
+      "original": "Show the tint that keeps fighters visible behind scenery.",
+      "text": "背景に隠れたキャラクターを色付きで表示します。"
+    },
+    "options/help/depth-haze": {
+      "original": "Apply distance-based color tinting to scenery.",
+      "text": "距離に応じて背景にかすみを加えます。"
+    },
+    "options/help/bloom": {
+      "original": "Show glare and glow around bright objects and the sky.",
+      "text": "明るい物体や空の周りに光のにじみを表示します。"
+    },
+    "options/help/depth-of-field": {
+      "original": "Soften distant scenery with the game's depth blur.",
+      "text": "奥行きに応じて遠くの背景をぼかします。"
+    },
+    "options/help/motion-blur": {
+      "original": "Blur scenery during camera movement.",
+      "text": "カメラが動いたときに背景をぼかします。"
+    },
+    "options/help/sharp-stage-blur": {
+      "original": "Keep stage blur crisp at higher internal resolutions.",
+      "text": "内部解像度を上げてもステージのぼかしを高精細に描画します。"
+    },
+    "options/help/weather": {
+      "original": "Show weather haze, dust and mist on supported stages.",
+      "text": "対応ステージでかすみ、砂ぼこり、霧などを表示します。"
+    },
+    "options/help/startup-logos": {
+      "original": "Show startup logos on game launch.",
+      "text": "ゲーム起動時にロゴを表示します。"
+    },
+    "options/help/intro-movie": {
+      "original": "Play the opening movie on game launch.",
+      "text": "ゲーム起動時にオープニングムービーを再生します。"
+    },
+    "options/help/language-selection": {
+      "original": "Show the language selector at startup.",
+      "text": "起動時に言語選択画面を表示します。"
+    },
+    "options/help/game-edition": {
+      "original": "Choose Sparking! METEOR or Budokai Tenkaichi 3.",
+      "text": "Sparking! METEOR または Budokai Tenkaichi 3 を選びます。"
+    },
+    "options/help/network-mode": {
+      "original": "Choose online or LAN play.",
+      "text": "オンライン対戦とLAN対戦を切り替えます。"
+    },
+    "options/help/autosave": {
+      "original": "Automatically save game progress.",
+      "text": "進行状況を自動で保存します。"
+    },
+    "options/help/category-video": {
+      "original": "Adjust resolution and display settings.",
+      "text": "解像度と画面表示を設定します。"
+    },
+    "options/help/category-battle-effects": {
+      "original": "Configure battle visuals and stage effects.",
+      "text": "バトルやステージの演出を設定します。"
+    },
+    "options/help/network-files": {
+      "original": "Extract the Wii game files to enable Network Mode.",
+      "text": "ネットワークモードを有効にするにはWii版のゲームデータを取り込んでください。"
+    },
+    "options/help/default": {
+      "original": "Restore the defaults for this category.",
+      "text": "このカテゴリーの設定を初期値に戻します。"
+    },
+    "options/help/more": {
+      "original": "View additional game options.",
+      "text": "その他のゲーム設定を表示します。"
+    },
+    "options/footer/default": {
+      "original": "Default",
+      "text": "初期設定"
+    },
+    "options/value/auto": {
+      "original": "Auto",
+      "text": "自動"
+    },
+    "options/value/0-5x": {
+      "original": "0.5x",
+      "text": "0.5x"
+    },
+    "options/value/1-5x": {
+      "original": "1.5x",
+      "text": "1.5x"
+    },
+    "options/value/2-5x": {
+      "original": "2.5x",
+      "text": "2.5x"
+    },
+    "options/value/1x": {
+      "original": "1x",
+      "text": "1x"
+    },
+    "options/value/2x": {
+      "original": "2x",
+      "text": "2x"
+    },
+    "options/value/3x": {
+      "original": "3x",
+      "text": "3x"
+    },
+    "options/value/4x": {
+      "original": "4x",
+      "text": "4x"
+    },
+    "options/value/5x": {
+      "original": "5x",
+      "text": "5x"
+    },
+    "options/value/6x": {
+      "original": "6x",
+      "text": "6x"
+    },
+    "options/value/7x": {
+      "original": "7x",
+      "text": "7x"
+    },
+    "options/value/8x": {
+      "original": "8x",
+      "text": "8x"
+    },
+    "options/value/4-3": {
+      "original": "4:3",
+      "text": "4:3"
+    },
+    "options/value/16-9": {
+      "original": "16:9",
+      "text": "16:9"
+    },
+    "options/value/16-10": {
+      "original": "16:10",
+      "text": "16:10"
+    },
+    "options/value/21-9": {
+      "original": "21:9",
+      "text": "21:9"
+    },
+    "options/value/32-9": {
+      "original": "32:9",
+      "text": "32:9"
+    },
+    "options/value/off": {
+      "original": "Off",
+      "text": "オフ"
+    },
+    "options/value/on": {
+      "original": "On",
+      "text": "オン"
+    },
+    "options/value/nearest": {
+      "original": "Nearest",
+      "text": "最近傍"
+    },
+    "options/value/bilinear": {
+      "original": "Bilinear",
+      "text": "バイリニア"
+    },
+    "options/value/vulkan": {
+      "original": "Vulkan",
+      "text": "Vulkan"
+    },
+    "options/value/opengl": {
+      "original": "OpenGL",
+      "text": "OpenGL"
+    },
+    "options/value/30": {
+      "original": "30",
+      "text": "30"
+    },
+    "options/value/60": {
+      "original": "60",
+      "text": "60"
+    },
+    "options/value/120": {
+      "original": "120",
+      "text": "120"
+    },
+    "options/value/240": {
+      "original": "240",
+      "text": "240"
+    },
+    "options/value/sparking-meteor": {
+      "original": "Sparking! METEOR",
+      "text": "Sparking! METEOR"
+    },
+    "options/value/budokai-tenkaichi-3": {
+      "original": "Budokai Tenkaichi 3",
+      "text": "Budokai Tenkaichi 3"
+    },
+    "options/value/online": {
+      "original": "Online",
+      "text": "オンライン"
+    },
+    "options/value/lan": {
+      "original": "LAN",
+      "text": "LAN"
+    },
+    "options/category/controller": {
+      "original": "Controller",
+      "text": "コントローラー"
+    },
+    "options/category/cheats": {
+      "original": "Cheats",
+      "text": "チート"
+    },
+    "controls/section/mouse-keyboard": {
+      "original": "Mouse/Keyboard",
+      "text": "マウス／キーボード"
+    },
+    "controls/section/gamepad": {
+      "original": "Gamepad",
+      "text": "ゲームパッド"
+    },
+    "controls/style/title": {
+      "original": "Button Style",
+      "text": "ボタン表示"
+    },
+    "controls/style/help": {
+      "original": "Choose the style of in-game controller icons.",
+      "text": "ゲーム内のコントローラーアイコンの種類を選びます。"
+    },
+    "controls/style/playstation": {
+      "original": "PlayStation",
+      "text": "PlayStation"
+    },
+    "controls/style/xbox": {
+      "original": "Xbox",
+      "text": "Xbox"
+    },
+    "controls/virtual-gamepad/title": {
+      "original": "Virtual Gamepad",
+      "text": "仮想ゲームパッド"
+    },
+    "controls/virtual-gamepad/help": {
+      "original": "Show or hide the virtual gamepad during battle.",
+      "text": "バトル中の仮想ゲームパッドの表示を切り替えます。"
+    },
+    "controls/player/1": {
+      "original": "Player 1",
+      "text": "プレイヤー1"
+    },
+    "controls/player/2": {
+      "original": "Player 2",
+      "text": "プレイヤー2"
+    },
+    "controls/device/controller": {
+      "original": "Controller",
+      "text": "コントローラー"
+    },
+    "controls/device/none": {
+      "original": "None",
+      "text": "なし"
+    },
+    "controls/device/not-connected": {
+      "original": "Controller %d (not connected)",
+      "text": "コントローラー %d（未接続）"
+    },
+    "controls/reset-defaults": {
+      "original": "Reset to defaults",
+      "text": "初期設定に戻す"
+    },
+    "controls/sticks-header": {
+      "original": "Sticks, triggers and vibration",
+      "text": "スティック・トリガー・振動"
+    },
+    "controls/no-controller": {
+      "original": "No controller",
+      "text": "コントローラーなし"
+    },
+    "controls/deadzone": {
+      "original": "Deadzone",
+      "text": "デッドゾーン"
+    },
+    "controls/deadzone/original": {
+      "original": "Original",
+      "text": "オリジナル"
+    },
+    "controls/trigger/pressed": {
+      "original": "pressed",
+      "text": "入力中"
+    },
+    "controls/vibration": {
+      "original": "Vibration",
+      "text": "振動"
+    },
+    "controls/strength": {
+      "original": "Strength",
+      "text": "強さ"
+    },
+    "controls/test": {
+      "original": "Test",
+      "text": "テスト"
+    },
+    "controls/no-vibration": {
+      "original": "(this controller has none)",
+      "text": "（振動機能なし）"
+    },
+    "controls/instructions/keyboard": {
+      "original": "Choose a binding, then press the new key or button. Esc keeps it, Delete clears it;",
+      "text": "割り当てを選んでキーやボタンを押してください。Escで維持、Deleteで解除します。"
+    },
+    "controls/instructions/gamepad": {
+      "original": "with a controller, press nothing for five seconds to keep it.",
+      "text": "コントローラーの場合は、5秒間入力しなければ割り当てを維持します。"
+    },
+    "controls/column/action": {
+      "original": "Action",
+      "text": "操作"
+    },
+    "controls/column/mouse-keyboard": {
+      "original": "Mouse/Keyboard",
+      "text": "マウス／キーボード"
+    },
+    "controls/player1/title": {
+      "original": "1P Controller",
+      "text": "1Pコントローラー"
+    },
+    "controls/player2/title": {
+      "original": "2P Controller",
+      "text": "2Pコントローラー"
+    },
+    "controls/column/gamepad": {
+      "original": "Gamepad",
+      "text": "ゲームパッド"
+    },
+    "controls/clash-mode/title": {
+      "original": "Clash Input",
+      "text": "打ち合いの操作"
+    },
+    "controls/clash-mode/analogic": {
+      "original": "Rotate Stick",
+      "text": "スティックを回す"
+    },
+    "controls/clash-mode/strike": {
+      "original": "Tap Strike",
+      "text": "打撃ボタンを連打"
+    },
+    "controls/action/open-settings": {
+      "original": "Open this window",
+      "text": "この画面を開く"
+    },
+    "controls/action/open-chat": {
+      "original": "Open online chat",
+      "text": "オンラインチャットを開く"
+    },
+    "controls/capture/keyboard": {
+      "original": "press a key...",
+      "text": "キーを押してください…"
+    },
+    "controls/capture/gamepad": {
+      "original": "press a button...",
+      "text": "ボタンを押してください…"
+    },
+    "controls/capture/start-select": {
+      "original": "START + SELECT",
+      "text": "START + SELECT"
+    },
+    "controls/stick/left": {
+      "original": "Left stick",
+      "text": "左スティック"
+    },
+    "controls/stick/right": {
+      "original": "Right stick",
+      "text": "右スティック"
+    },
+    "controls/trigger/left": {
+      "original": "Left trigger",
+      "text": "左トリガー"
+    },
+    "controls/trigger/right": {
+      "original": "Right trigger",
+      "text": "右トリガー"
+    },
+    "controls/action/up": {
+      "original": "D-pad up",
+      "text": "方向キー 上"
+    },
+    "controls/action/down": {
+      "original": "D-pad down",
+      "text": "方向キー 下"
+    },
+    "controls/action/left": {
+      "original": "D-pad left",
+      "text": "方向キー 左"
+    },
+    "controls/action/right": {
+      "original": "D-pad right",
+      "text": "方向キー 右"
+    },
+    "controls/action/cross": {
+      "original": "Cross",
+      "text": "×ボタン"
+    },
+    "controls/action/circle": {
+      "original": "Circle",
+      "text": "○ボタン"
+    },
+    "controls/action/square": {
+      "original": "Square",
+      "text": "□ボタン"
+    },
+    "controls/action/triangle": {
+      "original": "Triangle",
+      "text": "△ボタン"
+    },
+    "controls/action/l1": {
+      "original": "L1",
+      "text": "L1"
+    },
+    "controls/action/r1": {
+      "original": "R1",
+      "text": "R1"
+    },
+    "controls/action/l2": {
+      "original": "L2",
+      "text": "L2"
+    },
+    "controls/action/r2": {
+      "original": "R2",
+      "text": "R2"
+    },
+    "controls/action/l3": {
+      "original": "L3",
+      "text": "L3"
+    },
+    "controls/action/r3": {
+      "original": "R3",
+      "text": "R3"
+    },
+    "controls/action/start": {
+      "original": "START",
+      "text": "START"
+    },
+    "controls/action/select": {
+      "original": "SELECT",
+      "text": "SELECT"
+    },
+    "controls/action/left-stick-up": {
+      "original": "Left stick up",
+      "text": "左スティック 上"
+    },
+    "controls/action/left-stick-down": {
+      "original": "Left stick down",
+      "text": "左スティック 下"
+    },
+    "controls/action/left-stick-left": {
+      "original": "Left stick left",
+      "text": "左スティック 左"
+    },
+    "controls/action/left-stick-right": {
+      "original": "Left stick right",
+      "text": "左スティック 右"
+    },
+    "controls/action/right-stick-up": {
+      "original": "Right stick up",
+      "text": "右スティック 上"
+    },
+    "controls/action/right-stick-down": {
+      "original": "Right stick down",
+      "text": "右スティック 下"
+    },
+    "controls/action/right-stick-left": {
+      "original": "Right stick left",
+      "text": "右スティック 左"
+    },
+    "controls/action/right-stick-right": {
+      "original": "Right stick right",
+      "text": "右スティック 右"
+    },
+    "quit/action/exit": {
+      "original": "Exit",
+      "text": "終了"
+    },
+    "quit/action/cancel": {
+      "original": "Cancel",
+      "text": "キャンセル"
+    },
+    "options/dialog/language-restart": {
+      "original": "Language saved. It will apply on the next launch.",
+      "text": "言語設定を保存しました。次回起動時に反映されます。"
+    },
+    "controls/help/keyboard": {
+      "original": "Select an action, then press a key or mouse input.",
+      "text": "操作を選び、キーまたはマウスで入力してください。"
+    },
+    "controls/help/keyboard/waiting": {
+      "original": "Press a key or mouse input. Esc cancels. Delete clears the binding.",
+      "text": "キーまたはマウスで入力してください。Escでキャンセル、Deleteで解除します。"
+    },
+    "controls/help/gamepad": {
+      "original": "Select an action and press a gamepad input.",
+      "text": "操作を選び、ゲームパッドで入力してください。"
+    },
+    "controls/help/gamepad/clash-mode": {
+      "original": "Choose how to struggle in a clash when using a gamepad.",
+      "text": "ゲームパッドでの打ち合い操作を選びます。"
+    },
+    "controls/help/gamepad/waiting": {
+      "original": "Press one or more gamepad inputs. Delete clears the binding.",
+      "text": "ゲームパッドのボタンを押してください。Deleteで割り当てを解除します。"
+    },
+    "controls/help/controller/keyboard": {
+      "original": "Map battle actions, movement and camera controls to keyboard and mouse inputs.",
+      "text": "バトル操作、移動、カメラをキーボードとマウスに割り当てます。"
+    },
+    "controls/help/controller/gamepad": {
+      "original": "Map battle actions, movement and camera controls to gamepad inputs.",
+      "text": "バトル操作、移動、カメラをゲームパッドに割り当てます。"
+    },
+    "controls/pc-action/ki-charge": {
+      "original": "Ki Charge",
+      "text": "気力チャージ"
+    },
+    "controls/pc-action/blaster-wave": {
+      "original": "Blaster Wave",
+      "text": "爆力波"
+    },
+    "controls/pc-action/ki-blast": {
+      "original": "Ki Blast",
+      "text": "気弾"
+    },
+    "controls/pc-action/fight": {
+      "original": "Fight",
+      "text": "打撃"
+    },
+    "controls/pc-action/descend": {
+      "original": "Descend",
+      "text": "下降"
+    },
+    "controls/pc-action/ascend": {
+      "original": "Ascend",
+      "text": "上昇"
+    },
+    "controls/pc-action/guard": {
+      "original": "Guard",
+      "text": "ガード"
+    },
+    "controls/pc-action/dash": {
+      "original": "Dash",
+      "text": "ダッシュ"
+    },
+    "controls/pc-action/move-forward": {
+      "original": "Move Forward",
+      "text": "前進"
+    },
+    "controls/pc-action/move-backward": {
+      "original": "Move Backward",
+      "text": "後退"
+    },
+    "controls/pc-action/move-left": {
+      "original": "Move Left",
+      "text": "左に移動"
+    },
+    "controls/pc-action/move-right": {
+      "original": "Move Right",
+      "text": "右に移動"
+    },
+    "controls/pc-action/camera-left": {
+      "original": "Camera Left",
+      "text": "カメラを左に回す"
+    },
+    "controls/pc-action/camera-right": {
+      "original": "Camera Right",
+      "text": "カメラを右に回す"
+    },
+    "controls/pc-action/change-camera": {
+      "original": "Change Camera",
+      "text": "カメラ切り替え"
+    },
+    "controls/pc-action/switch-character": {
+      "original": "Switch Character",
+      "text": "キャラクター交代"
+    },
+    "controls/pc-action/transform-progress": {
+      "original": "Transform/Progress",
+      "text": "変身／進む"
+    },
+    "character-reference/voice/000": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/001": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/002": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/003": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/004": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/005": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/006": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/007": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/008": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/009": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/010": {
+      "original": "Masako Nozawa (JP)\nSean Schemmel (US)",
+      "text": "野沢雅子（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/011": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/012": {
+      "original": "Yashuhiko Kawazu (JP)\nShane Ray (US)",
+      "text": "川津泰彦（日本）\nShane Ray（米国）"
+    },
+    "character-reference/voice/013": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/014": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/015": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/016": {
+      "original": "Masako Nozawa (JP)\nStephanie Nadolny (US)",
+      "text": "野沢雅子（日本）\nStephanie Nadolny（米国）"
+    },
+    "character-reference/voice/017": {
+      "original": "Masako Nozawa (JP)\nKyle Hebert (US)",
+      "text": "野沢雅子（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/018": {
+      "original": "Masako Nozawa (JP)\nKyle Hebert (US)",
+      "text": "野沢雅子（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/019": {
+      "original": "Masako Nozawa (JP)\nKyle Hebert (US)",
+      "text": "野沢雅子（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/020": {
+      "original": "Masako Nozawa (JP)\nKyle Hebert (US)",
+      "text": "野沢雅子（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/021": {
+      "original": "Masako Nozawa (JP)\nKyle Hebert (US)",
+      "text": "野沢雅子（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/022": {
+      "original": "Toshio Furukawa (JP)\nChristopher Sabat (US)",
+      "text": "古川登志夫（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/023": {
+      "original": "Toshio Furukawa (JP)\nChristopher Sabat (US)",
+      "text": "古川登志夫（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/024": {
+      "original": "Katsuji Mori (JP)\nSean Schemmel (US)",
+      "text": "森功至（日本）\nSean Schemmel（米国）"
+    },
+    "character-reference/voice/025": {
+      "original": "Mayumi Tanaka (JP)\nSonny Strait (US)",
+      "text": "田中真弓（日本）\nSonny Strait（米国）"
+    },
+    "character-reference/voice/026": {
+      "original": "Toru Furuya (JP)\nChristopher Sabat (US)",
+      "text": "古谷徹（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/027": {
+      "original": "Hirotaka Suzuoki (JP)\nJohn Burgmeier (US)",
+      "text": "鈴置洋孝（日本）\nJohn Burgmeier（米国）"
+    },
+    "character-reference/voice/028": {
+      "original": "Hiroko Emori (JP)\nBrina Palencia (US)",
+      "text": "江森浩子（日本）\nBrina Palencia（米国）"
+    },
+    "character-reference/voice/029": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/030": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/031": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/032": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/033": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/034": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/035": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/036": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/037": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/038": {
+      "original": "Ryo Horikawa (JP)\nChristopher Sabat (US)",
+      "text": "堀川りょう（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/039": {
+      "original": "Takeshi Kusao (JP)\nEric Vale (US)",
+      "text": "草尾毅（日本）\nEric Vale（米国）"
+    },
+    "character-reference/voice/040": {
+      "original": "Takeshi Kusao (JP)\nEric Vale (US)",
+      "text": "草尾毅（日本）\nEric Vale（米国）"
+    },
+    "character-reference/voice/041": {
+      "original": "Takeshi Kusao (JP)\nEric Vale (US)",
+      "text": "草尾毅（日本）\nEric Vale（米国）"
+    },
+    "character-reference/voice/042": {
+      "original": "Takeshi Kusao (JP)\nEric Vale (US)",
+      "text": "草尾毅（日本）\nEric Vale（米国）"
+    },
+    "character-reference/voice/043": {
+      "original": "Takeshi Kusao (JP)\nEric Vale (US)",
+      "text": "草尾毅（日本）\nEric Vale（米国）"
+    },
+    "character-reference/voice/044": {
+      "original": "Takeshi Kusao (JP)\nLaura Bailey (US)",
+      "text": "草尾毅（日本）\nLaura Bailey（米国）"
+    },
+    "character-reference/voice/045": {
+      "original": "Takeshi Kusao (JP)\nLaura Bailey (US)",
+      "text": "草尾毅（日本）\nLaura Bailey（米国）"
+    },
+    "character-reference/voice/046": {
+      "original": "Masako Nozawa (JP)\nKara Edwards (US)",
+      "text": "野沢雅子（日本）\nKara Edwards（米国）"
+    },
+    "character-reference/voice/047": {
+      "original": "Masako Nozawa (JP)\nKara Edwards (US)",
+      "text": "野沢雅子（日本）\nKara Edwards（米国）"
+    },
+    "character-reference/voice/048": {
+      "original": "Takeshi Kusao and Masako Nozawa (JP)\nLaura Bailey and Kara Edwards (US)",
+      "text": "草尾毅、野沢雅子（日本）\nLaura Bailey、Kara Edwards（米国）"
+    },
+    "character-reference/voice/049": {
+      "original": "Takeshi Kusao and Masako Nozawa (JP)\nLaura Bailey and Kara Edwards (US)",
+      "text": "草尾毅、野沢雅子（日本）\nLaura Bailey、Kara Edwards（米国）"
+    },
+    "character-reference/voice/050": {
+      "original": "Takeshi Kusao and Masako Nozawa (JP)\nLaura Bailey and Kara Edwards (US)",
+      "text": "草尾毅、野沢雅子（日本）\nLaura Bailey、Kara Edwards（米国）"
+    },
+    "character-reference/voice/051": {
+      "original": "Ryo Horikawa and Masako Nozawa (JP)\nChristopher Sabat and Sean Schemmel (US)",
+      "text": "堀川りょう、野沢雅子（日本）\nChristopher Sabat、Sean Schemmel（米国）"
+    },
+    "character-reference/voice/052": {
+      "original": "Ryo Horikawa and Masako Nozawa (JP)\nChristopher Sabat and Sean Schemmel (US)",
+      "text": "堀川りょう、野沢雅子（日本）\nChristopher Sabat、Sean Schemmel（米国）"
+    },
+    "character-reference/voice/053": {
+      "original": "Ryo Horikawa and Masako Nozawa (JP)\nChristopher Sabat and Sean Schemmel (US)",
+      "text": "堀川りょう、野沢雅子（日本）\nChristopher Sabat、Sean Schemmel（米国）"
+    },
+    "character-reference/voice/054": {
+      "original": "Ryo Horikawa and Masako Nozawa (JP)\nChristopher Sabat and Sean Schemmel (US)",
+      "text": "堀川りょう、野沢雅子（日本）\nChristopher Sabat、Sean Schemmel（米国）"
+    },
+    "character-reference/voice/055": {
+      "original": "Daisuke Gori (JP)\nChris Rager (US)",
+      "text": "郷里大輔（日本）\nChris Rager（米国）"
+    },
+    "character-reference/voice/056": {
+      "original": "Yuko Minaguchi (JP)\nKara Edwards (US)",
+      "text": "皆口裕子（日本）\nKara Edwards（米国）"
+    },
+    "character-reference/voice/057": {
+      "original": "Yuko Minaguchi (JP)\nKara Edwards (US)",
+      "text": "皆口裕子（日本）\nKara Edwards（米国）"
+    },
+    "character-reference/voice/058": {
+      "original": "Yuji Mitsuya (JP)\nKent Williams (US)",
+      "text": "三ツ矢雄二（日本）\nKent Williams（米国）"
+    },
+    "character-reference/voice/059": {
+      "original": "Yuji Mitsuya (JP)\nKent Williams (US)",
+      "text": "三ツ矢雄二（日本）\nKent Williams（米国）"
+    },
+    "character-reference/voice/060": {
+      "original": "Mayumi Tanaka (JP)\nMike McFarland (US)",
+      "text": "田中真弓（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/061": {
+      "original": "Hikaru Midorikawa (JP)\nKyle Hebert (US)",
+      "text": "緑川光（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/062": {
+      "original": "Hiro Yuki (JP)\nJason Liebrecht (US)",
+      "text": "優希比呂（日本）\nJason Liebrecht（米国）"
+    },
+    "character-reference/voice/063": {
+      "original": "Yuko Minaguchi (JP)\nElise Baughman (US)",
+      "text": "皆口裕子（日本）\nElise Baughman（米国）"
+    },
+    "character-reference/voice/064": {
+      "original": "Atsushi Kisaichi (JP)\nSean Teague (US)",
+      "text": "私市淳（日本）\nSean Teague（米国）"
+    },
+    "character-reference/voice/065": {
+      "original": "Atsushi Kisaichi (JP)\nSean Teague (US)",
+      "text": "私市淳（日本）\nSean Teague（米国）"
+    },
+    "character-reference/voice/066": {
+      "original": "Hiroshi Masuoka (JP)\nMike McFarland (US)",
+      "text": "増岡弘（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/067": {
+      "original": "Hiroshi Masuoka (JP)\nMike McFarland (US)",
+      "text": "増岡弘（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/068": {
+      "original": "Osamu Saka (JP)\nChristopher Sabat (US)",
+      "text": "阪脩（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/069": {
+      "original": "Eiji Takemoto (JP)\nJerry Jewel (US)",
+      "text": "竹本英史（日本）\nJerry Jewel（米国）"
+    },
+    "character-reference/voice/070": {
+      "original": "Shozo Iizuka (JP)\nMike McFarland (US)",
+      "text": "飯塚昭三（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/071": {
+      "original": "Banjo Ginga (JP)\nChristopher Sabat (US)",
+      "text": "銀河万丈（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/072": {
+      "original": "Banjo Ginga (JP)\nChristopher Sabat (US)",
+      "text": "銀河万丈（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/073": {
+      "original": "Masako Nozawa (JP)\nSonny Strait (US)",
+      "text": "野沢雅子（日本）\nSonny Strait（米国）"
+    },
+    "character-reference/voice/074": {
+      "original": "Yasuhiko Kawazu (JP)\nSonny Strait (US)",
+      "text": "川津泰彦（日本）\nSonny Strait（米国）"
+    },
+    "character-reference/voice/075": {
+      "original": "Yuko Mita (JP)\nLinda Young (US)",
+      "text": "三田ゆう子（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/076": {
+      "original": "Yuko Mita (JP)\nLinda Young (US)",
+      "text": "三田ゆう子（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/077": {
+      "original": "Shigeru Chiba (JP)\nJustin Cook (US)",
+      "text": "千葉繁（日本）\nJustin Cook（米国）"
+    },
+    "character-reference/voice/078": {
+      "original": "Yasuhiko Kawazu (JP)\nJustin Cook (US)",
+      "text": "川津泰彦（日本）\nJustin Cook（米国）"
+    },
+    "character-reference/voice/079": {
+      "original": "Yusuke Numata (JP)\nJohn Burgmeier (US)",
+      "text": "沼田祐介（日本）\nJohn Burgmeier（米国）"
+    },
+    "character-reference/voice/080": {
+      "original": "Shozo Iizuka (JP)\nPhil Parsons (US)",
+      "text": "飯塚昭三（日本）\nPhil Parsons（米国）"
+    },
+    "character-reference/voice/081": {
+      "original": "Shozo Iizuka (JP)\nPhil Parsons (US)",
+      "text": "飯塚昭三（日本）\nPhil Parsons（米国）"
+    },
+    "character-reference/voice/082": {
+      "original": "Sho Hayami (JP)\nChristopher Sabat (US)",
+      "text": "速水奨（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/083": {
+      "original": "Sho Hayami (JP)\nChristopher Sabat (US)",
+      "text": "速水奨（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/084": {
+      "original": "Yukitoshi Hori (JP)\nChris Forbis (US)",
+      "text": "堀之紀（日本）\nChris Forbis（米国）"
+    },
+    "character-reference/voice/085": {
+      "original": "Yuji Machi (JP)\nKyle Hebert (US)",
+      "text": "真地勇志（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/086": {
+      "original": "Hideyuki Hori (JP)\nBrice Armstrong (US)",
+      "text": "堀秀行（日本）\nBrice Armstrong（米国）"
+    },
+    "character-reference/voice/087": {
+      "original": "Kenji Utsumi (JP)\nChristopher Sabat (US)",
+      "text": "内海賢二（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/088": {
+      "original": "Yukimasa Kishino (JP)\nChristopher Sabat (US)",
+      "text": "岸野幸正（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/089": {
+      "original": "Kazumi Tanaka (JP)\nChristopher Sabat (US)",
+      "text": "田中和実（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/090": {
+      "original": "Kozo Shioya (JP)\nBill Townsley (US)",
+      "text": "塩屋浩三（日本）\nBill Townsley（米国）"
+    },
+    "character-reference/voice/091": {
+      "original": "Ryusei Nakao (JP)\nLinda Young (US)",
+      "text": "中尾隆聖（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/092": {
+      "original": "Ryusei Nakao (JP)\nLinda Young (US)",
+      "text": "中尾隆聖（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/093": {
+      "original": "Ryusei Nakao (JP)\nLinda Young (US)",
+      "text": "中尾隆聖（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/094": {
+      "original": "Ryusei Nakao (JP)\nLinda Young (US)",
+      "text": "中尾隆聖（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/095": {
+      "original": "Ryusei Nakao (JP)\nLinda Young (US)",
+      "text": "中尾隆聖（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/096": {
+      "original": "Ryusei Nakao (JP)\nLinda Young (US)",
+      "text": "中尾隆聖（日本）\nLinda Young（米国）"
+    },
+    "character-reference/voice/097": {
+      "original": "Daisuke Gori (JP)\nBrad Jackson (US)",
+      "text": "郷里大輔（日本）\nBrad Jackson（米国）"
+    },
+    "character-reference/voice/098": {
+      "original": "Naoki Imamura (JP)\nJohn Burgmeier (US)",
+      "text": "今村直樹（日本）\nJohn Burgmeier（米国）"
+    },
+    "character-reference/voice/099": {
+      "original": "Naoki Imamura (JP)\nBill Townsley (US)",
+      "text": "今村直樹（日本）\nBill Townsley（米国）"
+    },
+    "character-reference/voice/100": {
+      "original": "Hikaru Midorikawa (JP)\nJeremy Inman (US)",
+      "text": "緑川光（日本）\nJeremy Inman（米国）"
+    },
+    "character-reference/voice/101": {
+      "original": "Shigeru Nakahara (JP)\nChuck Huber (US)",
+      "text": "中原茂（日本）\nChuck Huber（米国）"
+    },
+    "character-reference/voice/102": {
+      "original": "Miki Ito (JP)\nMeredith McCoy (US)",
+      "text": "伊藤美紀（日本）\nMeredith McCoy（米国）"
+    },
+    "character-reference/voice/103": {
+      "original": "Yukitoshi Hori (JP)\nPhillip Wilburn (US)",
+      "text": "堀之紀（日本）\nPhillip Wilburn（米国）"
+    },
+    "character-reference/voice/104": {
+      "original": "Koji Yada (JP)\nKent Williams (US)",
+      "text": "矢田耕司（日本）\nKent Williams（米国）"
+    },
+    "character-reference/voice/105": {
+      "original": "Norio Wakamoto (JP)\nDameon Clarke (US)",
+      "text": "若本規夫（日本）\nDameon Clarke（米国）"
+    },
+    "character-reference/voice/106": {
+      "original": "Norio Wakamoto (JP)\nDameon Clarke (US)",
+      "text": "若本規夫（日本）\nDameon Clarke（米国）"
+    },
+    "character-reference/voice/107": {
+      "original": "Norio Wakamoto (JP)\nDameon Clarke (US)",
+      "text": "若本規夫（日本）\nDameon Clarke（米国）"
+    },
+    "character-reference/voice/108": {
+      "original": "Norio Wakamoto (JP)\nDameon Clarke (US)",
+      "text": "若本規夫（日本）\nDameon Clarke（米国）"
+    },
+    "character-reference/voice/109": {
+      "original": "Hirotaka Suzuoki (JP)\nJustin Cook (US)",
+      "text": "鈴置洋孝（日本）\nJustin Cook（米国）"
+    },
+    "character-reference/voice/110": {
+      "original": "Joji Yanami (JP)\nBill Townsley (US)",
+      "text": "八奈見乗児（日本）\nBill Townsley（米国）"
+    },
+    "character-reference/voice/111": {
+      "original": "Ryuzaburo Otomo (JP)\nRick Robertson (US)",
+      "text": "大友龍三郎（日本）\nRick Robertson（米国）"
+    },
+    "character-reference/voice/112": {
+      "original": "Kozo Shioya (JP)\nJosh Martin (US)",
+      "text": "塩屋浩三（日本）\nJosh Martin（米国）"
+    },
+    "character-reference/voice/113": {
+      "original": "Kozo Shioya (JP)\nJustin Cook (US)",
+      "text": "塩屋浩三（日本）\nJustin Cook（米国）"
+    },
+    "character-reference/voice/114": {
+      "original": "Kozo Shioya (JP)\nJosh Martin (US)",
+      "text": "塩屋浩三（日本）\nJosh Martin（米国）"
+    },
+    "character-reference/voice/115": {
+      "original": "Kozo Shioya (JP)\nJosh Martin (US)",
+      "text": "塩屋浩三（日本）\nJosh Martin（米国）"
+    },
+    "character-reference/voice/116": {
+      "original": "Kozo Shioya (JP)\nJosh Martin (US)",
+      "text": "塩屋浩三（日本）\nJosh Martin（米国）"
+    },
+    "character-reference/voice/117": {
+      "original": "Kozo Shioya (JP)\nJosh Martin (US)",
+      "text": "塩屋浩三（日本）\nJosh Martin（米国）"
+    },
+    "character-reference/voice/118": {
+      "original": "Shigeru Chiba (JP)\nChuck Huber (US)",
+      "text": "千葉繁（日本）\nChuck Huber（米国）"
+    },
+    "character-reference/voice/119": {
+      "original": "Shigeru Chiba (JP)\nChuck Huber (US)",
+      "text": "千葉繁（日本）\nChuck Huber（米国）"
+    },
+    "character-reference/voice/120": {
+      "original": "Koji Nakata (JP)\nR. Bruce Elliot (US)",
+      "text": "中田浩二（日本）\nR. Bruce Elliot（米国）"
+    },
+    "character-reference/voice/121": {
+      "original": "Masako Nozawa (JP)\nChris Patton (US)",
+      "text": "野沢雅子（日本）\nChris Patton（米国）"
+    },
+    "character-reference/voice/122": {
+      "original": "Yasuhiko Kawazu (JP)\nChris Patton (US)",
+      "text": "川津泰彦（日本）\nChris Patton（米国）"
+    },
+    "character-reference/voice/123": {
+      "original": "Yusaku Yara (JP)\nBrice Armstrong (US)",
+      "text": "屋良有作（日本）\nBrice Armstrong（米国）"
+    },
+    "character-reference/voice/124": {
+      "original": "Yusaku Yara (JP)\nBrice Armstrong (US)",
+      "text": "屋良有作（日本）\nBrice Armstrong（米国）"
+    },
+    "character-reference/voice/125": {
+      "original": "Sho Hayami (JP)\nChristopher Sabat (US)",
+      "text": "速水奨（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/126": {
+      "original": "Ryusei Nakao (JP)\nAndrew Chandler (US)",
+      "text": "中尾隆聖（日本）\nAndrew Chandler（米国）"
+    },
+    "character-reference/voice/127": {
+      "original": "Ryusei Nakao (JP)\nAndrew Chandler (US)",
+      "text": "中尾隆聖（日本）\nAndrew Chandler（米国）"
+    },
+    "character-reference/voice/128": {
+      "original": "Ryusei Nakao (JP)\nAndrew Chandler (US)",
+      "text": "中尾隆聖（日本）\nAndrew Chandler（米国）"
+    },
+    "character-reference/voice/129": {
+      "original": "Moriya Endo (JP) Chuck Huber (US)",
+      "text": "遠藤守哉（日本）\nChuck Huber（米国）"
+    },
+    "character-reference/voice/130": {
+      "original": "Moriya Endo (JP) Chuck Huber (US)",
+      "text": "遠藤守哉（日本）\nChuck Huber（米国）"
+    },
+    "character-reference/voice/131": {
+      "original": "Bin Shimada (JP)\nVic Mignogna (US)",
+      "text": "島田敏（日本）\nVic Mignogna（米国）"
+    },
+    "character-reference/voice/132": {
+      "original": "Bin Shimada (JP)\nVic Mignogna (US)",
+      "text": "島田敏（日本）\nVic Mignogna（米国）"
+    },
+    "character-reference/voice/133": {
+      "original": "Bin Shimada (JP)\nVic Mignogna (US)",
+      "text": "島田敏（日本）\nVic Mignogna（米国）"
+    },
+    "character-reference/voice/134": {
+      "original": "Tomoko Maruo (JP)\nColleen Clinkenbeard (US)",
+      "text": "丸尾知子（日本）\nColleen Clinkenbeard（米国）"
+    },
+    "character-reference/voice/135": {
+      "original": "Tessho Genda (JP)\nBob Carter (US)",
+      "text": "玄田哲章（日本）\nBob Carter（米国）"
+    },
+    "character-reference/voice/136": {
+      "original": "Tessho Genda (JP)\nBob Carter (US)",
+      "text": "玄田哲章（日本）\nBob Carter（米国）"
+    },
+    "character-reference/voice/137": {
+      "original": "Tessho Genda (JP)\nJim Foronda (US)",
+      "text": "玄田哲章（日本）\nJim Foronda（米国）"
+    },
+    "character-reference/voice/138": {
+      "original": "Tessho Genda (JP)\nKent Williams (US)",
+      "text": "玄田哲章（日本）\nKent Williams（米国）"
+    },
+    "character-reference/voice/139": {
+      "original": "Shin Aomori (JP)\nRobert McCollum (US)",
+      "text": "青森伸（日本）\nRobert McCollum（米国）"
+    },
+    "character-reference/voice/140": {
+      "original": "Yusuke Numata (JP)\nMike McFarland (US)",
+      "text": "沼田祐介（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/141": {
+      "original": "Yusuke Numata (JP)\nMike McFarland (US)",
+      "text": "沼田祐介（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/142": {
+      "original": "Yusuke Numata (JP)\nMike McFarland (US)",
+      "text": "沼田祐介（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/143": {
+      "original": "Yusuke Numata (JP)\nMike McFarland (US)",
+      "text": "沼田祐介（日本）\nMike McFarland（米国）"
+    },
+    "character-reference/voice/144": {
+      "original": "Shigeru Nakahara (JP)\nChuck Huber (US)",
+      "text": "中原茂（日本）\nChuck Huber（米国）"
+    },
+    "character-reference/voice/145": {
+      "original": "Ken Yamaguchi (JP)\nJohn Burgmeier (US)",
+      "text": "山口健（日本）\nJohn Burgmeier（米国）"
+    },
+    "character-reference/voice/146": {
+      "original": "Hidekatsu Shibata (JP)\nBob Carter (US)",
+      "text": "柴田秀勝（日本）\nBob Carter（米国）"
+    },
+    "character-reference/voice/147": {
+      "original": "Hidekatsu Shibata (JP)\nChristopher Sabat (US)",
+      "text": "柴田秀勝（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/148": {
+      "original": "Chikao Otsuka (JP)\nKent Williams (US)",
+      "text": "大塚周夫（日本）\nKent Williams（米国）"
+    },
+    "character-reference/voice/149": {
+      "original": "Chikao Otsuka (JP)\nKent Williams (US)",
+      "text": "大塚周夫（日本）\nKent Williams（米国）"
+    },
+    "character-reference/voice/150": {
+      "original": "Toshio Furukawa (JP)\nSonny Strait (US)",
+      "text": "古川登志夫（日本）\nSonny Strait（米国）"
+    },
+    "character-reference/voice/151": {
+      "original": "Michihiro Ikemizu (JP)\nJustin Cook (US)",
+      "text": "池水通洋（日本）\nJustin Cook（米国）"
+    },
+    "character-reference/voice/152": {
+      "original": "Shigeru Chiba (JP)\nChuck Huber (US)",
+      "text": "千葉繁（日本）\nChuck Huber（米国）"
+    },
+    "character-reference/voice/153": {
+      "original": "Shigeru Chiba\nTessho Genda\nEiko Yamada (JP); Chuck Huber\nChris Cason\nColleen Clinkenbeard (US)",
+      "text": "千葉繁\n玄田哲章\n山田栄子（日本）\nChuck Huber\nChris Cason\nColleen Clinkenbeard（米国）"
+    },
+    "character-reference/voice/154": {
+      "original": "Ryusei Nakao (JP)\nDameon Clarke (US)",
+      "text": "中尾隆聖（日本）\nDameon Clarke（米国）"
+    },
+    "character-reference/voice/155": {
+      "original": "Takeshi Aono (JP)\nChristopher Sabat (US)",
+      "text": "青野武（日本）\nChristopher Sabat（米国）"
+    },
+    "character-reference/voice/156": {
+      "original": "Mami Koyama (JP)\nBrina Palencia (US)",
+      "text": "小山茉美（日本）\nBrina Palencia（米国）"
+    },
+    "character-reference/voice/157": {
+      "original": "Nakao Watanabe (JP)\nLaura Bailey (US)",
+      "text": "渡辺菜生子（日本）\nLaura Bailey（米国）"
+    },
+    "character-reference/voice/158": {
+      "original": "Hisao Egawa (JP)\nAndy Chandler (US)",
+      "text": "江川央生（日本）\nAndy Chandler（米国）"
+    },
+    "character-reference/voice/159": {
+      "original": "Masako Nozawa (JP)\nKyle Hebert (US)",
+      "text": "野沢雅子（日本）\nKyle Hebert（米国）"
+    },
+    "character-reference/voice/160": {
+      "original": "Kyle Hebert",
+      "text": "Kyle Hebert"
+    },
+    "options/setting/classic-mode": {
+      "original": "Classic Mode",
+      "text": "クラシックモード"
+    },
+    "options/help/classic-mode": {
+      "original": "Change the game to classical progress and mechanics.",
+      "text": "進行やシステムをクラシック仕様に切り替えます。"
+    },
+    "options/confirm/classic-on": {
+      "original": "Enable Classic Mode?\nYou cannot turn it off again.",
+      "text": "クラシックモードを有効にしますか？\n有効にすると元に戻せません。"
+    },
+    "controls/player1/help": {
+      "original": "Configure 1P controller.",
+      "text": "1Pのコントローラーを設定します。"
+    },
+    "controls/player2/help": {
+      "original": "Configure 2P controller.",
+      "text": "2Pのコントローラーを設定します。"
+    }
+  }
+}

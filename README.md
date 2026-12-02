@@ -336,7 +336,7 @@ Check the [**releases page**](https://github.com/ZenkaiPower/ZenkaiPower-Project
 - **North America - PlayStation 2** (**Required** `SLUS-21678`): Installs the base game.
 - **Europe - PlayStation 2** (Optional `SLES-54945`): Adds the official Spanish, German, French, and Italian translations and restores the game opening soundtrack.
 - **Europe - Wii** (Optional `RDSPAF`): Adds the Dragon Net Battle mode, exclusive to the Wii version. Required for playing LAN or online.
-- **Japan - PlayStation 2** (Optional `SLPS-25815`): Adds the option to toggle exclusive content from the Japanese version, Sparking! METEOR, including title screen artwork, anime soundtrack, and more.
+- **Japan - PlayStation 2** (Optional `SLPS-25815`): Adds Japanese to Language Selection and imports Sparking! METEOR content, including title screen artwork and the anime soundtrack. Reimport the Japanese disc if you installed it before Japanese language support was added.
 
 ## Licenses
 

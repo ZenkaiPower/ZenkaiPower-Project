@@ -17,7 +17,7 @@ def read_data(path):
                 candidates.append((parent.parent / 'game-skills.pak', relative[len('translations/skills/'):]))
     for parent in parents:
         relative = path.relative_to(parent).as_posix()
-        if relative.startswith(('soundtrack/meteor/', 'title/sparking-meteor.bin', 'disc/DATA/ZS3JP')):
+        if relative.startswith(('pzs3jp1/', 'soundtrack/meteor/', 'title/sparking-meteor.bin', 'disc/DATA/ZS3JP')):
             candidates.append((parent / 'sparking-meteor.pak', relative))
     for parent in parents:
         if parent.name in ('disc', 'game-text', 'game-info', 'fonts', 'dragon-net-battle', 'translations'):

@@ -9,6 +9,8 @@ Each output PNG is a decoded game texture. By default, labels are rendered by
 port/src/gs/menu_text.c. With --before-replacement, export one untouched crop
 per labels.json entry, using that entry's exact x/y/width/height replacement box.
 Crop filenames use the entry ID, with '/' changed to '__'.
+Use --japanese for crops from the installed Japanese disc, or --japanese-iso
+to read them from SLPS-25815 directly. Both modes use the USA label layout.
 """
 import argparse
 import ctypes
@@ -27,6 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'port/tools'))
 import menu_font
 from data_package import read_data
+from extract_jp import afs_entry, iso_file
 
 LABEL_FILES = (5, 448, 449, 450, 451, 452, 453, 459, 460, 461, 463, 472, 475, 476)
 EU_BANK = {'en': 0, 'es': 1, 'de': 2, 'fr': 3, 'it': 4}
@@ -112,7 +115,8 @@ def load_renderer(locale, catalog_path, labels_tsv, fonts_dir, temp_root):
     return lib
 
 
-def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows, labels_tsv, temp_root, before_replacement):
+def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows, labels_tsv, temp_root,
+                  before_replacement, japanese_disc=None):
     old_env = {key: os.environ.get(key) for key in ('ZENKAIPOWER_MENU_FONT', 'ZENKAIPOWER_FONTS', 'ZENKAIPOWER_MENU_LANG', 'ZENKAIPOWER_DATA')}
     os.environ['ZENKAIPOWER_DATA'] = str(data_root.resolve())
     renderer = None
@@ -128,11 +132,13 @@ def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows
         libc.free.argtypes = [ctypes.c_void_p]
     output.mkdir(parents=True, exist_ok=True)
     by_hash = {}
+    label_sizes = set()
     for row in label_rows:
         try:
             if not row.get('enabled', True):
                 continue
             by_hash.setdefault(int(row['hash'], 16), []).append(row)
+            label_sizes.add((row.get('texture_width'), row.get('texture_height')))
         except (KeyError, ValueError):
             continue
     manifest = {}
@@ -151,7 +157,7 @@ def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows
             if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > width or y + h > height:
                 continue
             # A localized disc word can be wider than its English source box. If the
-            # EU/USA pixel difference continues immediately left of the box, include
+            # localized/USA pixel difference continues immediately left of the box, include
             # that overflow so the source crop does not cut the first localized glyph.
             left = x
             blank = 0
@@ -170,17 +176,31 @@ def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows
             manifest[label_id] = name
             count += 1
 
-    def walk_pair(usa, localized, prefix, depth=0):
-        """Follow the same archive path in USA and EU banks; crop EU text at USA label coordinates."""
+    def walk_pair(usa, localized, depth=0):
+        """Follow matching archive paths and crop at the USA label coordinates."""
         if is_texture_file(usa) and is_texture_file(localized):
             try:
                 n = u32(usa)
-                eu_n = u32(localized)
+                localized_n = u32(localized)
             except struct.error:
                 return
-            if n != eu_n or not 0 < n <= 64:
+            if n != localized_n or not 0 < n <= 64:
                 return
+            usa_table = u32(usa, 4) * 4
+            localized_table = u32(localized, 4) * 4
             for tex_index in range(n):
+                try:
+                    tex0 = struct.unpack_from('<Q', usa, usa_table + tex_index * 64 + 48)[0]
+                    local_tex0 = struct.unpack_from('<Q', localized, localized_table + tex_index * 64 + 48)[0]
+                except struct.error:
+                    continue
+                if ((tex0 ^ local_tex0) >> 26) & 255:
+                    continue
+                width, height = 1 << ((tex0 >> 26) & 15), 1 << ((tex0 >> 30) & 15)
+                if japanese and not label_sizes.intersection(
+                    ((width, height), (width, None), (None, height), (None, None))
+                ):
+                    continue
                 for palette_index in range(n):
                     try:
                         original = menu_font.texture(usa, tex_index, palette_index)
@@ -190,9 +210,6 @@ def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows
                         if not rows:
                             continue
                         translated = menu_font.texture(localized, tex_index, palette_index)
-                        entry = usa[u32(usa, 4) * 4 + tex_index * 64:][:64]
-                        tex0 = struct.unpack_from('<Q', entry, 48)[0]
-                        width, height = 1 << ((tex0 >> 26) & 15), 1 << ((tex0 >> 30) & 15)
                     except (IndexError, struct.error, ValueError):
                         continue
                     if translated is not None and len(translated) == width * height * 4:
@@ -202,9 +219,9 @@ def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows
         if n == 0 or table_count(localized) != n or depth >= 5:
             return
         for index in range(1, n + 1):
-            usa_child, eu_child = part(usa, index), part(localized, index)
-            if usa_child and eu_child:
-                walk_pair(usa_child, eu_child, f'{prefix}-s{index:03d}', depth + 1)
+            usa_child, localized_child = part(usa, index), part(localized, index)
+            if usa_child and localized_child:
+                walk_pair(usa_child, localized_child, depth + 1)
 
     def walk(blob, prefix, depth=0):
         nonlocal count
@@ -255,17 +272,32 @@ def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows
                 walk(child, f'{prefix}-s{index:03d}', depth + 1)
 
     bank = EU_BANK.get(locale)
-    if before_replacement and bank is None:
-        raise ValueError(f'No matching European texture bank for locale {locale!r}; supported: {", ".join(EU_BANK)}')
+    japanese = locale == 'ja'
+    if before_replacement and bank is None and not japanese:
+        raise ValueError(f'No matching texture bank for locale {locale!r}; supported: ja, {", ".join(EU_BANK)}')
     for archive in LABEL_FILES:
         blob = menu_font.read_data_entry(data_root, 'pzs3us1', archive)
         sections = table_count(blob)
+        if japanese and before_replacement:
+            if japanese_disc:
+                entry = archive if archive == 5 else archive - 1
+                localized = afs_entry(japanese_disc, 'DATA/PZS3JP1.AFS', entry, 16 << 20)
+            else:
+                localized = read_data(data_root / 'pzs3jp1' / f'{archive:05d}.bin')
+            if sections == 0:
+                try:
+                    usa_member, localized_member = menu_font.unpack(blob), menu_font.unpack(localized)
+                except (ValueError, IndexError, struct.error):
+                    continue
+                walk_pair(usa_member, localized_member)
+                continue
         if sections == 0:
             continue
         if before_replacement:
-            eu_entry = 5 + bank if archive == 5 else 451 + (archive - 448) + bank * 31
-            eu_blob = menu_font.read_data_entry(data_root, 'pzs3eu1', eu_entry)
-            if table_count(eu_blob) != sections:
+            if not japanese:
+                entry = 5 + bank if archive == 5 else 451 + (archive - 448) + bank * 31
+                localized = menu_font.read_data_entry(data_root, 'pzs3eu1', entry)
+            if table_count(localized) != sections:
                 continue
         for section_index in range(1, sections + 1):
             member = part(blob, section_index)
@@ -276,15 +308,17 @@ def export_locale(locale, catalog_path, data_root, output, fonts_dir, label_rows
                     continue
             prefix = f'pzs3us1-{archive:05d}-m{section_index:03d}'
             if before_replacement:
-                eu_member = part(eu_blob, section_index)
+                localized_member = part(localized, section_index)
                 if archive != 5:
                     try:
-                        eu_member = menu_font.unpack(eu_member)
+                        localized_member = menu_font.unpack(localized_member)
                     except (ValueError, IndexError, struct.error):
                         continue
-                walk_pair(member, eu_member, prefix)
+                walk_pair(member, localized_member)
             else:
                 walk(member, prefix)
+    if japanese and before_replacement and not manifest:
+        raise ValueError('No Japanese label crops matched the installed USA layout.')
     (output / 'labels.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if before_replacement:
         count = len(manifest)
@@ -305,16 +339,34 @@ def main():
     parser.add_argument('--all', action='store_true', help='export each *.json in --translations')
     parser.add_argument('--fonts', type=pathlib.Path, default=ROOT / 'port/third_party/fonts')
     parser.add_argument('--before-replacement', action='store_true', help='save source textures before native font replacement')
+    japanese = parser.add_mutually_exclusive_group()
+    japanese.add_argument('--japanese', action='store_true', help='crop original labels from the installed Japanese PS2 disc')
+    japanese.add_argument('--japanese-iso', type=pathlib.Path, help='crop original labels from SLPS-25815 directly')
     parser.add_argument('--output', type=pathlib.Path, default=ROOT / 'port/build/native-label-textures')
     args = parser.parse_args()
     data_root = menu_font.resolve_data_root(args.data)
     if args.labels:
         labels_data = args.labels.read_bytes()
-        labels_tsv = read_data(args.labels.with_name('labels.tsv'))
+        labels_path = args.labels
     else:
-        labels_data = read_data(data_root / 'game-text' / 'labels.json')
-        labels_tsv = read_data(data_root / 'game-text' / 'labels.tsv')
+        labels_path = data_root / 'game-text' / 'labels.json'
+        labels_data = read_data(labels_path)
     layout = json.loads(labels_data.decode('utf-8'))
+    if args.japanese or args.japanese_iso:
+        try:
+            if args.japanese_iso:
+                with args.japanese_iso.open('rb') as disc:
+                    if iso_file(disc, 'SLPS_258.15') is None:
+                        raise ValueError('Expected the Japanese PS2 disc (SLPS-25815).')
+                    export_locale('ja', None, data_root, args.output / 'ja', args.fonts,
+                                  layout.get('labels', []), None, None, True, disc)
+            else:
+                export_locale('ja', None, data_root, args.output / 'ja', args.fonts,
+                              layout.get('labels', []), None, None, True)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f'Japanese label export failed: {exc}') from exc
+        return
+    labels_tsv = None if args.before_replacement else read_data(labels_path.with_name('labels.tsv'))
     source = args.translations
     catalogs = sorted(source.glob('*.json')) if args.all else [source]
     if not catalogs:

@@ -29,7 +29,7 @@ public final class LauncherActivity extends Activity {
         "Required: installs the base game.",
         "Optional: official Spanish, German, French and Italian translations, and the opening soundtrack.",
         "Optional: Dragon Net Battle, required for LAN and online modes.",
-        "Optional: Japanese title artwork, anime soundtrack and other Sparking! METEOR content."
+        "Optional: Japanese text, title artwork, anime soundtrack and other Sparking! METEOR content."
     };
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Button[] discs = new Button[4];

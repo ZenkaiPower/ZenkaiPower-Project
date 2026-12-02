@@ -9,7 +9,9 @@
  */
 #include "common.h"
 #ifdef PORT
+#include <stddef.h>
 #include "menu/ui_text_filter.h"
+#include "sys/heap.h"
 #endif
 #include "battle/pause_text_style.h"
 #include "battle/col_b.h"
@@ -214,11 +216,66 @@ void Font_Init(s32 unused) {
     Font_InitEx(unused, 0x78);
 }
 
+#ifdef PORT
+static u32 *sJapaneseFontBoot;
+static s32 sJapaneseFontAttempted;
+
+/* The USA boot resource lacks the Japanese glyph sets. Bind the seven native
+   font slots before measuring or drawing translated text. */
+static void Font_LoadJapanese(void) {
+    extern const char *MenuTranslation_Locale(void);
+    extern long Port_FileSize(const char *rel);
+    extern size_t Port_FileReadAt(const char *rel, long offset, void *buf, size_t bytes);
+    const char *locale;
+    const char *path = "pzs3jp1/00004.bin";
+    long size;
+    u32 *boot;
+    s32 i;
+    if (sJapaneseFontAttempted || !gFontSlots) return;
+    locale = MenuTranslation_Locale();
+    if (!locale || locale[0] != 'j' || locale[1] != 'a' || locale[2]) return;
+    sJapaneseFontAttempted = 1;
+    size = Port_FileSize(path);
+    if (size < 40 || size > 2 * 1024 * 1024) return;
+    boot = Heap_Alloc((s32)size, 0x20, 0, HEAP_ANY);
+    if (!boot) return;
+    if (Port_FileReadAt(path, 0, boot, (size_t)size) != (size_t)size || boot[0] < FONT_SLOT_COUNT)
+        goto invalid;
+    for (i = 1; i <= FONT_SLOT_COUNT; i++) {
+        u32 first = boot[i], last = boot[i + 1], bytes;
+        FontData *font;
+        u32 *texture;
+        if (first < 40 || (first & 3) || last > (u32)size || last < first || last - first < 0x40)
+            goto invalid;
+        bytes = last - first;
+        font = (FontData *)((u8 *)boot + first);
+        if (((u32)font->tex & 3) || (u32)font->tex > bytes - 0x40 ||
+            ((u32)font->glyphs & 1) || (u32)font->glyphs > bytes ||
+            font->glyphCount <= 0 || (u32)font->glyphCount > (bytes - (u32)font->glyphs) / sizeof(FontGlyph))
+            goto invalid;
+        texture = (u32 *)((u8 *)font + (u32)font->tex);
+        if (texture[0] > bytes || texture[2] > bytes - texture[0] ||
+            texture[1] > bytes || texture[3] > bytes - texture[1])
+            goto invalid;
+    }
+    sJapaneseFontBoot = boot;
+    for (i = 0; i < FONT_SLOT_COUNT; i++) {
+        Font_SetFont(i, (FontData *)((u8 *)boot + boot[i + 1]));
+    }
+    return;
+invalid:
+    Heap_Free(boot);
+}
+#endif
+
 /* Resets cursor and style, allocates the slots, stacks and command queue, binds the two fonts of the boot file. */
 void Font_InitEx(s32 unused, s32 maxCmds) {
     u32 *boot;
 
     gFontReady = 1;
+#ifdef PORT
+    sJapaneseFontAttempted = 0;
+#endif
     gFontEnabled = 1;
     gFontCursor.homeX = 16;
     gFontCursor.homeY = 16;
@@ -261,6 +318,12 @@ void Font_InitEx(s32 unused, s32 maxCmds) {
 
 /* Frees everything Font_InitEx allocated. */
 void Font_Term(void) {
+#ifdef PORT
+    if (sJapaneseFontBoot) {
+        Heap_Free(sJapaneseFontBoot);
+        sJapaneseFontBoot = NULL;
+    }
+#endif
     if (gFontSlots != NULL) {
         Heap_Free(gFontSlots);
         gFontSlots = NULL;
@@ -308,6 +371,9 @@ void Font_Flush(s32 first) {
     s32 i;
 
     if (gFontReady && gFontEnabled && first < gFontCmdCount) {
+#ifdef PORT
+        Font_LoadJapanese();
+#endif
         slot = gFontSlots;
         for (i = 0; i < FONT_SLOT_COUNT; i++, slot++) {
             if (slot->data != NULL) {
@@ -1023,6 +1089,7 @@ FontGlyph *Font_FindGlyph(u16 ch, FontSlot **slotOut) {
 
 #ifdef PORT
     if (Port_UiTextHiddenSymbol(ch)) return NULL;
+    Font_LoadJapanese();
 #endif
     for (i = 0; i < FONT_SLOT_COUNT; i++, slot++) {
         if (slot->data != NULL) {

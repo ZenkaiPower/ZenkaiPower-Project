@@ -2148,7 +2148,7 @@ int MenuLabels_Art(const char *dataDir, int bank, char *why, size_t whyLen) {
 
     memset(&b, 0, sizeof(b));
     snprintf(why, whyLen, "out of memory");
-    if (c == NULL || bank < 1 || bank > 4) {
+    if (c == NULL || bank < 1 || bank > 5) {
         goto done;
     }
     if (ml_read_disc(c, dataDir, 0) != MENU_LABELS_MADE) {
@@ -2159,7 +2159,7 @@ int MenuLabels_Art(const char *dataDir, int bank, char *why, size_t whyLen) {
        Story saga and episode captions also live in the remaining menu packs. */
     for (f = 0; f < 32; f++) {
         int number = f == 0 ? 5 : 447 + f;
-        int entry = number == 5 ? 5 + bank : 451 + (number - 448) + bank * 31;
+        int entry = bank == 5 ? number : number == 5 ? 5 + bank : 451 + (number - 448) + bank * 31;
         int known;
         /* These whole-file battle packs use the runtime font/translation catalog,
            rather than the banked menu artwork replacement walker. */
@@ -2187,7 +2187,7 @@ int MenuLabels_Art(const char *dataDir, int bank, char *why, size_t whyLen) {
             fclose(fp);
             usa.p = bytes; usa.n = (size_t)size;
         }
-        snprintf(path, sizeof(path), "%s/pzs3eu1/%05d.bin", dataDir, entry);
+        snprintf(path, sizeof(path), "%s/%s/%05d.bin", dataDir, bank == 5 ? "pzs3jp1" : "pzs3eu1", entry);
         fp = Port_PackFopen(path, "rb");
         if (!fp && known == ML_FILES) continue;
         if (fp == NULL || fseek(fp, 0, SEEK_END) != 0 || (size = ftell(fp)) < 12 || size > 64L * 1024 * 1024 ||

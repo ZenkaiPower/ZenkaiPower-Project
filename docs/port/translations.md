@@ -104,6 +104,20 @@ independently when it has no matching translation.
 rebuilding `labels.tsv`. Layout and style changes are described in
 [Menu fonts](menu_font.md).
 
+To use the original Japanese labels as a reference, run the native label
+exporter with Pillow installed and point it at your installation:
+
+```powershell
+python port/tools/export_native_label_textures.py --data ./gamedata --japanese
+```
+
+Use `--japanese-iso /path/to/SLPS-25815.iso` in place of `--japanese`
+to read the Japanese disc image directly. Both modes use the installed USA
+data and its generated `game-text/labels.json` to identify labels. Output is
+written to `port/build/native-label-textures/ja/` by default. Each PNG shows
+a crop of the Japanese texture, and the output `labels.json` maps label IDs
+to filenames for manual transcription.
+
 **Game UI:** `ui/en.json` lists text found in the extracted game tables. Copy
 it to `ui/<locale>.json`, keep each ID and `original`, and translate `text`.
 Repeated English phrases can have separate IDs because they occur in

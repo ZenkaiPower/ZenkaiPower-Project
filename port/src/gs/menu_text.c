@@ -482,6 +482,8 @@ static void menu_text_dirs(void) {
                 fprintf(stderr, made > 0 ? "zenkaipower: European disc: %s (%ld ms)\n" : "zenkaipower: European disc: no languages: %s (%ld ms)\n", why,
                         (long)((b.tv_sec - a.tv_sec) * 1000 + (b.tv_nsec - a.tv_nsec) / 1000000));
             }
+            if (UiText_JapaneseOnStartup(sLabelDir) < 0)
+                fprintf(stderr, "zenkaipower: could not generate Japanese text from the installed SLPS-25815 archives\n");
         }
     }
     if (MenuTranslation_BootPending()) {
@@ -709,13 +711,29 @@ int MenuText_FontId(int choice) {
     return r;
 }
 
+/* Called with sLock held after menu_text_fonts(). */
+static int japanese_font_choice(int role) {
+    const char *locale = MenuTranslation_Locale();
+    const char *file = role == FONT_DIALOGUE ? "mplus-rounded-1c/MPLUSRounded1c-Medium.ttf" :
+                                             "mochiy-pop-one/MochiyPopOne-Regular.ttf";
+    int i;
+    if (locale == NULL || strcmp(locale, "ja")) return 0;
+    for (i = 0; i < sFontCount; i++) {
+        if (sFonts[i].uses[role] && !strcmp(sFonts[i].file, file))
+            return i + 1;
+    }
+    return 0;
+}
+
 int MenuText_FirstFontId(int setting) {
     static const int roles[] = {FONT_MENU, FONT_DIALOGUE, FONT_BATTLE};
-    int i, id = 0;
+    int i, choice, id = 0;
     if (setting < MENU_TEXT_MENU || setting > MENU_TEXT_BATTLE) return 0;
     pthread_mutex_lock(&sLock);
     menu_text_fonts();
-    for (i = 0; i < sFontCount; i++) if (sFonts[i].uses[roles[setting]]) { id = sFonts[i].id; break; }
+    choice = japanese_font_choice(roles[setting]);
+    if (choice) id = font_id(choice);
+    else for (i = 0; i < sFontCount; i++) if (sFonts[i].uses[roles[setting]]) { id = sFonts[i].id; break; }
     pthread_mutex_unlock(&sLock);
     return id;
 }
@@ -793,7 +811,7 @@ static MenuLabel sLabels[MENU_TEXT_MAX], sNameStyles[3];
 static int sCount, sLabelsLoaded;
 static volatile uint32_t sCatalogEpoch; /* a newly made catalog changes cached texture classification */
 static volatile int sFontChoice, sBattleChoice;
-static Face sFont, sBattleFont, sPauseFont;
+static Face sFont, sBattleFont, sPauseFont, sInfinityFont;
 static struct { int width, height; } sSizes[32]; /* the sizes of the textures that have labels */
 static int sSizeCount;
 static struct RowCache { int label, scale; unsigned used; Row row; } sRows[ROW_CACHE_MAX];
@@ -1033,9 +1051,13 @@ void MenuText_SetBattleFont(int choice) {
 }
 
 void MenuText_SetBattleFontId(int id) {
+    int choice, japanese;
     pthread_mutex_lock(&sLock);
-    set_battle_font(font_by_id(id));
-    sWantedBattleId = sBattleChoice == 0 ? id : 0;
+    choice = font_by_id(id);
+    japanese = japanese_font_choice(FONT_BATTLE);
+    if (japanese) choice = japanese;
+    set_battle_font(choice);
+    sWantedBattleId = sBattleChoice == 0 ? (japanese ? font_id(japanese) : id) : 0;
     pthread_mutex_unlock(&sLock);
 }
 
@@ -1060,9 +1082,13 @@ void MenuText_SetFont(int choice) {
 /* (The settings window sets "Original" while the list is awaited, having nothing else to offer: that does not
    take back what the settings file asked for.) */
 void MenuText_SetFontId(int id) {
+    int choice, japanese;
     pthread_mutex_lock(&sLock);
-    set_font(font_by_id(id));
-    sWantedId = sFontChoice == 0 ? id : 0;
+    choice = font_by_id(id);
+    japanese = japanese_font_choice(FONT_MENU);
+    if (japanese) choice = japanese;
+    set_font(choice);
+    sWantedId = sFontChoice == 0 ? (japanese ? font_id(japanese) : id) : 0;
     pthread_mutex_unlock(&sLock);
 }
 
@@ -1121,8 +1147,9 @@ static void art_prepare(void) {
     started = 1;
     for (k = 0; k < 4 && strcmp(locale, kBanks[k]) != 0; k++) {
     }
-    snprintf(path, sizeof(path), "%s/pzs3eu1/00005.bin", sDataDir);
-    if (k == 4 || !file_there(path)) {
+    if (k == 4 && strcmp(locale, "ja")) return;
+    snprintf(path, sizeof(path), "%s/%s/00005.bin", sDataDir, k == 4 ? "pzs3jp1" : "pzs3eu1");
+    if (!file_there(path)) {
         return;
     }
     sArtBank = k + 1;
@@ -1206,6 +1233,7 @@ void MenuText_BootLanguageChosen(void) {
     pthread_mutex_unlock(&sLock);
     MenuText_SetFontId(Port_Setting("menu_font_id", MenuText_FirstFontId(MENU_TEXT_MENU)));
     MenuText_SetBattleFontId(Port_Setting("battle_font_id", MenuText_FirstFontId(MENU_TEXT_BATTLE)));
+    MenuText_SetSharedFontId(Port_Setting("text_font_id", MenuText_FirstFontId(MENU_TEXT_DIALOGUE)));
 }
 
 /* Decode strictly, skipping characters absent from the selected font. Malformed UTF-8 keeps the original row. */
@@ -1277,7 +1305,9 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
     Ink *ink;
     /* (the font asked for: the Menu font for the menus' labels, the PC screens' own for their headings; drawing
        those from sFont, which is empty while the Menu font is "Original", read outside the font's file) */
-    const Face *face = label->fontFace == 2 ? &sPauseFont : label->fontFace == 1 ? &sBattleFont : font;
+    const Face *face = label->fontFace == 2 ?
+        (sFont.data && japanese_font_choice(FONT_MENU) ? &sFont : &sPauseFont) :
+        label->fontFace == 1 ? &sBattleFont : font;
     int glyphs[256], len;
     int i, x, y, c, advance, bearing, previous = 0, width = 0, ok = 0;
     int w = label->rowWidth * resolution, h = label->rowHeight * resolution, count;
@@ -1295,11 +1325,19 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
     float cap = label->cap * resolution;
     float available = w - (2 * label->margin + 2 * padding) * resolution;
 
-    if (label->fontFace == 2 && !sPauseFont.data) {
+    if (face == &sPauseFont && !sPauseFont.data) {
         char path[1400];
         snprintf(path, sizeof(path), "%s/metropolis/Metropolis-Bold.ttf", sFontDir);
         if (face_open(&sPauseFont, path) != NULL) { return 0; }
         fprintf(stderr, "zenkaipower: pause menu font: Metropolis Bold\n");
+    }
+    if (!strcmp(label->text, "\xE2\x88\x9E") && japanese_font_choice(FONT_MENU)) {
+        if (!sInfinityFont.data) {
+            char path[1400];
+            snprintf(path, sizeof(path), "%s/anton/Anton-Regular.ttf", sFontDir);
+            face_open(&sInfinityFont, path);
+        }
+        if (sInfinityFont.data) face = &sInfinityFont;
     }
     len = menu_text_codes(face, label->text, glyphs);
     if (border < 1) { border = 1; }
@@ -1980,8 +2018,11 @@ void MenuText_SetSharedFont(int choice) {
 }
 
 void MenuText_SetSharedFontId(int id) {
+    int choice, japanese;
     pthread_mutex_lock(&sLock);
-    set_shared_font(font_by_id(id));
+    choice = font_by_id(id);
+    japanese = japanese_font_choice(FONT_DIALOGUE);
+    set_shared_font(japanese ? japanese : choice);
     pthread_mutex_unlock(&sLock);
 }
 
@@ -2059,14 +2100,35 @@ void MenuText_RegisterGlyphs(int tbp, int cbp, const void *glyphs, int count, in
     pthread_mutex_unlock(&sLock);
 }
 
+static void shared_glyph_scales(const SharedSheet *sheet, float *latinScale, float *japaneseScale) {
+    int glyph, x0, y0, x1, y1;
+    *latinScale = *japaneseScale = (float)sheet->cap / sSharedFont.capUnits;
+    if (sSharedChoice != japanese_font_choice(FONT_DIALOGUE)) return;
+    /* Leave room for the text outline between consecutive lines in Japanese dialogue. */
+    *latinScale *= 0.88f;
+    *japaneseScale = *latinScale;
+    /* Use the ink height of 日 as a reference so the font's CJK em matches its Latin capitals. */
+    glyph = face_glyph(&sSharedFont, 0x65E5);
+    if (glyph && stbtt_GetGlyphBox(&sSharedFont.info, glyph, &x0, &y0, &x1, &y1) && y1 > y0)
+        *japaneseScale *= (float)sSharedFont.capUnits / (y1 - y0);
+}
+
+static int shared_is_japanese(unsigned code) {
+    return (code >= 0x3040 && code <= 0x30FF) ||
+           (code >= 0x3400 && code <= 0x9FFF) ||
+           (code >= 0xF900 && code <= 0xFAFF) ||
+           (code >= 0xFF66 && code <= 0xFF9F);
+}
+
 /* Each plane gets its own packed atlas. Padding follows the selected font's actual bounds, so
    descenders and accents fit without changing the cap height or borrowing pixels from the next glyph. */
 static SharedLayout *menu_text_shared_layout(SharedSheet *sheet, int plane, int width, int height) {
     SharedLayout *layout = &sSharedLayouts[sheet - sSharedSheets][plane];
     int i, x = 1, y = 1, rowHeight = 0, bottom = 1;
-    float sy = (float)sheet->cap / sSharedFont.capUnits;
+    float latinScale, japaneseScale;
     if (layout->rects && layout->choice == sSharedChoice && layout->cap == sheet->cap &&
         layout->baseline == sheet->baseline && layout->width == width && layout->sourceHeight == height) { return layout; }
+    shared_glyph_scales(sheet, &latinScale, &japaneseScale);
     free(layout->rects); memset(layout, 0, sizeof(*layout));
     layout->rects = calloc((size_t)sheet->count, sizeof(*layout->rects));
     if (!layout->rects) { return NULL; }
@@ -2078,6 +2140,7 @@ static SharedLayout *menu_text_shared_layout(SharedSheet *sheet, int plane, int 
         if (((g->u >> 15) | ((g->v >> 15) << 1)) != plane || !w || !h || gx+w > width || gy+h > height || w + 2 > width) { continue; }
         glyph = face_glyph(&sSharedFont, g->code);
         if (glyph && stbtt_GetGlyphBox(&sSharedFont.info, glyph, &x0, &y0, &x1, &y1) && x1 > x0 && y1 > y0) {
+            float sy = shared_is_japanese(g->code) ? japaneseScale : latinScale;
             int top = (int)floorf(sheet->baseline - y1 * sy);
             int end = (int)ceilf(sheet->baseline - y0 * sy);
             r->top = top < 0 ? -top : 0; r->bottom = end > h ? end-h : 0;
@@ -2107,6 +2170,7 @@ static uint8_t *menu_text_glyphs(const uint8_t *rgba, int width, int height, int
     uint8_t *result = NULL;
     SharedLayout *layout;
     int i, plane, rw, rh, changed = 0;
+    float latinScale, japaneseScale;
     if (!sSharedChoice || !rgba || width < 1 || width > 1024 || height < 1 || height > 1024 ||
         scale < 1 || scale > 8 || !outWidth || !outHeight) { return NULL; }
     sheet = shared_sheet(tbp, cbp);
@@ -2139,6 +2203,7 @@ static uint8_t *menu_text_glyphs(const uint8_t *rgba, int width, int height, int
     rw = width * scale; rh = layout->height * scale;
     result = calloc((size_t)rw * rh, 4);
     if (!result) { return NULL; }
+    shared_glyph_scales(sheet, &latinScale, &japaneseScale);
     for (i = 0; i < sheet->count; i++) {
         SharedGlyph *g = &sheet->glyphs[i];
         SharedRect *r = &layout->rects[i];
@@ -2166,7 +2231,7 @@ static uint8_t *menu_text_glyphs(const uint8_t *rgba, int width, int height, int
             }
         }
         if (!maxAlpha || left == w) { continue; }
-        sy = (float)sheet->cap * scale / sSharedFont.capUnits;
+        sy = (shared_is_japanese(g->code) ? japaneseScale : latinScale) * scale;
         /* Keep the game's advance width. Only compress a glyph when its ink exceeds its original cell. */
         sx = fminf(sy, (float)((w-left) * scale) / (bx1 - bx0));
         bitmap = face_bitmap(&sSharedFont, glyph, sx, sy, 0.0f, 0.0f, &bw, &bh, &ox, &oy);
@@ -2233,6 +2298,7 @@ int MenuText_MapGlyph(int tbp, int cbp, int width, int height,
    two kinds keeps its own copy of its font, opened when first needed and again when the setting changes. */
 static Face sLineFace[2];
 static Face sHudNameFace;
+static Face sJapaneseNameFace;
 static int sLineChoice[2];       /* the font in sLineFace (0: none) */
 static uint32_t sLineGeneration; /* changes when one of the two changes */
 
@@ -2255,6 +2321,8 @@ static int line_choice(int kind) {
 static Face *line_face(int kind) {
     int tries;
     if (kind == 2) {
+        menu_text_fonts();
+        if (japanese_font_choice(FONT_DIALOGUE)) return line_face(1);
         if (!sHudNameFace.data && face_open(&sHudNameFace, "fonts/anton/Anton-Regular.ttf") != NULL) return NULL;
         return &sHudNameFace;
     }
@@ -2302,6 +2370,15 @@ static int line_layout(int kind, const char *text, int cap, int pad, uint8_t **o
     unsigned c;
 
     if (f == NULL || text == NULL || cap < 4 || cap > 256 || pad < 0 || pad > 64) { return 0; }
+    if (kind == 0 && !strcmp(text, MENU_TRANSLATION_JAPANESE_NAME) &&
+        (!face_glyph(f, 0x65E5) || !face_glyph(f, 0x672C) || !face_glyph(f, 0x8A9E))) {
+        if (!sJapaneseNameFace.data) {
+            char path[1400];
+            snprintf(path, sizeof(path), "%s/mplus-rounded-1c/MPLUSRounded1c-Medium.ttf", sFontDir);
+            face_open(&sJapaneseNameFace, path);
+        }
+        if (sJapaneseNameFace.data) f = &sJapaneseNameFace;
+    }
     scale = (float)cap / (float)f->capUnits;
     while (*p && count < LINE_CHARS) {
         if (Port_UiTextSkipSpace8(p)) { p++; continue; }
