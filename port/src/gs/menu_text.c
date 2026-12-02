@@ -809,6 +809,7 @@ typedef struct Row {
 
 static MenuLabel sLabels[MENU_TEXT_MAX], sNameStyles[3];
 static int sCount, sLabelsLoaded;
+static int sLabelsMeteor;
 static volatile uint32_t sCatalogEpoch; /* a newly made catalog changes cached texture classification */
 static volatile int sFontChoice, sBattleChoice;
 static Face sFont, sBattleFont, sPauseFont, sInfinityFont;
@@ -863,13 +864,19 @@ static void menu_text_name_styles(const char *dir) {
     fclose(fp);
 }
 
-/* labels.tsv, once. It does not depend on the font. */
+/* labels.tsv is independent of the font. Edition changes refresh its battle text. */
 static void menu_text_labels(void) {
     char path[1200], line[1024];
     FILE *fp;
-    int i, k;
+    int i, k, meteor = Port_Setting("game_version", 0) == 0;
 
-    if (sLabelsLoaded) { return; }
+    if (sLabelsLoaded && meteor == sLabelsMeteor) { return; }
+    if (meteor != sLabelsMeteor) {
+        sCount = sSizeCount = 0;
+        rows_clear();
+        ++sCatalogEpoch;
+    }
+    sLabelsMeteor = meteor;
     sLabelsLoaded = 1;
     menu_text_fonts();
     if (!sLabelsThere) { return; }
@@ -901,7 +908,7 @@ static void menu_text_labels(void) {
             label.middleColor > 0xFFFFFF) { continue; }
         if (sscanf(line + pos, "%63[^\r\n]%n", id, &end) != 1 || end == 0 || strchr(id, '\t') != NULL ||
             (line[pos + end] != '\n' && line[pos + end] != '\r' && line[pos + end] != '\0')) continue;
-        translated = MenuTranslation_Text(id);
+        translated = MenuTranslation_BattleText(id, meteor);
         original = MenuTranslation_Original(id);
         if (translated == NULL || original == NULL || strlen(translated) >= sizeof(label.text) ||
             strpbrk(translated, "\t\r") != NULL) continue;
@@ -1841,6 +1848,7 @@ uint8_t *MenuText_RenderIdentity(const uint8_t *rgba, const uint8_t *identity, i
     if ((sFontChoice == 0 && sBattleChoice == 0) || !indexed) { return NULL; }
     if (identity == NULL) identity = rgba;
     pthread_mutex_lock(&sLock);
+    menu_text_labels();
     if ((sFontChoice == 0 && sBattleChoice == 0) || sCount == 0 || rgba == NULL || !label_size(width, height) || scale < 1 || scale > 8 ||
         outWidth == NULL || outHeight == NULL) {
         pthread_mutex_unlock(&sLock);
@@ -2051,6 +2059,7 @@ uint32_t MenuText_TexKey(int width, int height, int indexed, int tbp, int cbp, i
     }
     pthread_mutex_lock(&sLock);
     if (indexed) {
+        if (sFontChoice != 0 || sBattleChoice != 0) menu_text_labels();
         key ^= sCatalogEpoch * 0x9E3779B9u;
     }
     if (indexed && label_size(width, height) && (sFontChoice != 0 || sBattleChoice != 0)) {

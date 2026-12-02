@@ -346,6 +346,8 @@ typedef struct TrGroup { char *id, *text; } TrGroup;
 typedef struct TrParser { const char *p, *end; } TrParser;
 
 static TrRow sRows[TR_MAX_ROWS];
+static TrRow sMeteorRows[TR_MAX_ROWS];
+static int sNMeteorRows;
 static TrGroup sGroups[TR_MAX_GROUPS];
 static const char *sStage[36], *sSong[24];
 static char sMain[1024], sMainOriginal[1024], sLocale[16];
@@ -456,30 +458,45 @@ static int tr_skip(TrParser *p, int depth) {
     return 1;
 }
 
+static void tr_clear_rows(TrRow *rows, int *count) {
+    int i;
+    for (i = 0; i < *count; i++) {
+        TrRow *row = &rows[i];
+        free(row->id); free(row->original); free(row->text); free(row->from);
+        memset(row, 0, sizeof(*row));
+    }
+    *count = 0;
+}
 static void tr_clear(void) {
     int i;
-    for (i = 0; i < sNRows; i++) { free(sRows[i].id); free(sRows[i].original); free(sRows[i].text); free(sRows[i].from); }
+    tr_clear_rows(sRows, &sNRows);
+    tr_clear_rows(sMeteorRows, &sNMeteorRows);
     for (i = 0; i < sNGroups; i++) { free(sGroups[i].id); free(sGroups[i].text); }
-    memset(sRows, 0, sizeof(sRows));
     memset(sGroups, 0, sizeof(sGroups));
     memset(sStage, 0, sizeof(sStage));
     memset(sSong, 0, sizeof(sSong));
-    sNRows = sNGroups = 0;
+    sNGroups = 0;
     __atomic_store_n(&sReady, 0, __ATOMIC_RELEASE);
     sMain[0] = sMainOriginal[0] = 0; sLocale[0] = 0;
     memset(sPortText, 0, sizeof(sPortText));
     memset(sPortLocalized, 0, sizeof(sPortLocalized));
 }
-static TrRow *tr_find(const char *id) {
+static TrRow *tr_find_in(TrRow *rows, int count, const char *id) {
     int i;
-    for (i = 0; i < sNRows; i++) if (strcmp(sRows[i].id, id) == 0) return &sRows[i];
+    for (i = 0; i < count; i++) if (strcmp(rows[i].id, id) == 0) return &rows[i];
     return NULL;
 }
-static int tr_row(TrParser *p, char *id) {
+static TrRow *tr_find(const char *id) {
+    return tr_find_in(sRows, sNRows, id);
+}
+static int tr_row(TrParser *p, char *id, TrRow *rows, int *count) {
     TrRow *r;
     char *key, *value;
-    if (sNRows == TR_MAX_ROWS || tr_find(id) != NULL || !tr_take(p, '{')) return 0;
-    r = &sRows[sNRows++]; r->id = id;
+    if (*count == TR_MAX_ROWS || tr_find_in(rows, *count, id) != NULL || !tr_take(p, '{')) {
+        free(id);
+        return 0;
+    }
+    r = &rows[(*count)++]; r->id = id;
     do {
         key = tr_string(p);
         if (key == NULL || !tr_take(p, ':')) { free(key); return 0; }
@@ -497,7 +514,7 @@ static int tr_row(TrParser *p, char *id) {
     return r->original != NULL && r->original[0] != 0 &&
            (r->text != NULL || (r->from != NULL && r->from[0] != 0));
 }
-static int tr_parse(const char *buf, size_t size, const char *locale) {
+static int tr_parse_rows(const char *buf, size_t size, const char *locale, TrRow *rows, int *count) {
     TrParser p = {buf, buf + size};
     char *key, *id;
     int labels = 0, schema = 0, matching = 0;
@@ -510,10 +527,10 @@ static int tr_parse(const char *buf, size_t size, const char *locale) {
             if (!tr_take(&p, '}')) do {
                 id = tr_string(&p);
                 if (id == NULL || !tr_take(&p, ':')) { free(id); free(key); return 0; }
-                if (!tr_row(&p, id)) { free(key); return 0; }
+                if (!tr_row(&p, id, rows, count)) { free(key); return 0; }
                 if (tr_take(&p, '}')) break;
             } while (tr_take(&p, ','));
-            labels = sNRows > 0;
+            labels = *count > 0;
         } else if (strcmp(key, "locale") == 0) {
             char *v = tr_string(&p);
             matching = v != NULL && strcmp(v, locale) == 0;
@@ -527,6 +544,9 @@ static int tr_parse(const char *buf, size_t size, const char *locale) {
         if (tr_take(&p, '}')) { tr_space(&p); return labels && schema && matching && p.p == p.end; }
     } while (tr_take(&p, ','));
     return 0;
+}
+static int tr_parse(const char *buf, size_t size, const char *locale) {
+    return tr_parse_rows(buf, size, locale, sRows, &sNRows);
 }
 /* Port-owned strings use the same JSON shape as label translations, but have their own IDs and limits. */
 static int tr_port_row(TrParser *p, const char *id, TrPortCatalog *catalog) {
@@ -633,13 +653,16 @@ static void tr_port_load(const char *outDir, const char *locale) {
         }
     }
 }
-static const char *tr_resolve(TrRow *r, int depth) {
+static const char *tr_resolve_in(TrRow *r, int depth, TrRow *rows, int count) {
     TrRow *src;
     if (r == NULL || depth > 8) return NULL;
     if (r->resolved != NULL) return r->resolved;
-    src = r->from != NULL ? tr_find(r->from) : NULL;
-    return r->resolved = r->from != NULL ? tr_resolve(src, depth + 1) :
+    src = r->from != NULL ? tr_find_in(rows, count, r->from) : NULL;
+    return r->resolved = r->from != NULL ? tr_resolve_in(src, depth + 1, rows, count) :
                          r->text[0] != 0 ? r->text : r->original;
+}
+static const char *tr_resolve(TrRow *r, int depth) {
+    return tr_resolve_in(r, depth, sRows, sNRows);
 }
 /* New required groups may be absent from an older prepared game-text.pak or
  * an existing user catalog. Add missing defaults in memory; never replace edits. */
@@ -753,19 +776,40 @@ static int tr_prepare(void) {
     }
     return 1;
 }
-static int tr_read(const char *path, const char *locale) {
+static char *tr_read_file(const char *path, size_t *size) {
     FILE *fp = Port_PackFopen(path, "rb");
     long n;
     char *buf;
     int ok;
-    if (fp == NULL) return 0;
-    if (fseek(fp, 0, SEEK_END) != 0 || (n = ftell(fp)) < 1 || n > TR_MAX_FILE || fseek(fp, 0, SEEK_SET) != 0) { fclose(fp); return 0; }
+    if (fp == NULL) return NULL;
+    if (fseek(fp, 0, SEEK_END) != 0 || (n = ftell(fp)) < 1 || n > TR_MAX_FILE || fseek(fp, 0, SEEK_SET) != 0) { fclose(fp); return NULL; }
     buf = malloc((size_t)n + 1);
-    if (buf == NULL) { fclose(fp); return 0; }
+    if (buf == NULL) { fclose(fp); return NULL; }
     ok = fread(buf, 1, (size_t)n, fp) == (size_t)n;
     fclose(fp);
-    if (ok) { buf[n] = 0; ok = tr_parse(buf, (size_t)n, locale) && tr_prepare(); }
+    if (!ok) { free(buf); return NULL; }
+    buf[n] = 0;
+    *size = (size_t)n;
+    return buf;
+}
+static int tr_read(const char *path, const char *locale) {
+    size_t size;
+    char *buf = tr_read_file(path, &size);
+    int ok = buf && tr_parse(buf, size, locale) && tr_prepare();
     free(buf);
+    return ok;
+}
+
+static int tr_read_meteor(const char *path) {
+    size_t size;
+    char *buf = tr_read_file(path, &size);
+    int ok = buf && tr_parse_rows(buf, size, "ja", sMeteorRows, &sNMeteorRows);
+    free(buf);
+    if (!ok) tr_clear_rows(sMeteorRows, &sNMeteorRows);
+    else {
+        int i;
+        for (i = 0; i < sNMeteorRows; i++) tr_resolve_in(&sMeteorRows[i], 0, sMeteorRows, sNMeteorRows);
+    }
     return ok;
 }
 static int tr_locale_name(const char *name, char *locale, size_t cap) {
@@ -1309,6 +1353,10 @@ int MenuTranslation_Load(const char *outDir, char *why, size_t whyLen) {
         }
     }
 catalog_loaded:
+    if (strcmp(locale, "ja") &&
+        !(tr_bundled_dir(bundled, sizeof(bundled)) &&
+          snprintf(path, sizeof(path), "%s/labels/ja.json", bundled) < (int)sizeof(path) && tr_read_meteor(path)) &&
+        snprintf(path, sizeof(path), "%s/ja.json", dirPath) < (int)sizeof(path)) tr_read_meteor(path);
     UiText_Load(outDir, locale);
     tr_port_load(outDir, locale);
     snprintf(sLocale, sizeof(sLocale), "%s", locale);
@@ -1330,6 +1378,17 @@ int MenuTranslation_Ensure(void) {
 }
 const char *MenuTranslation_Locale(void) { return __atomic_load_n(&sReady, __ATOMIC_ACQUIRE) ? sLocale : NULL; }
 const char *MenuTranslation_Text(const char *id) { TrRow *r = __atomic_load_n(&sReady, __ATOMIC_ACQUIRE) ? tr_find(id) : NULL; return r != NULL ? r->resolved : NULL; }
+const char *MenuTranslation_BattleText(const char *id, int meteor) {
+    if (meteor && __atomic_load_n(&sReady, __ATOMIC_ACQUIRE) && sNMeteorRows &&
+        (!strncmp(id, "notice-", 7) || !strncmp(id, "combo-", 6) ||
+         !strncmp(id, "timer-", 6) || !strncmp(id, "blast-stock-counter/", 20) ||
+         !strncmp(id, "win-counter/", 12))) {
+        TrRow *row = tr_find_in(sMeteorRows, sNMeteorRows, id);
+        if (row && row->resolved && strlen(row->resolved) <= 255 && !strchr(row->resolved, '|'))
+            return row->resolved;
+    }
+    return MenuTranslation_Text(id);
+}
 const char *MenuTranslation_PortText(const char *id) {
     int i;
     if (!__atomic_load_n(&sReady, __ATOMIC_ACQUIRE) || !id) return NULL;

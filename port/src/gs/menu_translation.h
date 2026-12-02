@@ -31,6 +31,7 @@ int MenuTranslation_BootPending(void);
 void MenuTranslation_SaveChoice(const char *locale);
 const char *MenuTranslation_Locale(void);
 const char *MenuTranslation_Text(const char *id);
+const char *MenuTranslation_BattleText(const char *id, int meteor);
 /* Port-owned UI text, decoded from translations/port/<locale>.json; NULL uses the built-in English string. */
 const char *MenuTranslation_PortText(const char *id);
 int MenuTranslation_PortTextCopy(const char *id,const char *fallback,char *out,int capacity);
