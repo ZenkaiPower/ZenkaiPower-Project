@@ -1,11 +1,63 @@
 {
 	"schema_version": 1,
 	"labels_version": 1,
-	"translation_version": 1,
+	"translation_version": 2,
 	"locale": "ja",
 	"name": "日本語",
 	"source": "ZENKAI Power!",
 	"labels": {
+		"pzs3us1/00448/1/25/6/41": {
+			"original": "No memory card (PS2) inserted.\nAt least 160 KB of free space \nis required to save replay data. \nContinue anyway?",
+			"text": "保存先を利用できません。\nこのまま続けますか？"
+		},
+		"pzs3us1/00448/1/25/6/42": {
+			"original": "Not enough free space on memory \ncard (PS2). At least 160 KB of free \nspace is required to save game data. Continue anyway?",
+			"text": "リプレイを保存する空き容量がありません。\nこのまま続けますか？"
+		},
+		"pzs3us1/00448/1/25/6/43": {
+			"original": "Create Replay data on memory card (PS2)?",
+			"text": "リプレイファイルを作成しますか？"
+		},
+		"pzs3us1/00448/1/25/6/44": {
+			"original": "Creating replay data.\nDo not remove memory card (PS2),\ncontroller, reset, or switch off the console.",
+			"text": "リプレイファイルを作成しています…\nゲームを終了しないでください。"
+		},
+		"pzs3us1/00448/1/25/6/47": {
+			"original": "Save replay data?",
+			"text": "このリプレイを保存しますか？"
+		},
+		"pzs3us1/00448/1/25/6/48": {
+			"original": "Replay data already exists.\nOverwrite replay data?",
+			"text": "このスロットにはリプレイがあります。\n上書きしますか？"
+		},
+		"pzs3us1/00448/1/25/6/49": {
+			"original": "Memory card (PS2) has been replaced\nwith another.\nSave replay data?",
+			"text": "保存先が変更されました。\nこのリプレイを保存しますか？"
+		},
+		"pzs3us1/00448/1/25/6/50": {
+			"original": "Saving replay data.\nDo not remove memory card (PS2),\ncontroller, reset, or switch off the console.",
+			"text": "リプレイを保存しています…\nゲームを終了しないでください。"
+		},
+		"pzs3us1/00448/1/25/6/52": {
+			"original": "Replay data save failed.\nPlease check memory card (PS2) and try again.",
+			"text": "リプレイを保存できませんでした。\n保存先を確認し、もう一度お試しください。"
+		},
+		"pzs3us1/00448/1/25/6/54": {
+			"original": "Load replay data?",
+			"text": "このリプレイを読み込みますか？"
+		},
+		"pzs3us1/00448/1/25/6/55": {
+			"original": "Loading replay data.\nDo not remove memory card (PS2),\ncontroller, reset, or switch off the console.",
+			"text": "リプレイを読み込んでいます…\nゲームを終了しないでください。"
+		},
+		"pzs3us1/00448/1/25/6/57": {
+			"original": "Replay data load failed.\nPlease check memory card (PS2) and try again.",
+			"text": "リプレイを読み込めませんでした。\n保存先を確認し、もう一度お試しください。"
+		},
+		"pzs3us1/00448/1/25/6/60": {
+			"original": "Not enough free space on memory \ncard (PS2). At least 160 KB of free \nspace is required to save replay data.",
+			"text": "リプレイを保存する空き容量がありません。"
+		},
 		"pzs3us1/00448/1/25/6/0": {
 			"original": "MEMORY CARD slot 1",
 			"text": "保存先"

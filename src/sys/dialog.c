@@ -55,6 +55,7 @@ extern void Font_SetShadowOffset(s32 x, s32 y);
 extern void Font_SetColorRGBA(s32 r, s32 g, s32 b, s32 a);
 #ifdef PORT
 extern const u16 *UiText_TranslateLine(const u32 *table, int line, const u16 *original);
+extern const u16 *UiText_TranslateReplayLine(int line, const u16 *original);
 extern void Port_FlashDrawMenuArt(void *movie, s32 screen, s32 titleMenuVisible);
 extern void Port_GsMarker(s32 effect);
 extern s32 Port_TitleMainChars43(void);
@@ -204,7 +205,14 @@ void Dialog_DrawBody(void) {
     }
     Flash_ClipGetPos(flash, &ref, &x, &y);
     alpha = Flash_ClipGetAlpha(flash, &ref);
-    str = DIALOG_TRANSLATE(gDialog->titleTbl, gDialog->msgIdx, DIALOG_TEXT(gDialog->titleTbl, gDialog->msgIdx));
+    str = DIALOG_TEXT(gDialog->titleTbl, gDialog->msgIdx);
+#ifdef PORT
+    {
+        const u16 *replayText = UiText_TranslateReplayLine(gDialog->msgIdx, str);
+        if (replayText != str) str = (u16 *)replayText;
+        else str = DIALOG_TRANSLATE(gDialog->titleTbl, gDialog->msgIdx, str);
+    }
+#endif
     switch (Font_CountLines(str)) {
     case 1:
         y += 0x28;

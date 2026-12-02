@@ -466,6 +466,21 @@ const uint16_t *UiText_TranslateString(const uint16_t *original) {
     if (Port_OriginalFixesEnabled() && w->corrected && !w->correctionAmbiguous) return w->corrected;
     return w->original && !w->ambiguous && w->translated ? w->translated : original;
 }
+/* Replay dialogs use copies of the same disc window. Read the canonical
+   override before the generic lookup where copies can disagree. */
+const uint16_t *UiText_TranslateReplayLine(int line, const uint16_t *original) {
+    int i;
+    if (line < 41 || line > 60 || !original || !__atomic_load_n(&sReady, __ATOMIC_ACQUIRE)) return original;
+    for (i = 0; i < sGroupCount; i++) {
+        UiGroup *group = &sGroups[i];
+        if (!strcmp(group->id, "pzs3us1/00448/1/25/6") && line < group->count) {
+            UiRow *row = group->rows[line];
+            if (row && row->translated && ui_equal(row->original, original)) return row->translated;
+            break;
+        }
+    }
+    return original;
+}
 int UiText_TranslateIdUtf8(const char *group, int line, char *out, int capacity) {
     const uint16_t *p, *check;
     int i, used = 0, needed = 0;

@@ -258,8 +258,8 @@ void McFlow_CallModeRemoved(void) {
 /*
  * Quick saving (setting save_quick, enabled by default; never in online play, where both games have to run the same
  * frames): the saves (flows 0 and 4), the load at start (flow 2) and a new game's first save (flow 3) run without their
- * window; the load from the options (flow 1), and a new game after a save was loaded, ask their questions and then
- * run without the waits. The save's question
+ * window, as do replay saves and loads after a slot is chosen. The load from the options (flow 1) and a new game
+ * after a save was loaded ask their questions and then run without the waits. The save's question
  * is answered yes, no step waits its minimum display time (the card answers at once on PC), and the window's
  * opening and closing are skipped; a save shows a small icon instead (gs/ui.cpp). A question or an error the player
  * has to see (no card, a damaged or missing save at start, a full or unformatted card, a failed write, "continue
@@ -341,6 +341,8 @@ static void McFlow_QuickWindow(void) {
 /* Before the flow's own frame. Returns 1 when that frame is done here. */
 static s32 McFlow_QuickStep(void) {
     s32 boot = gMcFlow->mode == MCFLOW_MODE_BOOT_LOAD;
+    s32 replayLoad = gMcFlow->mode == MCFLOW_MODE_REPLAY_LOAD;
+    s32 replay = replayLoad || gMcFlow->mode == MCFLOW_MODE_REPLAY_SAVE;
     s32 fresh = gMcFlow->mode == MCFLOW_MODE_NEW_SAVE; /* (no save was loaded) */
     s32 polls = 0; /* the step asks the card for its state first (MCF_POLL) */
 
@@ -352,7 +354,12 @@ static s32 McFlow_QuickStep(void) {
     case 0x23: /* (no window) */
         gMcFlow->state = boot ? 5 : fresh ? 0xA : gMcFlow->next;
         gMcFlow->choice = 0;
+        if (replay) McCard_ResetStep();
         return 1;
+    case 2: /* replay load: selecting the slot was the confirmation */
+        if (!replayLoad) goto shown;
+        gMcFlow->choice = 1;
+        break;
     case 0xA:
     case 0xC:
     case 0x20:
@@ -382,7 +389,7 @@ static s32 McFlow_QuickStep(void) {
         polls = 1;
         /* fallthrough */
     case 0x14: /* (loaded) */
-        if (!boot) {
+        if (!boot && !replayLoad) {
             goto shown;
         }
         break;
@@ -394,15 +401,20 @@ static s32 McFlow_QuickStep(void) {
         sMcQuick = 0;
         if (boot) {
             gMcFlow->flags |= 8;
-        } else {
+        } else if (!replayLoad) {
             Port_UiSaving(0);
         }
-        McFlow_CallDone();
+        if (replay) {
+            McFlow_CallModeDone();
+            McCard_ResetStep();
+        } else {
+            McFlow_CallDone();
+        }
         return 1;
     default:
     shown: /* the player has to see this one */
         sMcQuick = 0;
-        if (!boot) {
+        if (!boot && !replayLoad) {
             Port_UiSaving(-1);
         }
         Dialog_SetLayout(1);
@@ -2927,13 +2939,14 @@ void McFlow_Start(s32 mode) {
         Port_ZenkaiSelect();
     /* 1: without the window, 2: the window with its questions, without the waits */
     sMcQuick = (mode == MCFLOW_MODE_SAVE || mode == MCFLOW_MODE_SAVE_ALT || mode == MCFLOW_MODE_LOAD ||
-                mode == MCFLOW_MODE_BOOT_LOAD || mode == MCFLOW_MODE_NEW_SAVE) && !sMcManual && !Port_NetActive() &&
+                mode == MCFLOW_MODE_BOOT_LOAD || mode == MCFLOW_MODE_NEW_SAVE ||
+                mode == MCFLOW_MODE_REPLAY_SAVE || mode == MCFLOW_MODE_REPLAY_LOAD) && !sMcManual && !Port_NetActive() &&
                Port_Setting("save_quick", 0) != 0;
     if (sMcQuick && (mode == MCFLOW_MODE_LOAD || (mode == MCFLOW_MODE_NEW_SAVE && (gProgress->flags & 8)))) {
         sMcQuick = 2;
     }
     sMcQuickState = -1;
-    if (sMcQuick == 1 && mode != MCFLOW_MODE_BOOT_LOAD) {
+    if (sMcQuick == 1 && mode != MCFLOW_MODE_BOOT_LOAD && mode != MCFLOW_MODE_REPLAY_LOAD) {
         Port_UiSaving(1);
     }
 #endif
@@ -2977,11 +2990,17 @@ void McFlow_Start(s32 mode) {
     case MCFLOW_MODE_REPLAY_SAVE:
         gMcFlow->flow = McFlow_UpdateReplaySave;
         gMcFlow->state = 0x23;
+#ifdef PORT
+        gMcFlow->next = 0xC;
+#endif
         McFlow_SetupRequest(1, gMcFlow->slot);
         break;
     case MCFLOW_MODE_REPLAY_LOAD:
         gMcFlow->flow = McFlow_UpdateReplayLoad;
         gMcFlow->state = 0x23;
+#ifdef PORT
+        gMcFlow->next = 2;
+#endif
         McFlow_SetupRequest(1, gMcFlow->slot);
         break;
     case MCFLOW_MODE_REPLAY_SCAN:
