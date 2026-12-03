@@ -44,6 +44,7 @@ static SDL_GLContext sSettingsGL;
 static SDL_GLContext sGameGL;
 static ImGuiContext *sGameContext, *sSettingsContext;
 static ImFont *sSettingsWindowFont;
+static ImFont *sJapaneseSettingsWindowFont;
 static bool sSettingsDrawn;
 static bool sBuildingSettingsWindow;
 
@@ -120,6 +121,7 @@ static bool sReady, sOpen;
 static UiDialogTransition sSettingsTransition;
 static bool sSettingsFocus;
 static ImFont *sSettingsFont;
+static ImFont *sJapaneseSettingsFont;
 static MenuTranslationOption sLanguages[256];
 static int sLanguageCount, sLanguageChoice;
 static bool sLanguageSelectionAvailable;
@@ -525,9 +527,8 @@ static ImFont *panel_font_load(int choice) {
 
 static ImFont *settings_font_load(void) {
     char path[1400];
-    const char *locale = MenuTranslation_Locale();
     int fallback = MenuText_FirstFontId(MENU_TEXT_DIALOGUE);
-    int id = locale && !strcmp(locale, "ja") ? fallback : Port_Setting("text_font_id", fallback);
+    int id = Port_Setting("text_font_id", fallback);
     int choice = MenuText_FontChoice(id);
     if (!choice) choice = MenuText_FontChoice(fallback);
     ImFont *font = NULL;
@@ -772,6 +773,7 @@ static bool settings_window_init(SDL_Window *game_window, SDL_GLContext game_gl)
     }
     if (ImGui::GetIO().Fonts->Fonts.Size == 0) ImGui::GetIO().Fonts->AddFontDefault();
     sSettingsWindowFont = settings_font_load();
+    sJapaneseSettingsWindowFont = ui_font_load("fonts/mplus-rounded-1c/MPLUSRounded1c-Medium.ttf", 18.0f);
     if (sGL) {
         platform_ready = ImGui_ImplSDL3_InitForOpenGL(sSettingsWindow, sSettingsGL);
         renderer_ready = platform_ready && ImGui_ImplOpenGL3_Init("#version 330 core");
@@ -826,6 +828,7 @@ int Ui_Init(SDL_Window *window, SDL_GPUDevice *device, void *gl_context, const c
     }
     if (io.Fonts->Fonts.Size == 0) io.Fonts->AddFontDefault();
     sSettingsFont = settings_font_load();
+    sJapaneseSettingsFont = ui_font_load("fonts/mplus-rounded-1c/MPLUSRounded1c-Medium.ttf", 18.0f);
     { // the fight panels' faces: the two chosen ones (sPanelFont), and the list's first where one cannot be had
         sFontBold = panel_font_load(0);
         for (PanelFont &pf : sPanelFont) {
@@ -2559,7 +2562,8 @@ static void build(void) {
         ImVec4 dim(0.0f, 0.0f, 0.0f, 0.45f * reveal);
         ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), io.DisplaySize, ImGui::ColorConvertFloat4ToU32(dim));
     }
-    if (sSettingsFont) ImGui::PushFont(sSettingsFont, 18.0f);
+    ImFont *settingsFont = MenuText_UsesJapaneseFonts() && sJapaneseSettingsFont ? sJapaneseSettingsFont : sSettingsFont;
+    if (settingsFont) ImGui::PushFont(settingsFont, 18.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * reveal);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, U(2.0f));
@@ -2643,7 +2647,7 @@ static void build(void) {
     ImGui::End();
     ImGui::PopStyleColor(4);
     ImGui::PopStyleVar(3);
-    if (sSettingsFont) ImGui::PopFont();
+    if (settingsFont) ImGui::PopFont();
     if (memcmp(&v, &was, sizeof(v)) != 0) {
         GsGpu_SetSettings(&v);
     }
@@ -2667,7 +2671,9 @@ static void settings_window_frame(void) {
     }
     ImGui::SetCurrentContext(sSettingsContext);
     ImFont *gameSettingsFont = sSettingsFont;
+    ImFont *gameJapaneseSettingsFont = sJapaneseSettingsFont;
     sSettingsFont = sSettingsWindowFont;
+    sJapaneseSettingsFont = sJapaneseSettingsWindowFont;
     if (sGL) ImGui_ImplOpenGL3_NewFrame();
     else ImGui_ImplSDLGPU3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
@@ -2681,6 +2687,7 @@ static void settings_window_frame(void) {
     sBuildingSettingsWindow = false;
     ImGui::Render();
     sSettingsFont = gameSettingsFont;
+    sJapaneseSettingsFont = gameJapaneseSettingsFont;
     sSettingsDrawn = ImGui::GetDrawData()->CmdListsCount != 0;
     if (sGL) {
         if (sSettingsDrawn) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

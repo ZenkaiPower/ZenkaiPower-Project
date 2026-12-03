@@ -711,13 +711,17 @@ int MenuText_FontId(int choice) {
     return r;
 }
 
+int MenuText_UsesJapaneseFonts(void) {
+    const char *locale = MenuTranslation_Locale();
+    return Port_Setting("game_version", 0) == 0 || (locale && !strcmp(locale, "ja"));
+}
+
 /* Called with sLock held after menu_text_fonts(). */
 static int japanese_font_choice(int role) {
-    const char *locale = MenuTranslation_Locale();
     const char *file = role == FONT_DIALOGUE ? "mplus-rounded-1c/MPLUSRounded1c-Medium.ttf" :
                                              "mochiy-pop-one/MochiyPopOne-Regular.ttf";
     int i;
-    if (locale == NULL || strcmp(locale, "ja")) return 0;
+    if (!MenuText_UsesJapaneseFonts()) return 0;
     for (i = 0; i < sFontCount; i++) {
         if (sFonts[i].uses[role] && !strcmp(sFonts[i].file, file))
             return i + 1;
@@ -727,13 +731,11 @@ static int japanese_font_choice(int role) {
 
 int MenuText_FirstFontId(int setting) {
     static const int roles[] = {FONT_MENU, FONT_DIALOGUE, FONT_BATTLE};
-    int i, choice, id = 0;
+    int i, id = 0;
     if (setting < MENU_TEXT_MENU || setting > MENU_TEXT_BATTLE) return 0;
     pthread_mutex_lock(&sLock);
     menu_text_fonts();
-    choice = japanese_font_choice(roles[setting]);
-    if (choice) id = font_id(choice);
-    else for (i = 0; i < sFontCount; i++) if (sFonts[i].uses[roles[setting]]) { id = sFonts[i].id; break; }
+    for (i = 0; i < sFontCount; i++) if (sFonts[i].uses[roles[setting]]) { id = sFonts[i].id; break; }
     pthread_mutex_unlock(&sLock);
     return id;
 }
@@ -1195,11 +1197,24 @@ int MenuText_LanguageArtBusy(void) {
 
 void MenuText_Poll(void) {
     static time_t lastRetry;
+    static int lastEdition = -1;
+    int edition = Port_Setting("game_version", 0);
     pthread_mutex_lock(&sLock);
     menu_text_fonts();
     if (__atomic_load_n(&sBootAwaitLanguage, __ATOMIC_ACQUIRE)) {
         pthread_mutex_unlock(&sLock);
         return;
+    }
+    if (edition != lastEdition) {
+        int previous = lastEdition;
+        lastEdition = edition;
+        if (previous >= 0) {
+            pthread_mutex_unlock(&sLock);
+            MenuText_SetFontId(Port_Setting("menu_font_id", MenuText_FirstFontId(MENU_TEXT_MENU)));
+            MenuText_SetBattleFontId(Port_Setting("battle_font_id", MenuText_FirstFontId(MENU_TEXT_BATTLE)));
+            MenuText_SetSharedFontId(Port_Setting("text_font_id", MenuText_FirstFontId(MENU_TEXT_DIALOGUE)));
+            pthread_mutex_lock(&sLock);
+        }
     }
     if (sMake == 2) { labels_take(); }
     if (!sMake && (sWantedId || sWantedBattleId) && time(NULL) != lastRetry) {
@@ -2111,10 +2126,12 @@ void MenuText_RegisterGlyphs(int tbp, int cbp, const void *glyphs, int count, in
 
 static void shared_glyph_scales(const SharedSheet *sheet, float *latinScale, float *japaneseScale) {
     int glyph, x0, y0, x1, y1;
+    const char *locale;
     *latinScale = *japaneseScale = (float)sheet->cap / sSharedFont.capUnits;
     if (sSharedChoice != japanese_font_choice(FONT_DIALOGUE)) return;
     /* Leave room for the text outline between consecutive lines in Japanese dialogue. */
-    *latinScale *= 0.88f;
+    locale = MenuTranslation_Locale();
+    if (locale && !strcmp(locale, "ja")) *latinScale *= 0.88f;
     *japaneseScale = *latinScale;
     /* Use the ink height of 日 as a reference so the font's CJK em matches its Latin capitals. */
     glyph = face_glyph(&sSharedFont, 0x65E5);

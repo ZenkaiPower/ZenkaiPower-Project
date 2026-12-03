@@ -2677,9 +2677,12 @@ void GsGpu_SetSettings(const PortVideo *v) {
     MenuText_SetFont(v->menuFont);
     MenuText_SetBattleFont(v->battleFont);
     MenuText_SetSharedFont(v->textFont);
-    Port_SettingSave("battle_font_id", MenuText_BattleFontIdToSave());
-    Port_SettingSave("text_font_id", MenuText_FontId(MenuText_GetSharedFont()));
-    Port_SettingSave("menu_font_id", MenuText_FontIdToSave());
+    if (v->battleFont != now.battleFont)
+        Port_SettingSave("battle_font_id", MenuText_BattleFontIdToSave());
+    if (v->textFont != now.textFont)
+        Port_SettingSave("text_font_id", MenuText_FontId(MenuText_GetSharedFont()));
+    if (v->menuFont != now.menuFont)
+        Port_SettingSave("menu_font_id", MenuText_FontIdToSave());
     sSmooth2d = v->smooth2d != 0;
     Port_SettingSave("smooth_2d", sSmooth2d);
     Port_SettingSave("texture_pack", sTexPackOn);
