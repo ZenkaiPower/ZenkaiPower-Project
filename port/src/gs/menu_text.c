@@ -374,6 +374,8 @@ static int face_kern(const Face *f, int a, int b) { return stbtt_GetGlyphKernAdv
 /* ------------------------------------------------------------------------------------------ the font list */
 
 enum { FONT_MENU = 1, FONT_DIALOGUE = 2, FONT_BATTLE = 3 };
+static const char kJapaneseLabelFont[] = "mochiy-pop-one/MochiyPopOne-Regular.ttf";
+static const char kJapaneseDialogueFont[] = "mplus-rounded-1c/MPLUSRounded1c-Medium.ttf";
 typedef struct MenuFont {
     char file[256], name[256];
     int id;
@@ -628,12 +630,20 @@ static void fonts_read(void) {
     fclose(fp);
 }
 
+static int meteor_battle_excludes(int choice) {
+    const char *file;
+    if (choice <= 0 || choice > sFontCount || Port_Setting("game_version", 0) != 0) return 0;
+    file = sFonts[choice - 1].file;
+    return !strcmp(file, kJapaneseLabelFont) || !strcmp(file, kJapaneseDialogueFont);
+}
+
 static int font_available(int choice, int setting) {
     static const int roles[] = {FONT_MENU, FONT_DIALOGUE, FONT_BATTLE};
     menu_text_fonts();
     /* (no labels made from the disc, or not yet: a font has no menu text to draw) */
     return choice == 0 || (setting >= MENU_TEXT_MENU && setting <= MENU_TEXT_BATTLE &&
            choice > 0 && choice <= sFontCount && sFonts[choice - 1].uses[roles[setting]] &&
+           (setting != MENU_TEXT_BATTLE || !meteor_battle_excludes(choice)) &&
            (setting == MENU_TEXT_DIALOGUE || sLabelsThere));
 }
 
@@ -718,10 +728,9 @@ int MenuText_UsesJapaneseFonts(void) {
 
 /* Called with sLock held after menu_text_fonts(). */
 static int japanese_font_choice(int role) {
-    const char *file = role == FONT_DIALOGUE ? "mplus-rounded-1c/MPLUSRounded1c-Medium.ttf" :
-                                             "mochiy-pop-one/MochiyPopOne-Regular.ttf";
+    const char *file = role == FONT_DIALOGUE ? kJapaneseDialogueFont : kJapaneseLabelFont;
     int i;
-    if (!MenuText_UsesJapaneseFonts()) return 0;
+    if (!MenuText_UsesJapaneseFonts() || (role == FONT_BATTLE && Port_Setting("game_version", 0) == 0)) return 0;
     for (i = 0; i < sFontCount; i++) {
         if (sFonts[i].uses[role] && !strcmp(sFonts[i].file, file))
             return i + 1;
@@ -735,7 +744,8 @@ int MenuText_FirstFontId(int setting) {
     if (setting < MENU_TEXT_MENU || setting > MENU_TEXT_BATTLE) return 0;
     pthread_mutex_lock(&sLock);
     menu_text_fonts();
-    for (i = 0; i < sFontCount; i++) if (sFonts[i].uses[roles[setting]]) { id = sFonts[i].id; break; }
+    for (i = 0; i < sFontCount; i++) if (sFonts[i].uses[roles[setting]] &&
+        (setting != MENU_TEXT_BATTLE || !meteor_battle_excludes(i + 1))) { id = sFonts[i].id; break; }
     pthread_mutex_unlock(&sLock);
     return id;
 }
@@ -793,6 +803,7 @@ uint32_t MenuText_RasterKey(void) {
 typedef struct MenuLabel {
     uint64_t hash;
     int width, height, y, rowHeight, cap, baseline, center, margin, widthMilli, x, rowWidth, artWidth;
+    int keepProportions;
     int clearWholeRow;
     unsigned top, bottom, middleColor, outline, outlineBottom, bevelLight, bevelDark;
     int italic;
@@ -933,6 +944,9 @@ static void menu_text_labels(void) {
         label.hash = (uint64_t)hash;
         if (pieces == 2 && (label.rowHeight / 2 <= 8 || sCount + 2 > MENU_TEXT_MAX)) continue;
         if (pieces == 1 && strcmp(translated, original) != 0) label.artWidth = 0;
+        label.keepProportions = label.fontFace == 1 &&
+            (!strncmp(id, "notice-", 7) || (!strncmp(id, "combo-", 6) &&
+             strncmp(id, "combo-orange-digits/", 20) && strncmp(id, "combo-red-digits/", 17)));
         label.clearWholeRow = label.artWidth == 0 && strncmp(id, "fighter-actions-", 16) == 0;
         for (partIndex = 0; partIndex < pieces; partIndex++) {
             const char *part = partIndex == 0 ? translated : newline + 1;
@@ -1035,6 +1049,16 @@ int MenuText_GetFont(void) { return sFontChoice; }
 int MenuText_GetBattleFont(void) { return sBattleChoice; }
 
 static void set_battle_font(int choice) {
+    if (meteor_battle_excludes(choice)) {
+        int i;
+        choice = 0;
+        for (i = 0; i < sFontCount; i++) {
+            if (sFonts[i].uses[FONT_BATTLE] && !meteor_battle_excludes(i + 1)) {
+                choice = i + 1;
+                break;
+            }
+        }
+    }
     if (!font_available(choice, MENU_TEXT_BATTLE)) { choice = 0; }
     if (choice == sBattleChoice) { return; }
     face_close(&sBattleFont);
@@ -1365,7 +1389,7 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
     if (border < 1) { border = 1; }
     if (label->outlineMilli >= 0) { border = label->outlineMilli / 1000.0f; }
     scaleY = label->cap * resolution / (float)face->capUnits;
-    scaleX = scaleY * label->widthMilli / 1000.0f;
+    scaleX = label->keepProportions ? scaleY : scaleY * label->widthMilli / 1000.0f;
     if (label->italic) { available -= cap * 0.22f; }
     out->x = out->y = out->w = out->h = 0;
     out->px = NULL;
@@ -1388,7 +1412,11 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
     }
     if (label->artWidth && hasInk && inkRight > inkLeft) {
         width = inkRight - inkLeft;
-        scaleX = label->artWidth * resolution / (float)width * label->widthMilli / 1000.0f;
+        if (label->keepProportions) {
+            available = fminf(available, (float)label->artWidth * resolution);
+        } else {
+            scaleX = label->artWidth * resolution / (float)width * label->widthMilli / 1000.0f;
+        }
     }
     if (width <= 0 || !(available > 0.0f)) { return 0; }
     if (width * scaleX > available) {
@@ -1837,6 +1865,15 @@ static void label_art_fit(uint8_t *dst, int stride, const uint8_t *original, int
     tx0 = sx0 * scale; ty0 = sy0 * scale;
     tw = (sx1 - sx0 + 1) * scale; th = (sy1 - sy0 + 1) * scale;
     dw = dx1 - dx0 + 1; dh = dy1 - dy0 + 1;
+    if (label->keepProportions) {
+        float fit = fminf((float)tw / dw, (float)th / dh);
+        int fittedWidth = (int)fmaxf(1.0f, floorf(dw * fit));
+        int fittedHeight = (int)fmaxf(1.0f, floorf(dh * fit));
+        if (label->center) tx0 += (tw - fittedWidth) / 2;
+        ty0 += (th - fittedHeight) / 2;
+        tw = fittedWidth;
+        th = fittedHeight;
+    }
     copy = malloc((size_t)cellW * cellH * 4);
     if (copy == NULL) { return; }
     for (y = 0; y < cellH; y++) {
@@ -2348,7 +2385,7 @@ static Face *line_face(int kind) {
     int tries;
     if (kind == 2) {
         menu_text_fonts();
-        if (japanese_font_choice(FONT_DIALOGUE)) return line_face(1);
+        if (japanese_font_choice(FONT_BATTLE)) return line_face(1);
         if (!sHudNameFace.data && face_open(&sHudNameFace, "fonts/anton/Anton-Regular.ttf") != NULL) return NULL;
         return &sHudNameFace;
     }
