@@ -630,11 +630,21 @@ static void fonts_read(void) {
     fclose(fp);
 }
 
-static int meteor_battle_excludes(int choice) {
+static int meteor_font_excludes(int choice, int role) {
     const char *file;
     if (choice <= 0 || choice > sFontCount || Port_Setting("game_version", 0) != 0) return 0;
+    if (role != FONT_BATTLE && MenuText_UsesJapaneseFonts()) return 0;
     file = sFonts[choice - 1].file;
     return !strcmp(file, kJapaneseLabelFont) || !strcmp(file, kJapaneseDialogueFont);
+}
+
+/* Called with sLock held after menu_text_fonts(). */
+static int first_font_choice(int role) {
+    int i;
+    for (i = 0; i < sFontCount; i++) {
+        if (sFonts[i].uses[role] && !meteor_font_excludes(i + 1, role)) return i + 1;
+    }
+    return 0;
 }
 
 static int font_available(int choice, int setting) {
@@ -643,7 +653,7 @@ static int font_available(int choice, int setting) {
     /* (no labels made from the disc, or not yet: a font has no menu text to draw) */
     return choice == 0 || (setting >= MENU_TEXT_MENU && setting <= MENU_TEXT_BATTLE &&
            choice > 0 && choice <= sFontCount && sFonts[choice - 1].uses[roles[setting]] &&
-           (setting != MENU_TEXT_BATTLE || !meteor_battle_excludes(choice)) &&
+           !meteor_font_excludes(choice, roles[setting]) &&
            (setting == MENU_TEXT_DIALOGUE || sLabelsThere));
 }
 
@@ -723,7 +733,7 @@ int MenuText_FontId(int choice) {
 
 int MenuText_UsesJapaneseFonts(void) {
     const char *locale = MenuTranslation_Locale();
-    return Port_Setting("game_version", 0) == 0 || (locale && !strcmp(locale, "ja"));
+    return locale && !strcmp(locale, "ja");
 }
 
 /* Called with sLock held after menu_text_fonts(). */
@@ -740,12 +750,11 @@ static int japanese_font_choice(int role) {
 
 int MenuText_FirstFontId(int setting) {
     static const int roles[] = {FONT_MENU, FONT_DIALOGUE, FONT_BATTLE};
-    int i, id = 0;
+    int id;
     if (setting < MENU_TEXT_MENU || setting > MENU_TEXT_BATTLE) return 0;
     pthread_mutex_lock(&sLock);
     menu_text_fonts();
-    for (i = 0; i < sFontCount; i++) if (sFonts[i].uses[roles[setting]] &&
-        (setting != MENU_TEXT_BATTLE || !meteor_battle_excludes(i + 1))) { id = sFonts[i].id; break; }
+    id = font_id(first_font_choice(roles[setting]));
     pthread_mutex_unlock(&sLock);
     return id;
 }
@@ -1030,6 +1039,7 @@ int MenuText_IsBattleTexture(const uint8_t *rgba,int width,int height,int indexe
 }
 
 static void set_font(int choice) {
+    if (meteor_font_excludes(choice, FONT_MENU)) choice = first_font_choice(FONT_MENU);
     if (!font_available(choice, MENU_TEXT_MENU)) { choice = 0; }
     if (choice == sFontChoice) { return; }
     face_close(&sFont);
@@ -1049,16 +1059,7 @@ int MenuText_GetFont(void) { return sFontChoice; }
 int MenuText_GetBattleFont(void) { return sBattleChoice; }
 
 static void set_battle_font(int choice) {
-    if (meteor_battle_excludes(choice)) {
-        int i;
-        choice = 0;
-        for (i = 0; i < sFontCount; i++) {
-            if (sFonts[i].uses[FONT_BATTLE] && !meteor_battle_excludes(i + 1)) {
-                choice = i + 1;
-                break;
-            }
-        }
-    }
+    if (meteor_font_excludes(choice, FONT_BATTLE)) choice = first_font_choice(FONT_BATTLE);
     if (!font_available(choice, MENU_TEXT_BATTLE)) { choice = 0; }
     if (choice == sBattleChoice) { return; }
     face_close(&sBattleFont);
@@ -2061,6 +2062,7 @@ static uint32_t sSharedGeneration;
 int MenuText_GetSharedFont(void) { return sSharedChoice; }
 
 static void set_shared_font(int choice) {
+    if (meteor_font_excludes(choice, FONT_DIALOGUE)) choice = first_font_choice(FONT_DIALOGUE);
     if (!font_available(choice, MENU_TEXT_DIALOGUE)) { choice = 0; }
     if (choice == sSharedChoice) { return; }
     face_close(&sSharedFont);
