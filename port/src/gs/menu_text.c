@@ -812,7 +812,7 @@ uint32_t MenuText_RasterKey(void) {
 typedef struct MenuLabel {
     uint64_t hash;
     int width, height, y, rowHeight, cap, baseline, center, margin, widthMilli, x, rowWidth, artWidth;
-    int keepProportions;
+    int keepProportions, battleAnnouncement;
     int clearWholeRow;
     unsigned top, bottom, middleColor, outline, outlineBottom, bevelLight, bevelDark;
     int italic;
@@ -953,9 +953,10 @@ static void menu_text_labels(void) {
         label.hash = (uint64_t)hash;
         if (pieces == 2 && (label.rowHeight / 2 <= 8 || sCount + 2 > MENU_TEXT_MAX)) continue;
         if (pieces == 1 && strcmp(translated, original) != 0) label.artWidth = 0;
-        label.keepProportions = label.fontFace == 1 &&
-            (!strncmp(id, "notice-", 7) || (!strncmp(id, "combo-", 6) &&
-             strncmp(id, "combo-orange-digits/", 20) && strncmp(id, "combo-red-digits/", 17)));
+        label.battleAnnouncement = label.fontFace == 1 && !strncmp(id, "notice-", 7);
+        /* Announcements match the original artwork in both dimensions. */
+        label.keepProportions = label.fontFace == 1 && !strncmp(id, "combo-", 6) &&
+            strncmp(id, "combo-orange-digits/", 20) && strncmp(id, "combo-red-digits/", 17);
         label.clearWholeRow = label.artWidth == 0 && strncmp(id, "fighter-actions-", 16) == 0;
         for (partIndex = 0; partIndex < pieces; partIndex++) {
             const char *part = partIndex == 0 ? translated : newline + 1;
@@ -1356,7 +1357,7 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
         (sFont.data && japanese_font_choice(FONT_MENU) ? &sFont : &sPauseFont) :
         label->fontFace == 1 ? &sBattleFont : font;
     int glyphs[256], len;
-    int i, x, y, c, advance, bearing, previous = 0, width = 0, ok = 0;
+    int i, x, y, c, advance, bearing, previous = 0, width = 0, ok = 0, tracking;
     int w = label->rowWidth * resolution, h = label->rowHeight * resolution, count;
     int radius = resolution, window = radius * 2 + 1;
     /* Keep Battle outlines and hard shadows inside the cell before fitting to the artwork bounds. */
@@ -1387,8 +1388,12 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
         if (sInfinityFont.data) face = &sInfinityFont;
     }
     len = menu_text_codes(face, label->text, glyphs);
+    /* Leave room for the outline between letters before fitting the complete wordmark. */
+    tracking = label->battleAnnouncement ? face->capUnits / 16 : 0;
     if (border < 1) { border = 1; }
     if (label->outlineMilli >= 0) { border = label->outlineMilli / 1000.0f; }
+    /* Fitting the full announcement width also stretches the rim around its letters. */
+    if (label->battleAnnouncement) { border *= 2.0f / 3.0f; }
     scaleY = label->cap * resolution / (float)face->capUnits;
     scaleX = label->keepProportions ? scaleY : scaleY * label->widthMilli / 1000.0f;
     if (label->italic) { available -= cap * 0.22f; }
@@ -1398,17 +1403,18 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
 
     if (!len) { return 0; }
     for (i = 0; i < len; i++) {
+        int spacing = previous ? face_kern(face, previous, glyphs[i]) + tracking : 0;
         stbtt_GetGlyphHMetrics(&face->info, glyphs[i], &advance, &bearing);
         if (label->artWidth) {
             int x0, y0, x1, y1;
-            int at = width + (previous ? face_kern(face, previous, glyphs[i]) : 0);
+            int at = width + spacing;
             if (stbtt_GetGlyphBox(&face->info, glyphs[i], &x0, &y0, &x1, &y1)) {
                 if (!hasInk || at + x0 < inkLeft) { inkLeft = at + x0; }
                 if (!hasInk || at + x1 > inkRight) { inkRight = at + x1; }
                 hasInk = 1;
             }
         }
-        width += advance + (previous ? face_kern(face, previous, glyphs[i]) : 0);
+        width += advance + spacing;
         previous = glyphs[i];
     }
     if (label->artWidth && hasInk && inkRight > inkLeft) {
@@ -1439,7 +1445,7 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
     pen = start; previous = 0;
     for (i = 0; i < len; i++) {
         int ox = 0, oy = 0, px0, py0;
-        if (previous) { pen += face_kern(face, previous, glyphs[i]) * scaleX; }
+        if (previous) { pen += (face_kern(face, previous, glyphs[i]) + tracking) * scaleX; }
         if (!(pen > -65536.0f && pen < 65536.0f)) { break; }
         px0 = (int)floorf(pen); py0 = (int)floorf(baseline);
         ink[i].bitmap = face_bitmap(face, glyphs[i], scaleX, scaleY, pen - px0, baseline - py0, &ink[i].w, &ink[i].h, &ox, &oy);
@@ -1679,6 +1685,10 @@ static int menu_text_row(Face *font, const MenuLabel *label, int resolution, Row
                 if (label->shadow == 3) { shadow *= 0.65f; }
                 else if (label->shadow != 2) { shadow *= 0.90f; }
             }
+            if (label->battleAnnouncement) {
+                extrusion *= 0.85f;
+                shadow *= 0.85f;
+            }
             float shadowPart = shadow*(1-o-extrusion);
             float alpha = o + extrusion + shadowPart;
             float outerBand = 0, innerBand = 0, bottomShade = 0, topShade = 0, rightShade = 0;
@@ -1841,6 +1851,33 @@ static void row_paste(uint8_t *dst, int stride, int x, int y, int rowWidth, int 
     row_paste_region(dst, stride, x, x, y, rowWidth, rowWidth, rowHeight, row);
 }
 
+/* Interpolate in premultiplied alpha so transparent texels do not tint the border. */
+static void announcement_sample(uint8_t *out, const uint8_t *pixels, int stride,
+                                float sx, float sy, int right, int bottom) {
+    int x = (int)sx, y = (int)sy;
+    int nextX = x < right ? x + 1 : x;
+    int nextY = y < bottom ? y + 1 : y;
+    float fx = sx - x, fy = sy - y;
+    const uint8_t *samples[] = {
+        pixels + ((size_t)y * stride + x) * 4,
+        pixels + ((size_t)y * stride + nextX) * 4,
+        pixels + ((size_t)nextY * stride + x) * 4,
+        pixels + ((size_t)nextY * stride + nextX) * 4,
+    };
+    float weights[] = {(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy};
+    float alpha = 0, color[3] = {0};
+    int i, channel;
+    for (i = 0; i < 4; i++) {
+        float coverage = samples[i][3] * weights[i];
+        alpha += coverage;
+        for (channel = 0; channel < 3; channel++) color[channel] += samples[i][channel] * coverage;
+    }
+    out[3] = (uint8_t)(alpha + 0.5f);
+    if (out[3]) {
+        for (channel = 0; channel < 3; channel++) out[channel] = (uint8_t)(color[channel] / alpha + 0.5f);
+    }
+}
+
 /* Fit finished Battle and pause labels to their original artwork's visible bounds in the atlas cell. */
 static void label_art_fit(uint8_t *dst, int stride, const uint8_t *original, int originalStride,
                            const MenuLabel *label, int scale, uint32_t empty) {
@@ -1885,10 +1922,16 @@ static void label_art_fit(uint8_t *dst, int stride, const uint8_t *original, int
         }
     }
     for (y = 0; y < th; y++) for (x = 0; x < tw; x++) {
-        int ox = dx0 + (tw == 1 ? 0 : x * (dw - 1) / (tw - 1));
-        int oy = dy0 + (th == 1 ? 0 : y * (dh - 1) / (th - 1));
-        memcpy(dst + ((size_t)(label->y * scale + ty0 + y) * stride + label->x * scale + tx0 + x) * 4,
-               copy + ((size_t)oy * cellW + ox) * 4, 4);
+        uint8_t *pixel = dst + ((size_t)(label->y * scale + ty0 + y) * stride + label->x * scale + tx0 + x) * 4;
+        if (label->battleAnnouncement && (tw != dw || th != dh)) {
+            float ox = dx0 + (tw == 1 ? 0 : (float)(x * (dw - 1)) / (tw - 1));
+            float oy = dy0 + (th == 1 ? 0 : (float)(y * (dh - 1)) / (th - 1));
+            announcement_sample(pixel, copy, cellW, ox, oy, dx1, dy1);
+        } else {
+            int ox = dx0 + (tw == 1 ? 0 : x * (dw - 1) / (tw - 1));
+            int oy = dy0 + (th == 1 ? 0 : y * (dh - 1) / (th - 1));
+            memcpy(pixel, copy + ((size_t)oy * cellW + ox) * 4, 4);
+        }
     }
     free(copy);
 }
