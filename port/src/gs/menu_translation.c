@@ -1283,7 +1283,7 @@ int MenuTranslation_ShouldPrompt(const MenuTranslationOption *options, int count
         getenv("ZENKAIPOWER_PAD_TABLE") != NULL || getenv("ZENKAIPOWER_SYNCTEST") != NULL) return 0;
     if (__atomic_load_n(&sBootChoiceMade, __ATOMIC_ACQUIRE)) return 0;
     /* The chooser runs before BootCard_Run, so both values must come from
-       the ZENKAI .options companion rather than the game-save cache. */
+       the ZENKAI Options record rather than the game-save cache. */
     {
         int always = Port_Setting("language_prompt_always", 1) != 0;
         int found = 0;

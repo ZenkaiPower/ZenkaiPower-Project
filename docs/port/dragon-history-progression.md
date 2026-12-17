@@ -13,7 +13,7 @@ python port/tools/generate_dragon_history_save.py
 The output is `port/build/generated-saves/dragon-history/zenkaipower.sav`.
 Use `--output PATH` to choose a destination; an existing file is replaced only
 with `--force`. Close the game before installing it as the active Zenkai save.
-Keep a backup of your existing save and its `.options` companion before installing
+Keep a backup of your existing save before installing
 the generated save, and move the old companion aside so its settings do not carry over.
 
 This creates a fresh save with the ten-character Zenkai starting roster, zero

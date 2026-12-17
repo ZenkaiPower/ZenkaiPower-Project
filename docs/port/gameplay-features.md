@@ -24,14 +24,15 @@ game's rules or save destination; start or load a game to apply it. Cancelling
 a new-game or load operation keeps the current game. Existing saves are not
 converted. Online sessions continue to use their isolated, original-rule saves.
 
-ZENKAI saves and their Options companions use a **binary v3 envelope**:
-an 88-byte header followed by the binary game payload. The header keeps a stable
-save ID, a content hash, and a checksum covering the ID/header
-and payload. Checksums detect accidental damage; they do not prove ownership or
-prevent deliberate editing. Writes use atomic replacement. Existing v2 files
-remain readable and migrate on the next successful write without
-changing their ID or content hash. Read-only loads leave the file untouched.
-Older game releases cannot load v3. The common save keeps its original format.
+ZENKAI saves use one file, `zenkaipower.sav`. The binary v4 envelope contains
+an 88-byte header, eight little-endian record lengths, then the gameplay,
+Options and six fighter-selection records. The header retains a stable save ID
+and gameplay content hash. A checksum covers the entire envelope, including
+the preferences. Writes use atomic replacement. Older v2 and v3 gameplay saves
+remain readable; valid legacy companion files are imported and removed only
+after a successful combined save. Gameplay-only saves can still use v3.
+A settings-only file is possible before the first game save. The common save
+keeps its original format.
 
 ## Giant characters
 

@@ -2192,7 +2192,7 @@ int Port_NetSession(void) {
 }
 
 /* In a Dragon Net session, battle controls still come from the player's in-game
-   Options companion. The isolated session card must not enable ZENKAI saves. */
+   Options record. The isolated session card must not enable ZENKAI saves. */
 int Port_NetOptionsControlsEnabled(void) {
     const char *mode=getenv("ZENKAIPOWER_NET_SAVE_MODE");
     return (Port_NetSession() || getenv("ZENKAIPOWER_NET_SESSION") != NULL) &&
@@ -2889,7 +2889,7 @@ int Port_LobbyOther(void) {
     return sLobbyOther;
 }
 
-/* In ZENKAI mode the player name is read from the encrypted .options companion. */
+/* In ZENKAI mode the player name is read from the Options record. */
 extern void Port_SettingText(const char *name, const char *def, char *out, int size);
 const char *Port_NetNameGet(void) {
     static int loaded;

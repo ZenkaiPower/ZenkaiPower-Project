@@ -60,7 +60,7 @@ int Port_ZenkaiSelected(void);
 void Port_ZenkaiSelect(void);
 void Port_ZenkaiCommit(void);
 void Port_ZenkaiFinish(void);
-/* Native and port Options companion, persisted with the ZENKAI save flow. */
+/* Native and port Options record, persisted with the ZENKAI save flow. */
 void Port_OptionsSaveLoad(void *save);
 int Port_OptionsSaveSync(void *save);
 int Port_OptionsSaveCommit(void);

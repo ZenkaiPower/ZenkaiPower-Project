@@ -11,6 +11,9 @@ int Port_ZenkaiEnabled(void) {return 1;}
 int Port_ZenkaiSelected(void) {return 1;}
 void Port_ZenkaiExistingSaveLoaded(void) {}
 FILE *Port_ZenkaiOpen(const char *path,int mode) {(void)path;(void)mode;return tmpfile();}
+int Port_ZenkaiRecordOpen(const char *path,int record,FILE **file) {(void)path;(void)record;*file=NULL;return 0;}
+int Port_ZenkaiRecordWrite(const char *path,int record,const void *data,size_t size) {(void)path;(void)record;(void)data;(void)size;return 1;}
+int Port_ZenkaiGameExists(const char *path) {(void)path;return 0;}
 int Port_ZenkaiFlush(const char *path,FILE *file) {
     (void)path;(void)file;
     pthread_mutex_lock(&gate);started=1;pthread_cond_broadcast(&condition);

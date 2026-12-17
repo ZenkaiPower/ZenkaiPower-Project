@@ -3,7 +3,7 @@
 #include <string.h>
 #include "port_video_options.h"
 #include "port_pc_bindings.h"
-/* ZENKAI Options companion; the old embedded offset is migration-only. */
+/* ZENKAI Options record; the old embedded offset is migration-only. */
 #define PORT_OPTIONS_SAVE_OFFSET 0x3F00
 #define PORT_OPTIONS_SAVE_BYTES (8+2*22) /* Keep companion offsets stable. */
 static int Port_OptionsPayloadDecode(const void *data,int *values) {
@@ -94,7 +94,7 @@ static int Port_OptionsFileSetLanguage(void *data,const char *locale) {
     for(i=0;locale[i];i++) p[i]=(unsigned char)locale[i];
     return 1;
 }
-/* The name lives only inside the encrypted ZENKAI .options companion.
+/* The name lives only inside the ZENKAI Options record.
    Missing/empty names mean that the normal "Player" default applies. */
 static int Port_OptionsFileGetName(const void *data,char *name,int size) {
     const unsigned char *p=(const unsigned char *)data;

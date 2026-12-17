@@ -27,14 +27,13 @@ source = r'''
 #include <unistd.h>
 #include <errno.h>
 int main(int argc,char **argv) {
-    char directory[1200],path[1280],options[1280],id[33],hash[65];
+    char directory[1200],path[1280],id[33],hash[65];
     unsigned char original[0x4000],readback[0x4000];
     FILE *file; int i;
     if(argc!=3 || setenv("ZENKAIPOWER_TMPDIR",argv[1],1)) return 2;
     snprintf(directory,sizeof(directory),"%s/.zenkai-save-test-XXXXXX",argv[2]);
     if(!mkdtemp(directory)) { perror("save test directory"); return 2; }
     snprintf(path,sizeof(path),"%s/zenkaipower.sav",directory);
-    snprintf(options,sizeof(options),"%s/zenkaipower.sav.options",directory);
     for(i=0;i<sizeof(original);i++) original[i]=(unsigned char)(i*31+7);
     file=Port_ZenkaiOpen(path,0x202);
     if(!file) { perror("temporary save stream"); rmdir(directory); return 3; }
@@ -44,14 +43,12 @@ int main(int argc,char **argv) {
     file=Port_ZenkaiOpen(path,1);
     if(!file || fread(readback,1,sizeof(readback),file)!=sizeof(readback) || memcmp(original,readback,sizeof(original))) return 6;
     fclose(file);
-    file=Port_ZenkaiOpen(options,0x202);
-    if(!file || fwrite(original,1,512,file)!=512 || !Port_ZenkaiFlush(options,file)) return 7;
+    if(!Port_ZenkaiRecordWrite(path,ZENKAI_RECORD_OPTIONS,original,512)) return 7;
+    if(Port_ZenkaiRecordOpen(path,ZENKAI_RECORD_OPTIONS,&file)!=1 ||
+       fread(readback,1,512,file)!=512 || memcmp(original,readback,512)) return 8;
     fclose(file);
-    file=Port_ZenkaiOpen(options,1);
-    if(!file || fread(readback,1,512,file)!=512 || memcmp(original,readback,512)) return 8;
-    fclose(file);
-    unlink(path); unlink(options); rmdir(directory);
-    puts("Unencrypted binary main save and Options companion: write/load/checksum passed");
+    unlink(path); rmdir(directory);
+    puts("Combined binary main save and Options record: write/load/checksum passed");
     return 0;
 }
 '''

@@ -81,12 +81,12 @@ The game discovers locale files in all three folders and shows each language
 once in **F1 > UI > Language**. The startup selector appears only when at least
 two languages are available; it is skipped when there is just one. The selected
 locale is saved as `menu_lang`: in normal mode it uses `settings.dat`, while
-ZENKAI mode stores it in `savegame/zenkaipower.sav.options`. The optional **Show
+ZENKAI mode stores it in the Options record of `savegame/zenkaipower.sav`. The optional **Show
 language selector at startup** setting displays the selector on later launches
 too. `ZENKAIPOWER_MENU_LANG=es` overrides the saved choice for one launch.
 
 In ZENKAI mode, the startup selector runs before a game save is loaded. If no
-full Options companion exists yet, saving the selected locale can create a
+full Options record exists yet, saving the selected locale can create a
 language-only record. It carries the locale (and may carry the startup-selector
 preference), but is not treated as native Options or controller bindings; a
 later full Options save replaces it. The startup language and selector

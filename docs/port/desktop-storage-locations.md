@@ -12,7 +12,7 @@ Both default to **Local**:
 | Choice | Local | Custom |
 |---|---|---|
 | Game data | `gamedata/` beside the executable | The selected folder directly contains extracted archives and generated resources. |
-| Save games | `savegame/` beside the executable | The selected folder directly contains save files and their `.options` companions. |
+| Save games | `savegame/` beside the executable | The selected folder contains the save files. ZENKAI settings and remembered battles are embedded in its save. |
 
 Select **Custom**, click **Browse...**, and choose a folder. **Apply locations**
 saves the choices; installation and Play also apply pending choices. Setup
@@ -36,8 +36,8 @@ saves=/path/to/save games
 The native installer uses the selected data folder for USA archives, optional
 discs, installation markers, and text preparation. The game reads this file
 during early startup, including direct launches and title launchers.
-Saves retain the existing flat layout: `game.sav`, `zenkaipower.sav`, and
-`zenkaipower.sav.options`. The online account file uses the save folder too.
+Saves retain the flat layout of `game.sav` and `zenkaipower.sav`.
+The online account file uses the save folder too.
 
 Explicit `ZENKAIPOWER_DATA` and `ZENKAIPOWER_SAVE_DIR` overrides take precedence
 over the corresponding entries. Existing `ZENKAIPOWER_SAVES` overrides retain

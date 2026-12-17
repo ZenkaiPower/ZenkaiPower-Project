@@ -1,6 +1,7 @@
 """Check Python/C binary save compatibility without player files or game data."""
 import hashlib
 import os
+import struct
 from pathlib import Path
 import subprocess
 import sys
@@ -48,6 +49,14 @@ int main(int argc, char **argv) {
                     str(source), 'port/src/zenkai_crypto.c', '-o', str(binary)], cwd=root, check=True)
     subprocess.run([str(binary), str(target)], check=True)
     assert target.read_bytes() == envelope
+    # A combined v4 save keeps the gameplay record and its digest compatible.
+    records = struct.pack("<8I", len(save), 4, 3, 0, 0, 0, 0, 0) + bytes(save) + b"opts123"
+    header = b"ZENKAI\x00\x04" + envelope[8:56]
+    combined = header + hashlib.blake2b(header + records, digest_size=32).digest() + records
+    assert generator.verify_envelope(combined) == save
+    target.write_bytes(combined)
+    subprocess.run([str(binary), str(target)], check=True)
+    assert target.read_bytes() == combined
     # The checked-in starter uses the same format and keeps the intended roster.
     starter = (root / 'misc/startsave/zenkaipower.sav').read_bytes()
     generator.verify_envelope(starter)

@@ -22,19 +22,19 @@
 typedef struct { char name[24]; int value; } PortSetting;
 static PortSetting sSet[MAX_SETTINGS];
 /* Legacy string settings follow numeric records. ZENKAI stores its menu
-   language and online player name only in the encrypted .options companion. */
+   language and online player name only in the Options record in the ZENKAI save. */
 #define MAX_TEXTS 8
 typedef struct { char name[24]; char value[64]; } PortTextSetting;
 static PortTextSetting sText[MAX_TEXTS];
 static int sTextCount;
-/* ZENKAI's menu language belongs to the selected .options companion, not
+/* ZENKAI's menu language belongs to the selected ZENKAI Options record, not
    settings.dat. Cache it so a choice made before saving is also used in-game. */
 static char sZenkaiLanguage[16];
 static int sZenkaiLanguageLoaded, sZenkaiLanguageValid;
-/* Online identity also belongs to the selected encrypted .options companion. */
+/* Online identity also belongs to the selected Options record in the ZENKAI save. */
 static char sZenkaiName[20];
 static int sZenkaiNameLoaded, sZenkaiNameValid;
-/* Cache the startup prompt flag from the same .options companion. */
+/* Cache the startup prompt flag from the same Options record. */
 static int sZenkaiPromptLoaded, sZenkaiPromptValid, sZenkaiPromptAlways;
 /* BootCard also runs before the game save: read its Autosave choice early. */
 static int sZenkaiAutoSaveLoaded, sZenkaiAutoSaveValid, sZenkaiAutoSaveEnabled;
@@ -92,7 +92,7 @@ static int language_zenkai_mode(const char *name) {
 }
 
 /* Keep settings-file persistence opt-in: F1 changes use the active runtime
- * owners and ZENKAI save companion, and normal play does not create
+ * owners and ZENKAI Options record, and normal play does not create
  * savegame/settings.dat. */
 static const char *path(void) {
     const char *p = getenv("ZENKAIPOWER_SETTINGS");
@@ -230,7 +230,7 @@ void Port_SettingSave(const char *name, int value) {
             char locale[16];
             Port_SettingText("menu_lang","",locale,sizeof(locale));
             if(!Port_OptionsPromptSave(value!=0,locale))
-                fprintf(stderr,"ZENKAI: could not save language prompt preference to .options\n");
+                fprintf(stderr,"ZENKAI: could not save language prompt preference to the Options record\n");
         }
         return;
     }
@@ -258,7 +258,7 @@ void Port_SettingText(const char *name, const char *def, char *out, int size) {
     pthread_mutex_lock(&sLock);
     snprintf(out, (size_t)size, "%s", def);
     if (zenkai && strcmp(name,"menu_lang")==0) {
-        /* In ZENKAI mode, only the selected .options file counts as a
+        /* In ZENKAI mode, only the selected Options record counts as a
            previously chosen language. Ignore a stale settings.dat value. */
         if (!sZenkaiLanguageLoaded) {
             sZenkaiLanguageValid=Port_OptionsLanguageRead ?
@@ -305,7 +305,7 @@ void Port_SettingTextSave(const char *name, const char *value) {
         sZenkaiLanguageLoaded=sZenkaiLanguageValid=1;
         pthread_mutex_unlock(&sLock);
         if (Port_OptionsLanguageSave && !Port_OptionsLanguageSave(clean))
-            fprintf(stderr,"ZENKAI: could not save selected language to .options\n");
+            fprintf(stderr,"ZENKAI: could not save selected language to the Options record\n");
         return;
     }
     if (zenkai && strcmp(name,"net_name")==0) {
@@ -318,7 +318,7 @@ void Port_SettingTextSave(const char *name, const char *value) {
         sZenkaiNameValid=(clean[0]!='\0');
         pthread_mutex_unlock(&sLock);
         if(Port_OptionsNameSave && !Port_OptionsNameSave(clean))
-            fprintf(stderr,"ZENKAI: could not save online player name to .options\n");
+            fprintf(stderr,"ZENKAI: could not save online player name to the Options record\n");
         return;
     }
     pthread_mutex_lock(&sLock);

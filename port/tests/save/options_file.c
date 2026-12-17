@@ -36,7 +36,17 @@ int main(void) {
     Port_ZenkaiSelect();Port_ZenkaiCommit();Port_ZenkaiFinish();
     assert(Port_ZenkaiEnabled() && Port_OptionsFileRead(readback)==0);
     assert(!Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)));
-    assert(Port_FighterMemoryWrite(0,team,sizeof(team)));
+    /* Import both legacy files on the first record access, before a game save exists. */
+    assert(!mkdir("savegame",0700));
+    file=tmpfile();assert(file);
+    assert(fwrite(team,1,sizeof(team),file)==sizeof(team) &&
+           Port_ZenkaiFlush("savegame/zenkaipower.sav.teams",file));fclose(file);
+    file=tmpfile();assert(file);
+    assert(fwrite(payload,1,sizeof(payload),file)==sizeof(payload) &&
+           Port_ZenkaiFlush("savegame/zenkaipower.sav.options",file));fclose(file);
+    assert(Port_OptionsFileRead(readback)==1 && !memcmp(payload,readback,sizeof(payload)));
+    assert(access("savegame/zenkaipower.sav.teams",F_OK)!=0);
+    assert(access("savegame/zenkaipower.sav.options",F_OK)!=0);
     assert(!Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)-1));
     assert(Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)) && !memcmp(teamRead,team,sizeof(team)));
     unsigned char solo[]={8,9,10,11};
@@ -45,7 +55,9 @@ int main(void) {
     assert(Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)) && !memcmp(teamRead,team,sizeof(team)));
     Port_OptionsFileSetTeamMemory(payload,1);
     assert(Port_OptionsFileWrite(payload));
-    assert(access("savegame/zenkaipower.sav",F_OK)!=0); /* no main-save IO */
+    assert(access("savegame/zenkaipower.sav",F_OK)==0);
+    assert(!Port_ZenkaiGameExists("savegame/zenkaipower.sav"));
+    assert(!Port_ZenkaiOpen("savegame/zenkaipower.sav",1));
     assert(Port_OptionsFileRead(readback)==1 && !memcmp(payload,readback,sizeof(payload)));
     assert(Port_OptionsFileDecode(readback,decoded) && !memcmp(values,decoded,sizeof(values)));
     assert(Port_OptionsFileDecodeBindings(readback,restored) && !memcmp(bindings,restored,sizeof(bindings)));
@@ -54,8 +66,8 @@ int main(void) {
     assert(Port_OptionsFileDecodePlayer2(readback,pc2out,pad2out));
     assert(!memcmp(pc2,pc2out,sizeof(pc2)) && !memcmp(pad2,pad2out,sizeof(pad2)));
     /* The exact v8 length still reads, retaining 1P bindings and metadata. */
-    payload[4]=8;file=tmpfile();assert(file);
-    assert(fwrite(payload,1,PORT_OPTIONS_FILE_V8_BYTES,file)==PORT_OPTIONS_FILE_V8_BYTES && Port_ZenkaiFlush("savegame/zenkaipower.sav.options",file));fclose(file);
+    payload[4]=8;
+    assert(Port_ZenkaiRecordWrite("savegame/zenkaipower.sav",ZENKAI_RECORD_OPTIONS,payload,PORT_OPTIONS_FILE_V8_BYTES));
     assert(Port_OptionsFileRead(readback)==1 && !Port_OptionsFileDecodePlayer2(readback,pc2out,pad2out));
     assert(Port_OptionsFileDecodeBindings(readback,restored) && !memcmp(bindings,restored,sizeof(bindings)));
     payload[4]=9;
@@ -64,9 +76,8 @@ int main(void) {
     assert(Port_OptionsFileDecodeBindings(readback,restored) && restored[PORT_PC_STORAGE_ACTIONS+1]==6);
     bindings[PORT_PC_STORAGE_ACTIONS+1]=1;Port_OptionsFileEncodeBindings(payload,bindings);
     /* The previous companion format loads without inventing bindings. */
-    file=tmpfile();assert(file);payload[4]=1;
-    assert(fwrite(payload,1,PORT_OPTIONS_FILE_V1_BYTES,file)==PORT_OPTIONS_FILE_V1_BYTES &&
-        Port_ZenkaiFlush("savegame/zenkaipower.sav.options",file));fclose(file);
+    payload[4]=1;
+    assert(Port_ZenkaiRecordWrite("savegame/zenkaipower.sav",ZENKAI_RECORD_OPTIONS,payload,PORT_OPTIONS_FILE_V1_BYTES));
     assert(Port_OptionsFileRead(readback)==1 && !Port_OptionsFileDecodeBindings(readback,restored));
     /* Version 2: drop vertical camera/Pause and migrate dual bindings. */
     { int old[PORT_PC_BINDINGS]={0};
@@ -79,9 +90,7 @@ int main(void) {
       Port_OptionsFileEncodeBindings(payload,bindings);
     }
     payload[4]=3;
-    file=tmpfile();assert(file);
-    assert(fwrite(payload,1,PORT_OPTIONS_FILE_V3_BYTES,file)==PORT_OPTIONS_FILE_V3_BYTES &&
-        Port_ZenkaiFlush("savegame/zenkaipower.sav.options",file));fclose(file);
+    assert(Port_ZenkaiRecordWrite("savegame/zenkaipower.sav",ZENKAI_RECORD_OPTIONS,payload,PORT_OPTIONS_FILE_V3_BYTES));
     assert(Port_OptionsFileRead(readback)==1 && !Port_OptionsFileDecodeGamepad(readback,padRestored));
     /* Reading the historical payload above is supported; new publications use
        the current envelope rather than an obsolete writer version. */
@@ -92,20 +101,64 @@ int main(void) {
     save[0x16A8]=1;save[0x1608]=0x40;save[0x168C]=99;save[100]=42;
     Port_OptionsFileApplyNative(readback,save);
     assert(save[0x16A8]==7 && save[0x1608]==0x46 && save[0x168C]==99 && save[100]==42);
-    /* Failed publication leaves the last complete companion intact. */
-    assert(!mkdir("savegame/zenkaipower.sav.options.part",0700));
+    /* A game save must retain independently updated lineups and settings. */
+    file=Port_ZenkaiOpen("savegame/zenkaipower.sav",0x202);assert(file);
+    assert(fwrite(save,1,sizeof(save),file)==sizeof(save));
+    assert(Port_ZenkaiFlush("savegame/zenkaipower.sav",file));fclose(file);
+    assert(Port_ZenkaiGameExists("savegame/zenkaipower.sav"));
+    char id[33],hash[65],nextId[33],nextHash[65];
+    assert(Port_ZenkaiMetadata("savegame/zenkaipower.sav",id,hash));
+    /* The game may have opened its write stream before a preference update. */
+    file=Port_ZenkaiOpen("savegame/zenkaipower.sav",2);assert(file);
+    solo[0]=19;
+    assert(Port_FighterMemoryWrite(1,solo,sizeof(solo)));
+    assert(Port_ZenkaiFlush("savegame/zenkaipower.sav",file));fclose(file);
+    assert(Port_FighterMemoryRead(1,teamRead,sizeof(teamRead)) && !memcmp(teamRead,solo,sizeof(solo)));
+    assert(Port_ZenkaiMetadata("savegame/zenkaipower.sav",nextId,nextHash));
+    assert(!strcmp(id,nextId) && !strcmp(hash,nextHash));
+    assert(Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)) && !memcmp(teamRead,team,sizeof(team)));
+    assert(Port_OptionsFileRead(readback)==1 && !memcmp(payload,readback,sizeof(payload)));
+    file=Port_ZenkaiOpen("savegame/zenkaipower.sav",1);assert(file);
+    unsigned char game[sizeof(save)];
+    assert(fread(game,1,sizeof(game),file)==sizeof(game) && fgetc(file)==EOF && !memcmp(game,save,sizeof(game)));
+    fclose(file);
+    assert(access("savegame/zenkaipower.sav.fighters",F_OK)!=0);
+    /* Failed publication leaves the last complete save intact. */
+    assert(!mkdir("savegame/zenkaipower.sav.part",0700));
     assert(!Port_OptionsFileWrite(payload));
     assert(Port_OptionsFileRead(readback)==1 && !memcmp(payload,readback,sizeof(payload)));
-    assert(!rmdir("savegame/zenkaipower.sav.options.part"));
-    file=fopen("savegame/zenkaipower.sav.options","r+b");assert(file);
+    assert(!rmdir("savegame/zenkaipower.sav.part"));
+    file=fopen("savegame/zenkaipower.sav","r+b");assert(file);
     assert(!fseek(file,50,SEEK_SET));int byte=fgetc(file);assert(byte!=EOF);
     assert(!fseek(file,50,SEEK_SET) && fputc(byte^1,file)!=EOF && !fclose(file));
     assert(Port_OptionsFileRead(readback)==-1); /* checksum fails */
-    assert(Port_OptionsFileWrite(payload));
+    assert(!Port_OptionsFileWrite(payload)); /* Never overwrite corrupt gameplay to save settings. */
     payload[4]=255;assert(!Port_OptionsFileWrite(payload));
     setenv("ZENKAIPOWER_SAVES","session",1);
     assert(!Port_OptionsFileWrite(readback) && !Port_OptionsFileRead(readback));
     assert(!Port_FighterMemoryWrite(0,team,sizeof(team)) && !Port_FighterMemoryRead(0,teamRead,sizeof(teamRead)));
-    puts("ZENKAI Options companion and team memory storage checks passed");
+    unsetenv("ZENKAIPOWER_SAVES");
+    /* Migrate a real gameplay envelope without changing its identity or data.
+       A failed atomic replacement must leave the legacy file available. */
+    assert(!mkdir("savegame/migration",0700));
+    const char *migration="savegame/migration/zenkaipower.sav";
+    const char *legacy="savegame/migration/zenkaipower.sav.fighters";
+    file=Port_ZenkaiOpen(migration,0x202);assert(file);
+    assert(fwrite(game,1,sizeof(game),file)==sizeof(game) && Port_ZenkaiFlush(migration,file));fclose(file);
+    assert(Port_ZenkaiMetadata(migration,id,hash));
+    file=tmpfile();assert(file);
+    assert(fwrite(solo,1,sizeof(solo),file)==sizeof(solo) && Port_ZenkaiFlush(legacy,file));fclose(file);
+    assert(!mkdir("savegame/migration/zenkaipower.sav.part",0700));
+    assert(Port_ZenkaiRecordOpen(migration,ZENKAI_RECORD_FIGHTERS+1,&file)==1);
+    fclose(file);
+    assert(access(legacy,F_OK)==0);
+    assert(!rmdir("savegame/migration/zenkaipower.sav.part"));
+    assert(Port_ZenkaiRecordOpen(migration,ZENKAI_RECORD_FIGHTERS+1,&file)==1);
+    assert(fread(teamRead,1,sizeof(teamRead),file)==sizeof(teamRead) && !memcmp(teamRead,solo,sizeof(solo)));
+    fclose(file);
+    assert(access(legacy,F_OK)!=0);
+    assert(Port_ZenkaiMetadata(migration,nextId,nextHash));
+    assert(!strcmp(id,nextId) && !strcmp(hash,nextHash));
+    puts("Combined ZENKAI save, Options, fighter memory and migration checks passed");
     return 0;
 }

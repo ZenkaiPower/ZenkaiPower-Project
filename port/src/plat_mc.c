@@ -317,7 +317,7 @@ int func_002A27A8(int port, int slot, char *name, int mode, int maxent, void *ta
     if (!getenv("ZENKAIPOWER_SAVES") && !strcmp(path, Port_SaveDirectory())) {
         char save[2048];
         snprintf(save,sizeof(save),"%s/%s",Port_SaveDirectory(),Port_ZenkaiSelected() ? "zenkaipower.sav" : "game.sav");
-        n = stat(save, &st) == 0 ? 1 : 0;
+        n = zenkai_path(save) ? Port_ZenkaiGameExists(save) : stat(save, &st) == 0;
     } else if (strcmp(name, "*") == 0) {
         DIR *d = opendir(path);
         struct dirent *e;
@@ -330,7 +330,7 @@ int func_002A27A8(int port, int slot, char *name, int mode, int maxent, void *ta
             closedir(d);
         }
     } else {
-        n = stat(path, &st) == 0 ? 1 : 0;
+        n = zenkai_path(path) ? Port_ZenkaiGameExists(path) : stat(path, &st) == 0;
     }
     return request(13, n);
 }
@@ -368,8 +368,8 @@ int func_002A2498(int mode, int *cmd, int *result) {
     return 1;
 }
 
-/* The complete Options companion follows the selected save, with the same atomic
-   checksummed atomic writer as the main ZENKAI file. Session cards remain isolated. */
+/* Options and remembered battles are records of the main ZENKAI save.
+   Session cards remain isolated. */
 #include "port_save.h"
 #include "zenkai_crypto.h"
 #include "../../include/menu/port_options_save.h"
@@ -392,34 +392,20 @@ static int options_parent_prepare(const char *path) {
     return 1;
 }
 static void options_path(char *path,size_t size) {
-    /* Port_SaveCardPath uses Port_ZenkaiSelected(), which can still be false
-       when the boot language chooser runs.  The ZENKAI companion has one
-       stable location, independent of the memory-card initialization order. */
-    snprintf(path,size,"%s/zenkaipower.sav.options",Port_SaveDirectory());
+    /* The boot language chooser runs before Port_ZenkaiSelected() is set. */
+    snprintf(path,size,"%s/zenkaipower.sav",Port_SaveDirectory());
 }
 /* 0 means missing (legacy migration allowed); -1 means unreadable/corrupt. */
 static int options_file_read_unlocked(void *payload) {
-    char path[640];FILE *file;int values[PORT_OPTION_SETTING_COUNT],ok;
+    char path[640];FILE *file;int values[PORT_OPTION_SETTING_COUNT],ok,found;
     const unsigned char *p=(const unsigned char *)payload;
     size_t bytes,expected;
     /* Startup language and prompt reads happen before Port_ZenkaiCommit().
        Callers only request these early reads for the configured ZENKAI mode. */
     if(getenv("ZENKAIPOWER_SAVES")) return 0;
     options_path(path,sizeof(path));
-    errno=0;
-    file=fopen(path,"rb");
-    if(!file) {
-        if(getenv("ZENKAIPOWER_DEBUG_LANGUAGE"))
-            fprintf(stderr,"ZENKAI options: %s: %s\n",path,strerror(errno));
-        return errno==ENOENT ? 0:-1;
-    }
-    fclose(file);
-    file=Port_ZenkaiOpen(path,1);
-    if(!file) {
-        if(getenv("ZENKAIPOWER_DEBUG_LANGUAGE"))
-            fprintf(stderr,"ZENKAI options: cannot read/validate %s\n",path);
-        return -1;
-    }
+    found=Port_ZenkaiRecordOpen(path,ZENKAI_RECORD_OPTIONS,&file);
+    if(found!=1) return found;
     memset(payload,0,PORT_OPTIONS_FILE_BYTES);
     bytes=fread(payload,1,PORT_OPTIONS_FILE_BYTES,file);
     switch(p[4]) {
@@ -453,7 +439,7 @@ int Port_OptionsFileRead(void *payload) {
     return result;
 }
 static int options_file_write_unlocked(const void *payload) {
-    char path[640];FILE *file;int values[PORT_OPTION_SETTING_COUNT],ok;
+    char path[640];int values[PORT_OPTION_SETTING_COUNT];
     const unsigned char *p=(const unsigned char *)payload;
     size_t bytes;
     if(getenv("ZENKAIPOWER_SAVES") || !Port_OptionsFileDecode(payload,values)) return 0;
@@ -463,11 +449,7 @@ static int options_file_write_unlocked(const void *payload) {
     else return 0;
     options_path(path,sizeof(path));
     if(!options_parent_prepare(path)) return 0;
-    file=Port_PackTempFile();
-    if(!file) return 0;
-    ok=fwrite(payload,1,bytes,file)==bytes && Port_ZenkaiFlush(path,file);
-    fclose(file);
-    return ok;
+    return Port_ZenkaiRecordWrite(path,ZENKAI_RECORD_OPTIONS,payload,bytes);
 }
 int Port_OptionsFileWrite(const void *payload) {
     unsigned char merged[PORT_OPTIONS_FILE_BYTES],previous[PORT_OPTIONS_FILE_BYTES];
@@ -489,11 +471,9 @@ int Port_OptionsFileWrite(const void *payload) {
     pthread_mutex_unlock(&sOptionsFileLock);
     return result;
 }
-/* The personal lineup record is separate so closing the game after a battle
-   does not require another gameplay save or a rewrite of the Options file. */
+/* Remembered lineups can update independently of gameplay progression. */
 #include "../../include/menu/port_fighter_memory.h"
 static int fighter_memory_path(char *path,size_t size,int kind) {
-    static const char *const names[]={"teams","fighters","ultimate-teams","ultimate-fighters","online-fighters","tournament-fighters"};
     const char *session=getenv("ZENKAIPOWER_SAVES");
     if(kind<0 || kind>FIGHTER_MEMORY_TOURNAMENT) return 0;
     if(session) {
@@ -502,34 +482,29 @@ static int fighter_memory_path(char *path,size_t size,int kind) {
         if(kind!=FIGHTER_MEMORY_ONLINE || strcmp(session,"net_session") ||
            !Port_NetActive || !Port_NetActive()) return 0;
     } else if(!Port_ZenkaiEnabled()) return 0;
-    return snprintf(path,size,"%s/zenkaipower.sav.%s",Port_SaveDirectory(),names[kind])<(int)size;
+    return snprintf(path,size,"%s/zenkaipower.sav",Port_SaveDirectory())<(int)size;
 }
 int Port_FighterMemoryRead(int kind, void *data, unsigned int size) {
     char path[640];
     FILE *file;
     int ok;
     if(!fighter_memory_path(path,sizeof(path),kind)) return 0;
-    file=Port_ZenkaiOpen(path,1);
-    if(!file) return 0;
+    if(Port_ZenkaiRecordOpen(path,ZENKAI_RECORD_FIGHTERS+kind,&file)!=1) return 0;
     ok=fread(data,1,size,file)==size && fgetc(file)==EOF && !ferror(file);
     fclose(file);
     return ok;
 }
 int Port_FighterMemoryWrite(int kind, const void *data, unsigned int size) {
     char path[640];
-    FILE *file;
     int ok;
     if(!fighter_memory_path(path,sizeof(path),kind)) return 0;
     if(!options_parent_prepare(path)) return 0;
-    file=Port_PackTempFile();
-    if(!file) return 0;
-    ok=fwrite(data,1,size,file)==size && Port_ZenkaiFlush(path,file);
-    fclose(file);
+    ok=Port_ZenkaiRecordWrite(path,ZENKAI_RECORD_FIGHTERS+kind,data,size);
     if(!ok) fprintf(stderr,"Unable to save fighter selection memory: %s\n",path);
     return ok;
 }
-/* The online name is read and written only from the checksummed .options file.
-   A name-only companion is allowed before the first gameplay save. */
+/* The online name is read and written only from the checksummed Options record.
+   A name-only record is allowed before the first gameplay save. */
 int Port_OptionsNameRead(char *name,int size) {
     unsigned char payload[PORT_OPTIONS_FILE_BYTES];
     int result=0;
@@ -578,8 +553,8 @@ int Port_OptionsLanguageRead(char *locale,int size) {
     return result;
 }
 /* The boot selector runs before the normal game-save load.  Read its
-   visual option from the checksummed .options companion, never from the
-   gameplay memory card state.  A language-only companion can also carry
+   visual option from the checksummed Options record, never from the
+   gameplay memory card state.  A language-only record can also carry
    a prompt override without pretending to contain native Options data. */
 int Port_OptionsPromptRead(int *always) {
     unsigned char payload[PORT_OPTIONS_FILE_BYTES];
@@ -600,7 +575,7 @@ int Port_OptionsPromptRead(int *always) {
     return result;
 }
 /* Read Autosave before BootCard_Run and before Port_ZenkaiCommit().
-   A language-only companion is not a complete Options record; it cannot
+   A language-only record is not a complete Options record; it cannot
    supply the Autosave preference. Saved row 21 is stable regardless of the
    order of the entries in the in-game General Settings menu. */
 int Port_OptionsAutoSaveRead(int *enabled) {
@@ -635,7 +610,7 @@ int Port_OptionsPromptSave(int always,const char *locale) {
         p[4]=8;p[5]=PORT_OPTIONS_SAVE_BYTES;p[6]=PORT_OPTIONS_NATIVE_BYTES;p[7]=1;
         Port_OptionsFileSetLanguage(payload,locale);
     } else if(found!=1) {
-        goto done; /* Do not overwrite an unreadable options companion. */
+        goto done; /* Do not overwrite an unreadable Options record. */
     }
     if(Port_OptionsFileLanguageOnly(payload)) {
         p[7]=(p[7]&1)|PORT_OPTIONS_PROMPT_SET|
@@ -666,8 +641,8 @@ done:
     return ok;
 }
 /* Write the language immediately, retaining any existing options and bindings.
-   Before the first game save, create a language-only companion; the main save
-   path will replace it with a full companion after saving succeeds. */
+   Before the first game save, create a language-only record; the main save
+   path will replace it with a full Options record after saving succeeds. */
 int Port_OptionsLanguageSave(const char *locale) {
     unsigned char payload[PORT_OPTIONS_FILE_BYTES];
     int found,ok=0;

@@ -99,11 +99,22 @@ def seal_save(plaintext: bytes) -> bytes:
 
 
 def verify_envelope(envelope: bytes, *, check_starter_roster: bool = True) -> bytes:
-    if len(envelope) != HEADER_SIZE + SAVE_SIZE or envelope[:8] != SAVE_MAGIC:
+    if len(envelope) < HEADER_SIZE or envelope[:8] not in (SAVE_MAGIC, b"ZENKAI\x00\x04"):
         raise ValueError("Generated save has an invalid size or version header")
-    plaintext = envelope[HEADER_SIZE:]
-    if hashlib.blake2b(envelope[:56] + plaintext, digest_size=32).digest() != envelope[56:HEADER_SIZE]:
+    payload = envelope[HEADER_SIZE:]
+    if hashlib.blake2b(envelope[:56] + payload, digest_size=32).digest() != envelope[56:HEADER_SIZE]:
         raise ValueError("Generated save envelope checksum does not match")
+    if envelope[:8] == b"ZENKAI\x00\x04":
+        if len(payload) < 32:
+            raise ValueError("Save record directory is truncated")
+        lengths = struct.unpack_from("<8I", payload)
+        if sum(lengths) != len(payload) - 32:
+            raise ValueError("Save record lengths do not match the payload")
+        plaintext = payload[32:32 + lengths[0]]
+    else:
+        plaintext = payload
+    if len(plaintext) != SAVE_SIZE:
+        raise ValueError("Generated save has an invalid gameplay record size")
     if hashlib.blake2b(plaintext, digest_size=32).digest() != envelope[24:56]:
         raise ValueError("Generated save digest does not match its payload")
     stored_checksum = struct.unpack_from("<II", plaintext, 0)
