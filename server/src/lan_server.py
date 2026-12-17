@@ -23,7 +23,10 @@ from rank_scoring import population_tolerance, adjusted_points
 from zoneinfo import ZoneInfo
 
 
-QUEUES = ("S", "T", "D10", "D15", "D20", "RS")
+RANKED_FORMATS = {"RS": "S", "RSC": "S", "RD15": "D15", "RD15C": "D15"}
+# Other format codes remain valid in stored battle history.
+RANKED_QUEUES = ("RS",)
+QUEUES = ("S", "T", "D10", "D15", "D20", *RANKED_QUEUES)
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CHARACTERS = tuple(f"p{p}c{c}" for p in (1, 2) for c in range(1, 6))
 LONDON = ZoneInfo("Europe/London")
@@ -79,6 +82,7 @@ CREATE TABLE IF NOT EXISTS battles (
     player1 TEXT NOT NULL, player2 TEXT NOT NULL,
     player1_uid INTEGER REFERENCES accounts(uid), player2_uid INTEGER REFERENCES accounts(uid), battle_type INTEGER NOT NULL CHECK(battle_type IN (0,1,2,3,4,5)),
     ranked INTEGER NOT NULL DEFAULT 0 CHECK(ranked IN (0, 1)),
+    rank_format TEXT CHECK(rank_format IN ('RS','RSC','RD15','RD15C')),
     interrupted INTEGER NOT NULL DEFAULT 0 CHECK(interrupted IN (0, 1)),
     winner INTEGER CHECK(winner IN (0,1,2)),
     finish_type INTEGER CHECK(finish_type IN (0,1,2,3)),
@@ -234,6 +238,10 @@ class Matchmaking:
                     if field not in item_columns:
                         db.execute(f"ALTER TABLE battles ADD COLUMN {field} INTEGER REFERENCES character_items(uid)")
                 battle_columns = {row["name"] for row in db.execute("PRAGMA table_info(battles)")}
+                if "rank_format" not in battle_columns:
+                    db.execute("ALTER TABLE battles ADD COLUMN rank_format TEXT CHECK(rank_format IN ('RS','RSC','RD15','RD15C'))")
+                db.execute("UPDATE battles SET rank_format='RS' WHERE ranked=1 AND rank_format IS NULL")
+                db.execute("CREATE INDEX IF NOT EXISTS battles_rank_format ON battles(rank_format,end_datetime)")
                 for field in ("p1_game_version", "p2_game_version"):
                     if field not in battle_columns:
                         db.execute(f"ALTER TABLE battles ADD COLUMN {field} INTEGER CHECK({field} BETWEEN 0 AND 2147483647)")
@@ -336,11 +344,11 @@ END;""")
 
     @staticmethod
     def account_totals(db, wire_uid):
-        battle = db.execute("SELECT battles.uid,player1_uid,player2_uid,ranked FROM battles "
+        battle = db.execute("SELECT battles.uid,player1_uid,player2_uid,ranked,rank_format FROM battles "
                             "JOIN battle_sessions USING(uid) WHERE wire_uid=?", (wire_uid,)).fetchone()
         if battle is None:
             return {}
-        totals = {"stats_ranked": battle["ranked"]}
+        totals = {"stats_ranked": battle["ranked"], "rank_format": battle["rank_format"]}
         scoring = db.execute("SELECT * FROM rank_battle_scoring WHERE battle_uid=?", (battle["uid"],)).fetchone()
         if scoring:
             totals.update(rank_p1_start=scoring["p1_start"], rank_p2_start=scoring["p2_start"],
@@ -353,8 +361,9 @@ END;""")
                     "COALESCE(SUM((player1_uid=? AND winner=1) OR (player2_uid=? AND winner=2)),0) AS wins, "
                     "COALESCE(SUM((player1_uid=? AND winner=2) OR (player2_uid=? AND winner=1)),0) AS losses "
                     "FROM battles WHERE (player1_uid=? OR player2_uid=?) AND ranked=? "
-                    "AND end_datetime IS NOT NULL AND interrupted=0 AND winner IS NOT NULL",
-                    (uid, uid, uid, uid, uid, uid, ranked)).fetchone()
+                    "AND end_datetime IS NOT NULL AND interrupted=0 AND winner IS NOT NULL "
+                    "AND (?=0 OR COALESCE(rank_format,'RS')=?)",
+                    (uid, uid, uid, uid, uid, uid, ranked, int(bool(ranked and battle["ranked"])), battle["rank_format"] or "RS")).fetchone()
                 for field in ("battles", "wins", "losses"):
                     totals[f"p{side}_{label}_{field}"] = row[field]
         return totals
@@ -649,6 +658,8 @@ END;""")
         raise ApiError("busy", 503)
 
     def join_room(self, db, room, body, ip, now):
+        if room["queue"] in RANKED_FORMATS and room["queue"] not in RANKED_QUEUES:
+            raise ApiError("ranked format is not available", 403)
         addresses = clean_addrs(body.get("addrs"))
         owners = db.execute("SELECT r.*, a.active FROM account_rooms r JOIN accounts a ON a.uid=r.host_uid WHERE code=?", (room["code"],)).fetchone()
         if self.require_accounts and (not owners or not owners["active"]):
@@ -671,8 +682,9 @@ END;""")
         uid = str(uuid.uuid4())
         inserted = db.execute("INSERT INTO battles (start_datetime, player1, player2, battle_type) "
                               "VALUES (?,?,?,?)", (round(now * 1000), room["host_name"],
-                                                   clean_name(body.get("name")), BATTLE_TYPES["S" if room["queue"] == "RS" else room["queue"] or "unknown"]))
-        db.execute("UPDATE battles SET ranked=? WHERE uid=?", (int(room["queue"] == "RS"), inserted.lastrowid))
+                                                   clean_name(body.get("name")), BATTLE_TYPES[RANKED_FORMATS.get(room["queue"], room["queue"] or "unknown")]))
+        db.execute("UPDATE battles SET ranked=?,rank_format=? WHERE uid=?",
+                   (int(room["queue"] in RANKED_FORMATS), room["queue"] if room["queue"] in RANKED_FORMATS else None, inserted.lastrowid))
         if owners:
             db.execute("UPDATE battles SET player1_uid=?,player2_uid=?, "
                        "player1=(SELECT username FROM accounts WHERE uid=?), "
@@ -681,7 +693,7 @@ END;""")
                         body.get("_user_uid"), inserted.lastrowid))
         db.execute("INSERT INTO battle_sessions (uid,wire_uid,host_hash,join_hash,started,request_id) VALUES (?,?,?,?,?,?)",
                    (inserted.lastrowid, uid, digest(room["host_key"]), digest(key), now, "matched"))
-        return {"key": key, "you": ip, "uid": uid, "stats_ranked": int(room["queue"] == "RS"),
+        return {"key": key, "you": ip, "uid": uid, "stats_ranked": int(room["queue"] in RANKED_FORMATS),
                 "peer": {"name": room["host_name"], "addrs": json.loads(room["host_addrs"])}}
 
     def room(self, db, body):
@@ -720,7 +732,7 @@ END;""")
                     "check": "compatibility", "build_attestation": False}
         if action in ("host", "join", "quick") and body.get("data") not in DATA_POLICY["signatures"]:
             raise ApiError("game data", 403)
-        if (self.require_accounts and action != "queues") or (action == "quick" and body.get("queue") == "RS") or action.startswith("battle/"):
+        if (self.require_accounts and action != "queues") or (action == "quick" and body.get("queue") in RANKED_QUEUES) or action.startswith("battle/"):
             account = self.account_auth(db, body, now)
             body["_user_uid"] = account["uid"]
             if action in ("host", "join", "quick"):
@@ -743,7 +755,7 @@ END;""")
             queue, who = body.get("queue"), body.get("who")
             if queue not in QUEUES or not isinstance(who, str) or not re.fullmatch(r"[A-Za-z0-9]{8,24}", who):
                 raise ApiError("bad request")
-            if queue == "RS" and body.get("_user_uid") is None:
+            if queue in RANKED_FORMATS and body.get("_user_uid") is None:
                 raise ApiError("ranked battles require an account", 403)
             clean_addrs(body.get("addrs"))
             if not integer(body.get("v")):
@@ -800,7 +812,7 @@ END;""")
                                 (digest(room["host_key"]),)).fetchone()
             if battle:
                 answer["uid"] = battle["wire_uid"]
-                answer["stats_ranked"] = int(room["queue"] == "RS")
+                answer["stats_ranked"] = int(room["queue"] in RANKED_FORMATS)
             return answer
         if action == "addrs":
             if not host:
@@ -911,26 +923,32 @@ END;""")
             if "session_uid" in body:
                 if not isinstance(body["session_uid"], str):
                     raise ApiError("bad request")
-                origin = db.execute("SELECT b.player1,b.player2,b.ranked,s.host_hash,s.join_hash FROM battles b "
+                origin = db.execute("SELECT b.player1,b.player2,b.ranked,b.rank_format,s.host_hash,s.join_hash FROM battles b "
                                     "JOIN battle_sessions s USING(uid) WHERE s.wire_uid=?",
                                     (body["session_uid"],)).fetchone()
                 if not origin or not secrets.compare_digest(origin["host_hash"], hashed):
                     raise ApiError("unauthorized", 403)
                 room = {"host_name": origin["player1"], "join_name": origin["player2"]}
                 ranked = origin["ranked"]
+                rank_format = (origin["rank_format"] or "RS") if ranked else None
                 join_hash = origin["join_hash"]
             else:
                 room = self.room(db, body)
                 self.authenticate_room(room, body, host_only=True)
                 if not room["join_key"]:
                     raise ApiError("battle needs two players", 409)
-                ranked = int(room["queue"] == "RS")
+                ranked = int(room["queue"] in RANKED_FORMATS)
+                rank_format = room["queue"] if ranked else None
                 join_hash = digest(room["join_key"])
+            if ranked and rank_format not in RANKED_QUEUES:
+                raise ApiError("ranked format is not available", 403)
             battle_type = body.get("battle_type")
             if battle_type not in BATTLE_TYPES or battle_type == "unknown":
                 raise ApiError("battle_type must be S, T, D10, D15 or D20")
-            if ranked and battle_type != "S":
-                raise ApiError("ranked battles require single battle")
+            if ranked and battle_type != RANKED_FORMATS[rank_format]:
+                raise ApiError("battle type does not match ranked format")
+            if ranked and rank_format in ("RS", "RD15") and any(any(items) for items in loadouts.values()):
+                raise ApiError("normal ranked battles do not allow custom items")
             roster = [body.get(c) for c in CHARACTERS]
             if any(v is not None and (not integer(v) or not 0 <= v <= 65535) for v in roster):
                 raise ApiError("characters must be integer IDs or null")
@@ -965,7 +983,7 @@ END;""")
                 item_uid = db.execute("INSERT INTO character_items(item1,item2,item3,item4,item5,item6,item7) "
                                       "VALUES (?,?,?,?,?,?,?)", items).lastrowid
                 db.execute(f"UPDATE battles SET {slot}_items_uid=? WHERE uid=?", (item_uid, numeric_uid))
-            db.execute("UPDATE battles SET ranked=? WHERE uid=?", (ranked, numeric_uid))
+            db.execute("UPDATE battles SET ranked=?,rank_format=? WHERE uid=?", (ranked, rank_format, numeric_uid))
             db.execute("INSERT INTO battle_sessions (uid,wire_uid,host_hash,join_hash,started,request_id) VALUES (?,?,?,?,?,?)",
                        (numeric_uid, uid, hashed, join_hash, now, uid))
             return {"uid": uid, "start_datetime": start}

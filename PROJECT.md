@@ -24,53 +24,28 @@ Use three version numbers: `major.minor.patch` (for example, `1.2.3`).
 
 Confirm `source` points to this project's GitHub repository.
 
-#### Build 
+#### Build
 
-Build game for all platforms. The build scripts currently require the local
-`zenkaipower` alias; point it at the published image and disable local image rebuilding.
+Build Windows, Linux, and Android using the published Docker image.
+
 ```powershell
-docker tag zenkaipower/zenkaipower:latest zenkaipower:latest
-if ($LASTEXITCODE -ne 0) { throw 'Docker image tagging failed.' }
-$env:ZENKAIPOWER_SKIP_IMAGE_BUILD = '1'
-$version = (Get-Content -Raw game-info.json | ConvertFrom-Json).version
-$env:GITHUB_REPOSITORY = 'ZenkaiPower/ZenkaiPower-Project'
-$env:ZENKAIPOWER_RELEASE_TAG = "v$version"
-.\port\release\build.ps1 all -Release
-.\port\release\build.ps1 android -Release
+.\commands\build.ps1
 ```
 
-#### Sign 
+#### Sign
 
-Add [online signature](server/data/game_data_signature.json) to the builds.
+Update the [online build allowlist](server/data/game_data_signature.json) from the final desktop ZIPs and Android APK in `release/`.
+
 ```powershell
-& {
-$version = (Get-Content -Raw game-info.json | ConvertFrom-Json).version
-$policyOutput = & docker run --rm --platform linux/amd64 --entrypoint python3 `
-  --mount "type=bind,source=${PWD},target=/work" -w /work zenkaipower/zenkaipower:latest `
-  port/tools/make_online_signature.py --stdout `
-  --build build/ZenkaiPower-Linux/ZenkaiPower `
-  --build build/ZenkaiPower-Windows/ZenkaiPower.exe `
-  --build "release/ZenkaiPower-v$version-android-arm64.apk"
-if ($LASTEXITCODE -ne 0) { throw 'Signature generation failed; policy was not changed.' }
-$policyJson = $policyOutput -join "`n"
-$policy = $policyJson | ConvertFrom-Json -ErrorAction Stop
-if ($policy.scheme -ne 'zenkaipower-binaries-v2' -or
-    $null -eq $policy.signatures -or $policy.signatures -is [array]) {
-  throw 'Invalid signature policy; policy was not changed.'
-}
-[System.IO.File]::WriteAllText(
-  (Join-Path $PWD 'server/data/game_data_signature.json'),
-  $policyJson + "`n", [System.Text.UTF8Encoding]::new($false))
-}
+.\commands\sign.ps1
 ```
 
 #### Deploy
 
 Deploy changes to the matchmaking server.
+
 ```powershell
-docker run --rm -it --platform linux/amd64 --entrypoint python3 `
-  --mount "type=bind,source=${PWD},target=/work" -w /work zenkaipower/zenkaipower:latest `
-  server/tools/deploy_portable.py
+.\commands\deploy.ps1
 ```
 
 #### Release
@@ -122,23 +97,19 @@ Release description follows the format:
 Compile the bot for all platforms.
 
 ```Powershell
-docker run --rm --platform linux/amd64 --entrypoint /bin/sh -e ZENKAIPOWER_BOT_CREDENTIAL --mount "type=bind,source=${PWD},target=/src" -w /src zenkaipower/zenkaipower:latest port/bot/build.sh all
+.\commands\bot-build.ps1
 ```
 
 Generate a new bot credential. This will generate [bot.local.json](server/bot.local.json) with the new credential.
 
 ```powershell
-docker run --rm --entrypoint python3 -e ZENKAIPOWER_BOT_CREDENTIAL `
-  --mount "type=bind,source=${PWD},target=/work" -w /work zenkaipower/zenkaipower:latest `
-  server/tools/bot_config.py --username SparkingBot
+.\commands\bot-config.ps1
 ```
 
 Deploy the bot to the server.
 
 ```powershell
-docker run --rm -it --platform linux/amd64 --entrypoint python3 `
-  --mount "type=bind,source=${PWD},target=/work" -w /work zenkaipower/zenkaipower:latest `
-  server/tools/deploy_portable.py
+.\commands\deploy.ps1
 ```
 
 Copy the [bot.local.json](server/bot.local.json) to the same directory as the bot executable. The bot will read the credential from this file.
@@ -159,20 +130,28 @@ Server credentials are stored in `server/cloudflare.local.json`. This file is no
 
 #### Factory Reset Server ⚠️
 
-```Powershell
-docker run --rm -it --platform linux/amd64 --entrypoint python3 `
-  --mount "type=bind,source=${PWD},target=/work" -w /work zenkaipower/zenkaipower:latest `
-  server/tools/clear_d1.py
+Use `-DryRun` to preview the affected tables and row counts.
+
+```powershell
+.\commands\factory-reset-server.ps1 -DryRun
+```
+For a reset, stop
+the Worker first and type `CLEAR` when prompted.
+
+```powershell
+.\commands\factory-reset-server.ps1
 ```
 
 ### Website
 
-Preview the website.
-```Powershell
-docker ps -q --filter "ancestor=zenkaipower/zenkaipower:latest" --filter "publish=4000" | ForEach-Object { docker stop $_ }; docker ps -q --filter "name=^/zenkaipower-pages-preview$" | ForEach-Object { docker stop $_ }; docker run --rm --name zenkaipower-pages-preview --platform linux/amd64 -p 4000:4000 -v "${PWD}:/work" --entrypoint python3 zenkaipower/zenkaipower:latest -u web/preview.py
+Start the local website preview on port 4000.
+
+```powershell
+.\commands\website-start.ps1
 ```
 
-Stop preview.
-````powershell
-docker ps -q --filter "name=^/zenkaipower-pages-preview$" | ForEach-Object { docker stop $_ }; docker ps -q --filter "ancestor=zenkaipower/zenkaipower:latest" --filter "publish=4000" | ForEach-Object { docker stop $_ }
-````
+Stop the local preview.
+
+```powershell
+.\commands\website-stop.ps1
+```

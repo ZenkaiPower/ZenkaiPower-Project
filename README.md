@@ -124,9 +124,9 @@ Keyboard and mouse support allows the game to be played without a controller. Th
 
 <img src="./figs/mouse.gif" alt="Mouse support" width="320" data-carousel-caption="Mouse support for menus."/>
 
-### New Options in the Options Menu
+### New Options in the *Options Menu*
 
-New options have been added directly to the game's Options Menu, providing more ways to configure the game.
+New options have been added directly to the game's *Options Menu*, providing more ways to configure the game.
 
 Two original options were removed or replaced:
 - **Screen Position** was removed because it was designed to shift the picture on a PS2-era TV. **Screen > Video Settings** provides display controls for modern screens.

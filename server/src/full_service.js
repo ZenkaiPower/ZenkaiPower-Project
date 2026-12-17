@@ -8,6 +8,9 @@ export class ApiError extends Error {
 }
 const slots = [1, 2].flatMap(p => [1, 2, 3, 4, 5].map(c => `p${p}c${c}`));
 const types = {unknown: 0, S: 1, T: 2, D10: 3, D15: 4, D20: 5};
+export const rankedFormats = {RS: "S", RSC: "S", RD15: "D15", RD15C: "D15"};
+export const isRankedQueue = queue => Object.hasOwn(rankedFormats, queue);
+export const enabledRankedQueues = ["RS"];
 const winners = {tie: 0, p1: 1, p2: 2};
 const finishes = {ok: 0, perfect: 1, timeout: 2, ringout: 3};
 const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -247,14 +250,14 @@ export class FullService {
     async totals(wire) {
         const battle = await this.first('SELECT b.* FROM battles b JOIN battle_sessions s USING(uid) WHERE wire_uid=?', wire);
         if (!battle) return {};
-        const out = {stats_ranked: battle.ranked};
+        const out = {stats_ranked: battle.ranked, rank_format: battle.rank_format};
         const score = await this.first('SELECT * FROM rank_battle_scoring WHERE battle_uid=?', battle.uid);
         if (score) Object.assign(out, {rank_p1_start: score.p1_start, rank_p2_start: score.p2_start, rank_tolerance: score.tolerance});
         for (const side of [1, 2]) {
             const uid = battle[`player${side}_uid`];
             out[`p${side}_rank_points`] = await this.points(uid);
             for (const ranked of [0, 1]) {
-                const row = await this.first('SELECT COUNT(*) AS battles,COALESCE(SUM((player1_uid=? AND winner=1) OR (player2_uid=? AND winner=2)),0) AS wins,COALESCE(SUM((player1_uid=? AND winner=2) OR (player2_uid=? AND winner=1)),0) AS losses FROM battles WHERE (player1_uid=? OR player2_uid=?) AND ranked=? AND end_datetime IS NOT NULL AND interrupted=0 AND winner IS NOT NULL', uid, uid, uid, uid, uid, uid, ranked);
+                const row = await this.first('SELECT COUNT(*) AS battles,COALESCE(SUM((player1_uid=? AND winner=1) OR (player2_uid=? AND winner=2)),0) AS wins,COALESCE(SUM((player1_uid=? AND winner=2) OR (player2_uid=? AND winner=1)),0) AS losses FROM battles WHERE (player1_uid=? OR player2_uid=?) AND ranked=? AND end_datetime IS NOT NULL AND interrupted=0 AND winner IS NOT NULL AND (?=0 OR COALESCE(rank_format,\'RS\')=?)', uid, uid, uid, uid, uid, uid, ranked, Number(Boolean(ranked && battle.ranked)), battle.rank_format ?? 'RS');
                 for (const field of ['battles', 'wins', 'losses']) out[`p${side}_${ranked ? 'ranked' : 'unranked'}_${field}`] = row[field];
             }
         }
@@ -292,11 +295,12 @@ export class FullService {
         return owners;
     }
     async matchWrites(room, user, key, now) {
+        if (isRankedQueue(room.queue) && !enabledRankedQueues.includes(room.queue)) throw new ApiError('ranked format is not available', 403);
         const owners = await this.roomOwner(room, user, null, true), wire = crypto.randomUUID();
         const uid = await this.nextId('battles');
         return {wire, writes: [
             this.stmt('UPDATE account_rooms SET join_uid=? WHERE code=?', user.uid, room.code),
-            this.stmt('INSERT INTO battles(uid,start_datetime,player1,player2,player1_uid,player2_uid,battle_type,ranked) VALUES(?,?,(SELECT username FROM accounts WHERE uid=?),?,?,?, ?,?)', uid, now, owners.host_uid, user.username, owners.host_uid, user.uid, types[room.queue === 'RS' ? 'S' : room.queue || 'unknown'], Number(room.queue === 'RS')),
+            this.stmt('INSERT INTO battles(uid,start_datetime,player1,player2,player1_uid,player2_uid,battle_type,ranked,rank_format) VALUES(?,?,(SELECT username FROM accounts WHERE uid=?),?,?,?, ?,?,?)', uid, now, owners.host_uid, user.username, owners.host_uid, user.uid, types[rankedFormats[room.queue] ?? (room.queue || 'unknown')], Number(isRankedQueue(room.queue)), isRankedQueue(room.queue) ? room.queue : null),
             this.stmt('INSERT INTO battle_sessions(uid,wire_uid,host_hash,join_hash,started,request_id) VALUES(?,?,?,?,?,?)', uid, wire, await hash(room.host_key), await hash(key), now / 1000, 'matched')
         ]};
     }
@@ -395,12 +399,14 @@ export class FullService {
             const owners = await this.roomOwner(room, user, body.key);
             origin = {player1: (await this.first('SELECT username FROM accounts WHERE uid=?', owners.host_uid)).username,
                 player2: (await this.first('SELECT username FROM accounts WHERE uid=?', owners.join_uid)).username,
-                player1_uid: owners.host_uid, player2_uid: owners.join_uid, ranked: Number(room.queue === 'RS'), host_hash: hashed, join_hash: await hash(room.join_key), started: room.made};
+                player1_uid: owners.host_uid, player2_uid: owners.join_uid, ranked: Number(isRankedQueue(room.queue)), rank_format: isRankedQueue(room.queue) ? room.queue : null, host_hash: hashed, join_hash: await hash(room.join_key), started: room.made};
         } else if (previous) origin = await this.first('SELECT b.*,s.host_hash,s.join_hash,s.started FROM battles b JOIN battle_sessions s USING(uid) WHERE wire_uid=?', body.uid);
         if (!origin || !secretEqual(origin.host_hash, hashed) || origin.player1_uid !== user.uid) throw new ApiError('unauthorized account', 403);
         if (now / 1000 - origin.started > 30 * 86400) throw new ApiError('battle reporting expired', 403);
         if (!(await this.first('SELECT uid FROM accounts WHERE uid=? AND active=1', origin.player2_uid))) throw new ApiError('participant account is inactive', 403);
-        if (origin.ranked && body.battle_type !== 'S') throw new ApiError('ranked battles require single battle');
+        const rankFormat = origin.ranked ? origin.rank_format ?? 'RS' : null;
+        if (rankFormat && body.battle_type !== rankedFormats[rankFormat]) throw new ApiError('battle type does not match ranked format');
+        if ((rankFormat === 'RS' || rankFormat === 'RD15') && Object.values(meta.items).some(items => items.some(Boolean))) throw new ApiError('normal ranked battles do not allow custom items');
         if (previous) {
             if (!secretEqual(previous.host_hash, hashed) || previous.player1_uid !== user.uid) throw new ApiError('unauthorized account', 403);
             if (previous.request_id !== 'matched' || (await this.first('SELECT end_datetime FROM battles WHERE uid=?', previous.uid)).end_datetime !== null) {
@@ -409,12 +415,13 @@ export class FullService {
                 return {uid: body.uid, start_datetime: old.start_datetime, ...await this.totals(body.uid)};
             }
         }
+        if (rankFormat && !enabledRankedQueues.includes(rankFormat)) throw new ApiError('ranked format is not available', 403);
         const count = await this.first('SELECT COUNT(*) AS n FROM battle_sessions WHERE host_hash=?', hashed);
         if (count.n >= 1000 && !previous) throw new ApiError('session rematch limit reached', 429);
         const pending = await this.first("SELECT b.uid FROM battles b JOIN battle_sessions s USING(uid) WHERE s.host_hash=? AND s.request_id='matched' AND b.end_datetime IS NULL", hashed);
         const uid = pending?.uid ?? await this.nextId('battles');
         const values = {start_datetime: now, player1: origin.player1, player2: origin.player2, player1_uid: origin.player1_uid, player2_uid: origin.player2_uid,
-            battle_type: types[body.battle_type], ranked: origin.ranked, ...meta.values, ...Object.fromEntries(slots.map(s => [s, body[s] ?? null]))};
+            battle_type: types[body.battle_type], ranked: origin.ranked, rank_format: rankFormat, ...meta.values, ...Object.fromEntries(slots.map(s => [s, body[s] ?? null]))};
         const writes = [];
         if (pending) {
             writes.push(this.stmt('DELETE FROM battle_sessions WHERE uid=?', uid));

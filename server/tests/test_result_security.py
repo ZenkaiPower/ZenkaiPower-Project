@@ -47,6 +47,51 @@ class ResultSecurity(unittest.TestCase):
         self.assertIsNone(result['battle']['winner'])
         self.assertEqual((result['p1_rank_points'], result['p2_rank_points']), (500, 500))
 
+    def test_only_normal_ranked_single_is_available(self):
+        for index, (queue, battle_type) in enumerate((('RS', 'S'), ('RSC', 'S'),
+                                                     ('RD15', 'D15'), ('RD15C', 'D15'))):
+            with self.subTest(queue=queue):
+                def quick(side):
+                    return self.service.request('/v1/quick', {
+                        'data': next(iter(DATA_POLICY['signatures'])), 'v': 14,
+                        'queue': queue, 'who': f'player{side}format{index}',
+                        'name': f'User{side}', 'addrs': ['127.0.0.1:25443'],
+                        'account_token': str(side) * 64
+                    }, '127.0.0.1')
+                if queue != 'RS':
+                    with self.assertRaises(ApiError):
+                        quick(1)
+                    with closing(self.service.connect()) as db, db:
+                        db.execute("UPDATE battles SET rank_format=? WHERE uid=2", (queue,))
+                    with self.assertRaises(ApiError) as error:
+                        self.service.request('/v1/battle/start', {
+                            'uid': f'00000000-0000-4000-8000-{100+index:012d}',
+                            'session_uid': '00000000-0000-4000-8000-000000000002',
+                            'key': 'host', 'account_token': '1' * 64,
+                            'battle_type': battle_type, 'p1c1': 1, 'p2c1': 2
+                        }, '127.0.0.1')
+                    self.assertEqual(error.exception.status, 403)
+                    continue
+                host, join = quick(1), quick(2)
+                self.assertEqual((host['role'], join['role']), ('host', 'join'))
+                self.assertEqual(join['stats_ranked'], 1)
+                start = {'uid': join['uid'], 'session_uid': join['uid'], 'key': host['key'],
+                         'account_token': '1' * 64, 'battle_type': battle_type, 'p1c1': 1, 'p2c1': 2}
+                with self.assertRaises(ApiError):
+                    self.service.request('/v1/battle/start', {**start, 'battle_type': 'T'}, '127.0.0.1')
+                items = {'p1c1': [1, 0, 0, 0, 0, 0, 0]}
+                with self.assertRaises(ApiError):
+                    self.service.request('/v1/battle/start', {**start, 'items': items}, '127.0.0.1')
+                result = self.service.request('/v1/battle/start', start, '127.0.0.1')
+                self.assertEqual(result['rank_format'], queue)
+                for side, key in ((1, host['key']), (2, join['key'])):
+                    result = self.request(side=side, uid=join['uid'], key=key)
+                self.assertEqual(result['battle']['result_status'], 'confirmed')
+                self.assertEqual(result['p1_ranked_battles'], 2)
+                rematch = {**start, 'uid': f'00000000-0000-4000-8000-{100+index:012d}'}
+                result = self.service.request('/v1/battle/start', rematch, '127.0.0.1')
+                self.assertEqual(result['rank_format'], queue)
+
     def test_battle_versions_are_snapshots(self):
         with closing(self.service.connect()) as db, db:
             db.execute('UPDATE accounts SET game_version=129 WHERE uid=1')

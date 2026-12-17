@@ -496,12 +496,16 @@ for the database, token expiry, code protection, and server setup.
 
 ### Rank Battle
 
-Rank Battle opens a Custom Battle-style format page containing only **1 VS 1**.
+Rank Battle opens a format page containing only **1 VS 1 Battle**.
+Custom item sets are disabled.
 Focusing the Rank Battle entry shows the logged-in account's current rank points.
-It always searches online in the separate ranked single queue (`RS`). The normal
-search, opponent confirmation, player assignments, character select, result, and
-rematch flow remain the same. Ranked results keep their point calculation and
-show lifetime ranked battle/win/loss totals. Non-ranked modes continue to hide
+The enabled online queue is `RS`. The database stores the queue in
+`battles.rank_format`, including on rematches, and reserves format codes
+`RSC`, `RD15`, and `RD15C` for possible future use.
+The normal search, opponent confirmation, player assignments, character select,
+result, and rematch flow remain the same. Ranked results keep the shared
+Fighting Points calculation and show lifetime ranked battle/win/loss totals
+for the selected format. Non-ranked modes continue to hide
 points and record zero point changes. The Python matchmaking server supplies the
 account point total and marks ranked sessions, including rematches.
 

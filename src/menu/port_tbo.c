@@ -262,6 +262,7 @@ static void Tb_LoadWiiText(void) {
         Port_WiiMenuText(47 + i, sTbWiiText[TB_WII_TX_BATTLE_HELP + i], TB_WII_TEXT_SIZE);
         sTbWiiBattleHelp[i] = sTbWiiText[TB_WII_TX_BATTLE_HELP + i];
     }
+    sTbWiiBattleHelp[3] = sTbWiiBattleHelp[1]; /* Ranking Battle currently uses normal characters only. */
     for (i = 0; i < TB_WII_CUSTOM_COUNT; i++) sTbWiiCustomName[i] = sTbWiiText[TB_WII_TX_CUSTOM_ROW + i];
     sTbWiiHomeName[3] = sTbWiiText[TB_WII_TX_HOME_DRAGON_NET];
     sTbWiiSettingsName[2] = sTbWiiText[TB_WII_TX_SETTINGS_NET];

@@ -33,7 +33,10 @@ Build hashes and embedded HMAC keys do not establish honest execution; they are
 compatibility filters. Strong anti-cheat requires trusted simulation or replay
 validation, plus abuse controls for colluding accounts.
 
-Apply Cloudflare migration `0003_ranked_result_reports.sql` before deploying the
+Apply Cloudflare migration `0009_ranked_formats.sql` before deploying the
+updated ranked service. It tags historical ranked battles as `RS`, reserves
+additional format codes for future use, and preserves
+their existing point changes. Apply migration `0003_ranked_result_reports.sql` before deploying the
 Worker, and rebuild/update both clients. The Python server creates the table at
 startup. Older clients submit only the host report, so their new ranked results
 remain pending. Existing completed battles and balances remain unchanged.

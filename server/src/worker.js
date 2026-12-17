@@ -1,5 +1,5 @@
 import dataPolicy from '../data/game_data_signature.json';
-import { FullService, ApiError, hash, codeHash } from './full_service.js';
+import { FullService, ApiError, hash, codeHash, enabledRankedQueues, isRankedQueue } from './full_service.js';
 
 // Full online service for ZENKAI Power!. Account/statistics routes live in
 // full_service.js; see CLOUDFLARE_DEPLOYMENT.md for schema and coordination.
@@ -62,7 +62,7 @@ const ROOMS_PER_ADDRESS = 4;    // rooms one address may have open at a time
 const WRONG_CODES_PER_HOUR = 30; // codes that name no room, from one address in an hour
 const HOSTS_PER_HOUR = 20;      // rooms one address may make in an hour
 const QUICK_PER_HOUR = 60;      // quick-match searches from one address in an hour (a search that waits asks again every ten minutes)
-const QUEUES = ["S", "T", "D10", "D15", "D20", "RS"];
+const QUEUES = ["S", "T", "D10", "D15", "D20", ...enabledRankedQueues];
 const RELAY_PER_DAY_ADDRESS = 10; // relay logins one address may be given in a day
 const RELAY_PER_DAY = 500;      // relay logins given in a day, all told (the variable TURN_DAILY_MAX overrides it): the
                                 // ceiling on what the relay can be made to cost, whatever anyone sends
@@ -326,6 +326,8 @@ async function turnAccess(env) {
 
 // Puts a player into a room nobody has joined yet. null if someone else got the place first.
 async function joinRoom(env, room, ip, addrs, name, user = null) {
+    if (isRankedQueue(room.queue) && !enabledRankedQueues.includes(room.queue))
+        throw new ApiError('ranked format is not available', 403);
     const key = randomText(24, ALPHABET);
     const hostAddrs = JSON.parse(room.host_addrs);
     const same = sameNetwork(ip, addrs, room.ip, hostAddrs);
@@ -352,7 +354,7 @@ async function joinRoom(env, room, ip, addrs, name, user = null) {
         const done = await update.run();
         if (!done.meta || done.meta.changes !== 1) return null;
     }
-    return { key, you: ip, ...(uid ? {uid, stats_ranked: Number(room.queue === 'RS')} : {}), peer: { name: room.host_name, addrs: shown(hostAddrs, same) } };
+    return { key, you: ip, ...(uid ? {uid, stats_ranked: Number(isRankedQueue(room.queue))} : {}), peer: { name: room.host_name, addrs: shown(hostAddrs, same) } };
 }
 
 // Makes a room (queue: null for one with a code to hand on). null if no code could be found for it.
@@ -556,7 +558,7 @@ const workerHandler = {
             await service.limit('report:user:' + user.uid, slot, 120);
             return reply(await service.battle(what.slice(7), body, user, Date.now()));
         }
-        if (what === 'quick' && body.queue === 'RS' && !user) throw new ApiError('ranked battles require an account', 403);
+        if (what === 'quick' && isRankedQueue(body.queue) && !user) throw new ApiError('ranked battles require an account', 403);
         if (what === "host") {
             const addrs = cleanAddrs(body.addrs);
             if (!Number.isInteger(body.v) || addrs === null) {
@@ -679,7 +681,7 @@ const workerHandler = {
             if (user && room.join_key !== null) {
                 const session = await service.first('SELECT wire_uid FROM battle_sessions WHERE host_hash=? ORDER BY started DESC,rowid DESC LIMIT 1', await hash(room.host_key));
                 if (!session) throw new ApiError('battle identity unavailable', 503);
-                stats = {uid: session.wire_uid, stats_ranked: Number(room.queue === 'RS')};
+                stats = {uid: session.wire_uid, stats_ranked: Number(isRankedQueue(room.queue))};
             }
             if (isHost) {
                 return reply({ ...stats, peer: room.join_key !== null ? { name: room.join_name, addrs: shown(JSON.parse(room.join_addrs), true) } : null });
