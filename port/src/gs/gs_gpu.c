@@ -610,15 +610,31 @@ static int vk_init(void) {
         fprintf(stderr, "zenkaipower: SDL_Init: %s\n", SDL_GetError());
         return 0;
     }
-    sDev = SDL_CreateGPUDevice(SHADER_FORMAT, getenv("ZENKAIPOWER_GPU_DEBUG") != NULL, NULL);
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_DEBUGMODE_BOOLEAN, getenv("ZENKAIPOWER_GPU_DEBUG") != NULL);
+    SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, SHADER_FORMAT == SDL_GPU_SHADERFORMAT_SPIRV);
+    SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_MSL_BOOLEAN, SHADER_FORMAT == SDL_GPU_SHADERFORMAT_MSL);
+    /* All samplers use nearest or linear filtering, without anisotropy. */
+    SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_ANISOTROPY_BOOLEAN, false);
+    sDev = SDL_CreateGPUDeviceWithProperties(props);
+    SDL_DestroyProperties(props);
+    if (sDev == NULL) {
+        fprintf(stderr, "zenkaipower: GPU device: %s\n", SDL_GetError());
+        return 0;
+    }
     sShadowStencil = sDev != NULL && SDL_GPUTextureSupportsFormat(sDev, SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT,
         SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
     sDepthFormat = sShadowStencil ? SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT : SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
     if (sDev != NULL && !sShadowStencil) {
         fprintf(stderr, "zenkaipower: shadow stencil unavailable; flat shadows may show overlapping model parts\n");
     }
-    sWindow = GsDraw_WindowCreate(0); /* the shared window: shape, display and full screen decided there */    if (sWindow == NULL || !SDL_ClaimWindowForGPUDevice(sDev, sWindow)) {
+    sWindow = GsDraw_WindowCreate(0); /* the shared window: shape, display and full screen decided there */
+    if (sWindow == NULL || !SDL_ClaimWindowForGPUDevice(sDev, sWindow)) {
         fprintf(stderr, "zenkaipower: no GPU window: %s\n", SDL_GetError());
+        SDL_DestroyGPUDevice(sDev);
+        sDev = NULL;
+        if (sWindow) SDL_DestroyWindow(sWindow);
+        sWindow = NULL;
         return 0;
     }
     /* The game paces itself at 30 frames per second; waiting for the display's own refresh on top of that
@@ -630,7 +646,7 @@ static int vk_init(void) {
     sFsWb = shader(SHADER_CODE(kGswbFrag), SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
     if (sVs == NULL || sFs == NULL || sFsNz == NULL || sFsWb == NULL) {
         fprintf(stderr, "zenkaipower: shaders: %s\n", SDL_GetError());
-        return 0;
+        goto fail;
     }
     SDL_zero(bi);
     bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
@@ -712,7 +728,7 @@ static int vk_init(void) {
         sOutlinePipe = vs && fs ? SDL_CreateGPUGraphicsPipeline(sDev, &ci) : NULL;
         if (sOutlinePipe == NULL) {
             fprintf(stderr, "zenkaipower: outline pipeline: %s\n", SDL_GetError());
-            return 0;
+            goto fail;
         }
         /* native alpha key: the tint blended by its own alpha, colour channels only */
         fs = shader(SHADER_CODE(kAlphakeyFrag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
@@ -723,11 +739,11 @@ static int vk_init(void) {
         sKeyPipe = fs ? SDL_CreateGPUGraphicsPipeline(sDev, &ci) : NULL;
         if (sKeyPipe == NULL) {
             fprintf(stderr, "zenkaipower: alpha key pipeline: %s\n", SDL_GetError());
-            return 0;
+            goto fail;
         }
     }
     sDclutFs = shader(SHADER_CODE(kDclutFrag), SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 1);
-    if (!screen_pipeline_create()) return 0;
+    if (!screen_pipeline_create()) goto fail;
     copies_create();
 #if SDL_VERSION_ATLEAST(3, 4, 0)
     {   /* the graphics card's name, for F1 > Video */
@@ -744,6 +760,14 @@ static int vk_init(void) {
     fprintf(stderr, "zenkaipower: %d logical processors, %d MB of memory\n", SDL_GetNumLogicalCPUCores(), SDL_GetSystemRAM());
     pipelines_preload();
     return 1;
+
+fail:
+    SDL_ReleaseWindowFromGPUDevice(sDev, sWindow);
+    SDL_DestroyGPUDevice(sDev);
+    SDL_DestroyWindow(sWindow);
+    sDev = NULL;
+    sWindow = NULL;
+    return 0;
 }
 
 /* --- the frame ---------------------------------------------------------------------------------- */

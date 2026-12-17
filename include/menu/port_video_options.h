@@ -47,17 +47,10 @@ static const char *const sPortVideoFrameNameIds[]={"options/value/30","options/v
 static const char *const sPortOptionCategories[]={"Video Settings","Visual Effects","General"};
 static const char *const sPortOptionCategoryIds[]={"options/category/video","options/category/battle-effects","options/general/title"};
 /* Display order is independent of the persisted ZOP row indices. */
-#ifdef __ANDROID__
-static const int sPortOptionCounts[]={8,8,8};
-#else
 static const int sPortOptionCounts[]={9,8,8};
-#endif
 /* Display rows can omit settings without changing their backing indices. */
 static int Port_OptionsCategoryRow(int category,int row) {
     if(category==0 && row==sPortOptionCounts[0]-1) return PORT_FPS_OPTION_ROW;
-#ifdef __ANDROID__
-    if(category==0 && row>=6) return row+1; /* Graphics API is desktop-only. */
-#endif
     if(category==PORT_OPTION_GENERAL_CATEGORY) {
         static const int generalRows[]={19,PORT_AUTOSAVE_OPTION_OFFSET,PORT_TEAM_MEMORY_OPTION_ROW,PORT_NETWORK_OPTION_OFFSET,18,17,16,PORT_CLASSIC_OPTION_ROW};
         return generalRows[row];

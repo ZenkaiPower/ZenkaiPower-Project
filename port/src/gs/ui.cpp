@@ -36,6 +36,11 @@ static const char *option_text(const char *id, const char *fallback) {
 static int sMeter = -1; // the meter (frame rate, connection): -1 not read yet
 static bool meter_on(void);
 static void menu_mouse_apply(void);
+#ifdef __ANDROID__
+static const char *sGlUiVersion = "#version 300 es";
+#else
+static const char *sGlUiVersion = "#version 330 core";
+#endif
 static int sGL; // 1: the OpenGL back end draws the window (ImGui's OpenGL3 backend, no SDL GPU device)
 static char sGpuName[256];
 /* Settings use a second SDL/ImGui context so the desktop compositor can place them outside the game window. */
@@ -776,7 +781,7 @@ static bool settings_window_init(SDL_Window *game_window, SDL_GLContext game_gl)
     sJapaneseSettingsWindowFont = ui_font_load("fonts/mplus-rounded-1c/MPLUSRounded1c-Medium.ttf", 18.0f);
     if (sGL) {
         platform_ready = ImGui_ImplSDL3_InitForOpenGL(sSettingsWindow, sSettingsGL);
-        renderer_ready = platform_ready && ImGui_ImplOpenGL3_Init("#version 330 core");
+        renderer_ready = platform_ready && ImGui_ImplOpenGL3_Init(sGlUiVersion);
         SDL_GL_MakeCurrent(game_window, game_gl);
     } else {
         platform_ready = ImGui_ImplSDL3_InitForSDLGPU(sSettingsWindow);
@@ -838,7 +843,7 @@ int Ui_Init(SDL_Window *window, SDL_GPUDevice *device, void *gl_context, const c
     }
     if (device == NULL) { // the OpenGL back end (gs_gl.c), with its context current
         sGL = 1;
-        if (!ImGui_ImplSDL3_InitForOpenGL(window, (SDL_GLContext)gl_context) || !ImGui_ImplOpenGL3_Init("#version 330 core")) {
+        if (!ImGui_ImplSDL3_InitForOpenGL(window, (SDL_GLContext)gl_context) || !ImGui_ImplOpenGL3_Init(sGlUiVersion)) {
             return 0;
         }
     } else {

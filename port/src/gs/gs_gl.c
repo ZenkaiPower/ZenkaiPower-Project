@@ -10,7 +10,7 @@
  *   - a framebuffer per target: colour (GL_RGBA8) + aux (GL_R8) + depth/stencil (GL_DEPTH32F_STENCIL8), complete, and
  *     used through GL_FRAMEBUFFER;
  *   - depth/colour state set explicitly before every draw, exactly like a pipeline object would be.
- * The GL floor is 3.3 core.
+ * The GL floor is 3.3 core on desktop and OpenGL ES 3.2 on Android.
  */
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -23,8 +23,15 @@
 #include "text_resolution.h"
 #include "shaders.h"
 #include "ui.h"
+#include "video_driver.h"
 
 extern int Port_AspectMilli(void);
+
+#ifdef __ANDROID__
+#define GS_GLSL_HEADER "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nlayout(std140) uniform;\n"
+#else
+#define GS_GLSL_HEADER "#version 330 core\n"
+#endif
 
 /* ---- GL 3.3 core entry points (loaded through SDL_GL_GetProcAddress) ------------------------------ */
 typedef unsigned int GLenum; typedef unsigned int GLuint; typedef int GLint; typedef int GLsizei;
@@ -203,14 +210,23 @@ GL_FUNCS(GL_DECL)
 #define GL_FRAMEBUFFER_COMPLETE 0x8CD5
 #define GL_INVALID_INDEX 0xFFFFFFFFu
 
+#ifdef __ANDROID__
+static void (*glBlendFuncSeparatei)(GLuint, GLenum, GLenum, GLenum, GLenum);
+static void (*glBlendEquationSeparatei)(GLuint, GLenum, GLenum);
+#endif
 static void (*glClipControl)(GLenum, GLenum); /* optional: GL 4.5 / ARB_clip_control */
 static int sHasClipControl;
+static int sHasDepthClamp;
 
 static int load_gl(void) {
 #define LOAD(name, ret, args, callargs) \
     name = (ret (*) args)SDL_GL_GetProcAddress(#name); \
     if (!name) { fprintf(stderr, "zenkaipower: gl: missing GL entry point %s\n", #name); return 0; }
     GL_FUNCS(LOAD)
+#ifdef __ANDROID__
+    LOAD(glBlendFuncSeparatei, void, (GLuint, GLenum, GLenum, GLenum, GLenum), ())
+    LOAD(glBlendEquationSeparatei, void, (GLuint, GLenum, GLenum), ())
+#endif
 #undef LOAD
     return 1;
 }
@@ -227,7 +243,7 @@ static char *translate(const char *src, int is_vertex) {
 #define PUSH(str) PUSHN((str), strlen(str))
     const char *p = src;
     while (*p) {
-        if (!strncmp(p, "#version 450", 12)) { PUSH("#version 330 core"); p += 12; continue; }
+        if (!strncmp(p, "#version 450", 12)) { PUSH(GS_GLSL_HEADER); p += 12; continue; }
         if (!strncmp(p, "gl_VertexIndex", 14)) { PUSH("gl_VertexID"); p += 14; continue; }
         if (!strncmp(p, "layout(depth_less)", 18)) { /* (GL 4.2's; without it gl_FragDepth is simply written) */
             while (*p && *p != '\n') { p++; }
@@ -268,8 +284,13 @@ static char *translate(const char *src, int is_vertex) {
         /* Depth: the shaders put z in Vulkan's clip range (0..w, stored as z / w). OpenGL's is -w..w, stored as
            0.5 + z / 2w, unless glClipControl(GL_ZERO_TO_ONE) is there (GL 4.5 / ARB_clip_control); without it z
            is moved to OpenGL's range here so that the stored depth is again z / w (the fog pass reads it). */
-        PUSH(sHasClipControl ? "\nvoid main() { gs_main(); gl_Position.y = -gl_Position.y; }\n"
-                             : "\nvoid main() { gs_main(); gl_Position.y = -gl_Position.y; gl_Position.z = 2.0 * gl_Position.z - gl_Position.w; }\n");
+        PUSH("\nvoid main() { gs_main(); gl_Position.y = -gl_Position.y;");
+        if (!sHasDepthClamp) PUSH(" if (gl_Position.w > 0.0) gl_Position.z = clamp(gl_Position.z, 0.0, gl_Position.w);");
+        if (!sHasClipControl) PUSH(" gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;");
+#ifdef __ANDROID__
+        PUSH(" gl_PointSize = 1.0;");
+#endif
+        PUSH(" }\n");
         out[len] = 0;
     }
 #undef PUSH
@@ -333,11 +354,11 @@ static GLuint make_program(const unsigned char *vsrc, const unsigned char *fsrc,
    set to the letterboxed rectangle. (A textured quad, as the OpenGL framebuffer guide does it, instead of a
    scaled/flipped blit.) */
 static GLuint make_present_program(void) {
-    static const char *vs = "#version 330 core\nout vec2 vUv;\nvoid main() {\n"
+    static const char *vs = GS_GLSL_HEADER "out vec2 vUv;\nvoid main() {\n"
         "    vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);\n"
         "    vUv = vec2((p.x + 1.0) * 0.5, (1.0 - p.y) * 0.5);\n"  /* y flipped: the scene's top row to the window's top */
         "    gl_Position = vec4(p, 0.0, 1.0);\n}\n";
-    static const char *fs = "#version 330 core\nin vec2 vUv;\nout vec4 o;\nuniform sampler2D tex;\nuniform vec2 uvScale;\n"
+    static const char *fs = GS_GLSL_HEADER "in vec2 vUv;\nout vec4 o;\nuniform sampler2D tex;\nuniform vec2 uvScale;\n"
         "void main() { o = texture(tex, vUv * uvScale); }\n";
     GLuint v = compile(GL_VERTEX_SHADER, vs, "present.vs"), f = compile(GL_FRAGMENT_SHADER, fs, "present.fs"), p;
     GLint ok = 0;
@@ -382,6 +403,16 @@ static Pipe sPipes[1024];
 static int sPipeCount;
 static GLuint sScreenCol, sScreenAux, sScreenDep, sScreenFbo, sScreenDate, sScreenDateRead, sScreenDateDraw;
 static int sScreenW, sScreenH, sScreenReplay;
+#ifdef __ANDROID__
+static GLuint sScreenCopyProg;
+static const char *sScreenSamplers[] = {"sceneColor", "sceneAux", "sceneDepth"};
+#endif
+
+static GLuint sCurProgram;
+static int sCurPipe = -1;
+static GLuint sCurTex0, sCurTex1, sCurTex2;
+static int sCurSamp0, sCurSamp1;
+static void set_textures(GLuint t0, int s0, GLuint t1, int s1, GLuint t2, int s2);
 static uint32_t screen_pipe_key(int index) { return sPipes[index].key; }
 
 static int screen_target(int w, int h) {
@@ -420,6 +451,26 @@ static int screen_target(int w, int h) {
 
 static void screen_capture(int target) {
     glDisable(GL_SCISSOR_TEST);
+#ifdef __ANDROID__
+    /* ES cannot scale a depth attachment with glBlitFramebuffer. Copy all
+       three attachments through the same shader used by SDL GPU. */
+    GLenum buffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    glBindFramebuffer(GL_FRAMEBUFFER, sScreenFbo);
+    glDrawBuffers(2, buffers);
+    glViewport(0, 0, sScreenW, sScreenH);
+    glDisable(GL_BLEND);
+    glDisable(GL_STENCIL_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_ALWAYS);
+    glDepthMask(GL_TRUE);
+    glUseProgram(sScreenCopyProg);
+    glBindVertexArray(sVaoGs);
+    set_textures(sTgCol[target], 7, sTgAux[target], 6, sTgDep[target], 6);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    sCurPipe = -1;
+    sCurProgram = 0;
+#else
     glBindFramebuffer(GL_READ_FRAMEBUFFER, sTgFbo[target]);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, sScreenFbo);
     for (int attachment = 0; attachment < 2; attachment++) {
@@ -429,6 +480,7 @@ static void screen_capture(int target) {
                           attachment ? GL_NEAREST : GL_LINEAR);
     }
     glBlitFramebuffer(0, 0, 512*SCALE, 448*SCALE, 0, 0, sScreenW, sScreenH, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+#endif
     /* A text suffix may begin inside a DATE run after a game-resolution HUD
        draw. Preserve its saved mask, rather than the now-modified scene alpha. */
     glBindFramebuffer(GL_READ_FRAMEBUFFER, sScreenDateRead);
@@ -561,13 +613,19 @@ static int pipe_get(uint32_t key) {
     return sPipeCount++;
 }
 
-static GLuint sCurProgram;
-static int sCurPipe = -1;
-static GLuint sCurTex0, sCurTex1, sCurTex2;
-static int sCurSamp0, sCurSamp1;
 static int haveScissor = 0;
 static int lastScissor[4];
 static float lastBlendc = -1.0f;
+
+static void blend_color_attachment(GLenum src, GLenum dst, GLenum equation) {
+#ifdef __ANDROID__
+    glBlendFuncSeparatei(0, src, dst, GL_ONE, GL_ZERO);
+    glBlendEquationSeparatei(0, equation, GL_FUNC_ADD);
+#else
+    glBlendFuncSeparate(src, dst, GL_ONE, GL_ZERO);
+    glBlendEquationSeparate(equation, GL_FUNC_ADD);
+#endif
+}
 
 static void apply_blend(uint32_t bkey) {
     int k[2] = {(int)((bkey >> 1) & 7), (int)((bkey >> 4) & 7)}, C = (int)((bkey >> 7) & 3), i;
@@ -589,8 +647,7 @@ static void apply_blend(uint32_t bkey) {
     if (bkey & (1u << 9)) {
         f[0] = GL_ONE; /* (the shader scaled the source by its alpha: gs_draw.c, blend_key) */
     }
-    glBlendFuncSeparate(f[0], f[1], GL_ONE, GL_ZERO);
-    glBlendEquationSeparate(k[0] == 3 ? GL_FUNC_REVERSE_SUBTRACT : k[1] == 3 ? GL_FUNC_SUBTRACT : GL_FUNC_ADD, GL_FUNC_ADD);
+    blend_color_attachment(f[0], f[1], k[0] == 3 ? GL_FUNC_REVERSE_SUBTRACT : k[1] == 3 ? GL_FUNC_SUBTRACT : GL_FUNC_ADD);
 }
 
 static void apply_masks(uint32_t wmask) {
@@ -651,11 +708,9 @@ static void set_native(int effect) {
     glDepthMask(GL_FALSE);
     if (sHasIndexed) { glEnablei(GL_BLEND, 0); glDisablei(GL_BLEND, 1); } else { glEnable(GL_BLEND); }
     if (effect == 2) {
-        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ZERO);
-        glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
+        blend_color_attachment(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FUNC_ADD);
     } else {
-        glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ZERO);
-        glBlendEquationSeparate(GL_FUNC_REVERSE_SUBTRACT, GL_FUNC_ADD);
+        blend_color_attachment(GL_ONE, GL_ONE, GL_FUNC_REVERSE_SUBTRACT);
     }
     if (sHasIndexed) {
         glColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
@@ -738,23 +793,35 @@ static int gl_init(void) {
     static const uint32_t white = 0xFFFFFFFFu;
     int i;
 
-    sWindow = GsDraw_WindowCreate(1);
-    if (sWindow == NULL) { return 0; }
-    if (getenv("ZENKAIPOWER_GL_TRACE") != NULL) { fprintf(stderr, "gl: the window is there\n"); }
+    Port_VideoPreferWayland();
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "zenkaipower: SDL_Init: %s\n", SDL_GetError());
+        return 0;
+    }
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+#ifdef __ANDROID__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#endif
     if (getenv("ZENKAIPOWER_GPU_DEBUG") != NULL) { SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG); }
+    sWindow = GsDraw_WindowCreate(1);
+    if (sWindow == NULL) {
+        fprintf(stderr, "zenkaipower: gl: window: %s\n", SDL_GetError());
+        return 0;
+    }
     if (getenv("ZENKAIPOWER_GL_TRACE") != NULL) { fprintf(stderr, "gl: window made, creating the context\n"); }
     sCtx = SDL_GL_CreateContext(sWindow);
     if (getenv("ZENKAIPOWER_GL_TRACE") != NULL) { fprintf(stderr, "gl: context %p (%s)\n", (void *)sCtx, sCtx == NULL ? SDL_GetError() : "ok"); }
     if (sCtx == NULL || !SDL_GL_MakeCurrent(sWindow, sCtx)) {
-        fprintf(stderr, "zenkaipower: gl: no GL 3.3 core context: %s\n", SDL_GetError());
-        return 0;
+        fprintf(stderr, "zenkaipower: gl: context creation failed: %s\n", SDL_GetError());
+        goto fail;
     }
     SDL_GL_SetSwapInterval(Port_Setting("vsync", 0) != 0);
     if (getenv("ZENKAIPOWER_GL_TRACE") != NULL) { fprintf(stderr, "gl: current, loading the functions\n"); }
-    if (!load_gl()) { return 0; }
+    if (!load_gl()) { goto fail; }
     fprintf(stderr, "zenkaipower: GL renderer: %s (%s)\n", (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION));
     sHasIndexed = glEnablei != NULL && glColorMaski != NULL;
     /* Depth as the Vulkan back end has it: clip-space z in 0..w stored as z / w, and (SDL GPU's default, depth
@@ -762,9 +829,17 @@ static int gl_init(void) {
     if (getenv("ZENKAIPOWER_GL_NOCLIPCONTROL") == NULL && SDL_GL_ExtensionSupported("GL_ARB_clip_control")) {
         glClipControl = (void (*)(GLenum, GLenum))SDL_GL_GetProcAddress("glClipControl");
     }
+#ifdef __ANDROID__
+    if (getenv("ZENKAIPOWER_GL_NOCLIPCONTROL") == NULL && SDL_GL_ExtensionSupported("GL_EXT_clip_control")) {
+        glClipControl = (void (*)(GLenum, GLenum))SDL_GL_GetProcAddress("glClipControlEXT");
+    }
+    sHasDepthClamp = SDL_GL_ExtensionSupported("GL_EXT_depth_clamp");
+#else
+    sHasDepthClamp = 1;
+#endif
     sHasClipControl = glClipControl != NULL;
     if (sHasClipControl) { glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE); }
-    glEnable(GL_DEPTH_CLAMP);
+    if (sHasDepthClamp) { glEnable(GL_DEPTH_CLAMP); }
     if (!sHasIndexed) { fprintf(stderr, "zenkaipower: gl: no per-attachment blend/mask (GL 3.0 indexed): the aux byte may be wrong\n"); }
 
     sMainProg[0] = make_program(kGsVertGlsl, kGsFragGlsl, "gs", sGsSamplers, 2);
@@ -780,6 +855,9 @@ static int gl_init(void) {
     sKeyProg = make_program(kFxVertGlsl, kAlphakeyFragGlsl, "alphakey", sOneSampler, 1);
     sDclutProg = make_program(kFxVertGlsl, kDclutFragGlsl, "dclut", sDclutSamplers, 3);
     sPresentProg = make_present_program();
+#ifdef __ANDROID__
+    sScreenCopyProg = make_program(kFxVertGlsl, kScreentextFragGlsl, "screen copy", sScreenSamplers, 3);
+#endif
 
     glGenBuffers(1, &sVboGs);
     glBindBuffer(GL_ARRAY_BUFFER, sVboGs);
@@ -844,6 +922,13 @@ static int gl_init(void) {
         fprintf(stderr, "zenkaipower: gl: the settings window is not available\n");
     }
     return 1;
+
+fail:
+    if (sCtx) SDL_GL_DestroyContext(sCtx);
+    SDL_DestroyWindow(sWindow);
+    sCtx = NULL;
+    sWindow = NULL;
+    return 0;
 }
 
 /* A strip of pre-rendered names (the added stages / songs) as a texture for the overlay (ui.cpp). */
