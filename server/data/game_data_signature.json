@@ -2,15 +2,15 @@
   "scheme": "zenkaipower-binaries-v2",
   "files": 68605,
   "signatures": {
-    "b9d117b5649274d16c597e81c000c6ef334be3ee6235c25a7227cb97929ce7be": {
+    "e91bdeb98402440b8f8bca5378e0f6bd3b3fe38d6c78424f7de5062da6b7b8f3": {
       "version": "1.2.0",
       "platform": "android-arm64"
     },
-    "6d5ec8ee596604edb0a90c938f5e9a8daac7926b5a28ad2b1ddf3d7e72b8a3e5": {
+    "2f42200fdb7e0ad9ac2053126c0efdb2b58b7deadd58a1c5256817c2e7eab79a": {
       "version": "1.2.0",
       "platform": "linux-x64"
     },
-    "f7894c068c1212eca9df935062533a3d8f2c326dd6b246d9364ccc4990bd3143": {
+    "1f95e30637311b95dd101ce149ecdaa988ee11bb79da7dc6e94686b70d2e3b8f": {
       "version": "1.2.0",
       "platform": "windows-x64"
     }
