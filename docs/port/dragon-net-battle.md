@@ -496,12 +496,14 @@ for the database, token expiry, code protection, and server setup.
 
 ### Rank Battle
 
-Rank Battle opens a format page containing only **1 VS 1 Battle**.
-Custom item sets are disabled.
+Rank Battle opens a format page with **1 VS 1 Battle** and **20 DP Team Battle**.
+Matchmaking uses only the selected battle format. After matching, each player
+can choose Normal or Custom 1, 2 or 3 for each fighter, including mixed teams.
 Focusing the Rank Battle entry shows the logged-in account's current rank points.
-The enabled online queue is `RS`. The database stores the queue in
-`battles.rank_format`, including on rematches, and reserves format codes
-`RSC`, `RD15`, and `RD15C` for possible future use.
+The online queues are `RS` and `RD20`. The database
+stores the queue in `battles.rank_format`, including on rematches, and every
+selected fighter's Normal/Custom slot in `battles.rank_plates`. A side is
+classified as Custom in battle records if any of its fighters uses a custom slot.
 The normal search, opponent confirmation, player assignments, character select,
 result, and rematch flow remain the same. Ranked results keep the shared
 Fighting Points calculation and show lifetime ranked battle/win/loss totals

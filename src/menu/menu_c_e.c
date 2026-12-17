@@ -62,11 +62,9 @@ extern volatile int gUiSongIdx, gUiSongReady, gUiSongLit;
 
 CharSel *gCharSel = NULL;
 
-/* Ranked single battles use Normal only, like DP battles. */
+/* Keep the selected item plate within the available sets. */
 #ifdef PORT
 static void CharSel_SetCustomRows(s32 side, s32 rows) {
-    extern int Port_NetStatsRanked(void);
-    if (Port_NetSession() && Port_NetStatsRanked()) rows = 1;
     gCharSel->customRows[side] = rows;
     if (gCharSel->side[side]->customPlate < 0 || gCharSel->side[side]->customPlate >= rows)
         gCharSel->side[side]->customPlate = 0;
@@ -2572,6 +2570,10 @@ s32 CharSel_Run(s32 section) {
             break;
         }
         for (i = 0; i < 2; i++) {
+#ifdef PORT
+            extern void Port_NetStatsSetPlate(int,int,int);
+            if (Port_NetSession()) Port_NetStatsSetPlate(i,0,gCharSel->side[i]->customPlate);
+#endif
             BattleSetup_SetMember(i, 0, gCharSel->side[i]->picked, gCharSel->side[i]->colorPlate, 0,
 #ifdef PORT
                                   i == Port_NetBotSide() ? Port_NetBotLevel() : cpuLevel,

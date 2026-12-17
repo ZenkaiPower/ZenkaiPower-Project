@@ -69,7 +69,7 @@ async function fixture(t) {
     return {db, DB, service, request};
 }
 
-test('only normal ranked single is available', async t => {
+test('ranked formats and categories', async t => {
     const {DB, db} = await fixture(t);
     const call = async (path, body) => {
         const response = await workerHandler.fetch(new Request('https://local.test/v1/' + path,
@@ -77,25 +77,34 @@ test('only normal ranked single is available', async t => {
         return response.json();
     };
     const data = Object.keys(policy.signatures)[0];
-    for (const [queue, battle_type] of [['RS', 'S'], ['RSC', 'S'], ['RD15', 'D15'], ['RD15C', 'D15']]) {
+    for (const [queue, battle_type] of [['RS', 'S'], ['RSC', 'S'], ['RD20', 'D20'], ['RD20C', 'D20'], ['RD15', 'D15'], ['RD15C', 'D15']]) {
         const quick = side => call('quick', {data, v: 14, queue, who: 'player' + side + queue,
             name: 'User' + side, addrs: ['127.0.0.1:25443'], account_token: String(side).repeat(64)});
-        if (queue !== 'RS') {
+        if (queue !== 'RS' && queue !== 'RD20') {
             assert.equal((await quick(1)).error, 'bad request');
             db.prepare('UPDATE battles SET rank_format=? WHERE uid=2').run(queue);
             await assert.rejects(call('battle/start', {
                 uid: crypto.randomUUID(), session_uid: wire, key: 'host', account_token: '1'.repeat(64),
-                battle_type, p1c1: 1, p2c1: 2
-            }), e => e.status === 403);
+                battle_type, p1c1: 1, p2c1: 2, rank_plates: [1, null, null, null, null, 3, null, null, null, null]
+            }), e => e.status === 403 || e.status === 400);
             continue;
         }
         const host = await quick(1), join = await quick(2);
         assert.deepEqual([host.role, join.role, join.stats_ranked], ['host', 'join', 1]);
         const start = {uid: join.uid, session_uid: join.uid, key: host.key, account_token: '1'.repeat(64),
             battle_type, p1c1: 1, p2c1: 2};
+        const custom = battle_type === 'D20';
+        const plates = [custom ? 1 : 0, null, null, null, null, custom ? 0 : 3, null, null, null, null];
+        if (battle_type === 'D20') {
+            Object.assign(start, {p1c2: 3, p2c2: 4});
+            plates[1] = plates[6] = 0;
+        }
+        start.rank_plates = plates;
         await assert.rejects(call('battle/start', {...start, battle_type: 'T'}), e => e.status === 400);
         const items = {p1c1: [1, 0, 0, 0, 0, 0, 0]};
-        await assert.rejects(call('battle/start', {...start, items}), e => e.status === 400);
+        if (custom) start.items = items;
+        else await assert.rejects(call('battle/start', {...start, items}), e => e.status === 400);
+        await assert.rejects(call('battle/start', {...start, rank_plates: [4, ...plates.slice(1)]}), e => e.status === 400);
         assert.equal((await call('battle/start', start)).rank_format, queue);
         let result;
         for (const [side, key] of [[1, host.key], [2, join.key]]) {
@@ -103,7 +112,9 @@ test('only normal ranked single is available', async t => {
                 winner: 'p1', finish_type: 'ok', battle_duration: 45, p1_points_won: 100, p2_points_won: -60});
         }
         assert.equal(result.battle.result_status, 'confirmed');
-        assert.equal(result.p1_ranked_battles, 2);
+        assert.deepEqual(result.battle.rank_plates, plates);
+        assert.deepEqual([result.battle.p1_rank_custom, result.battle.p2_rank_custom], [custom, !custom]);
+        assert.equal(result.p1_ranked_battles, queue === 'RS' ? 2 : 1);
         assert.equal((await call('battle/start', {...start, uid: crypto.randomUUID()})).rank_format, queue);
     }
 });

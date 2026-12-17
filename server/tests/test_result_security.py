@@ -16,6 +16,10 @@ class ResultSecurity(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
+        from unittest.mock import patch
+        self.policy = patch.dict(DATA_POLICY, {'signatures': {'ab' * 32: 'test-only'}})
+        self.policy.start()
+        self.addCleanup(self.policy.stop)
         self.path = Path(self.temporary.name) / 'test.sqlite3'
         self.service = Matchmaking(self.path)
         self.now = time.time()
@@ -47,9 +51,9 @@ class ResultSecurity(unittest.TestCase):
         self.assertIsNone(result['battle']['winner'])
         self.assertEqual((result['p1_rank_points'], result['p2_rank_points']), (500, 500))
 
-    def test_only_normal_ranked_single_is_available(self):
+    def test_ranked_formats_and_categories(self):
         for index, (queue, battle_type) in enumerate((('RS', 'S'), ('RSC', 'S'),
-                                                     ('RD15', 'D15'), ('RD15C', 'D15'))):
+                                                     ('RD20', 'D20'), ('RD20C', 'D20'), ('RD15', 'D15'), ('RD15C', 'D15'))):
             with self.subTest(queue=queue):
                 def quick(side):
                     return self.service.request('/v1/quick', {
@@ -58,7 +62,7 @@ class ResultSecurity(unittest.TestCase):
                         'name': f'User{side}', 'addrs': ['127.0.0.1:25443'],
                         'account_token': str(side) * 64
                     }, '127.0.0.1')
-                if queue != 'RS':
+                if queue not in ('RS', 'RD20'):
                     with self.assertRaises(ApiError):
                         quick(1)
                     with closing(self.service.connect()) as db, db:
@@ -77,17 +81,30 @@ class ResultSecurity(unittest.TestCase):
                 self.assertEqual(join['stats_ranked'], 1)
                 start = {'uid': join['uid'], 'session_uid': join['uid'], 'key': host['key'],
                          'account_token': '1' * 64, 'battle_type': battle_type, 'p1c1': 1, 'p2c1': 2}
+                custom = battle_type == 'D20'
+                plates = [1 if custom else 0, None, None, None, None, 0 if custom else 3, None, None, None, None]
+                if battle_type == 'D20':
+                    start.update(p1c2=3, p2c2=4)
+                    plates[1] = plates[6] = 0
+                start['rank_plates'] = plates
                 with self.assertRaises(ApiError):
                     self.service.request('/v1/battle/start', {**start, 'battle_type': 'T'}, '127.0.0.1')
                 items = {'p1c1': [1, 0, 0, 0, 0, 0, 0]}
+                if custom:
+                    start['items'] = items
+                else:
+                    with self.assertRaises(ApiError):
+                        self.service.request('/v1/battle/start', {**start, 'items': items}, '127.0.0.1')
                 with self.assertRaises(ApiError):
-                    self.service.request('/v1/battle/start', {**start, 'items': items}, '127.0.0.1')
+                    self.service.request('/v1/battle/start', {**start, 'rank_plates': [4, *plates[1:]]}, '127.0.0.1')
                 result = self.service.request('/v1/battle/start', start, '127.0.0.1')
                 self.assertEqual(result['rank_format'], queue)
                 for side, key in ((1, host['key']), (2, join['key'])):
                     result = self.request(side=side, uid=join['uid'], key=key)
                 self.assertEqual(result['battle']['result_status'], 'confirmed')
-                self.assertEqual(result['p1_ranked_battles'], 2)
+                self.assertEqual(result['battle']['rank_plates'], plates)
+                self.assertEqual((result['battle']['p1_rank_custom'], result['battle']['p2_rank_custom']), (custom, not custom))
+                self.assertEqual(result['p1_ranked_battles'], 2 if queue == 'RS' else 1)
                 rematch = {**start, 'uid': f'00000000-0000-4000-8000-{100+index:012d}'}
                 result = self.service.request('/v1/battle/start', rematch, '127.0.0.1')
                 self.assertEqual(result['rank_format'], queue)

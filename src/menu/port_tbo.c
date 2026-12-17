@@ -204,6 +204,7 @@ static char *sTbWiiBattleName[6] = {"Custom Battle", "Normal Battle", "Friend Ba
 static char *sTbWiiCustomName[TB_WII_CUSTOM_COUNT] = {
     "1 VS 1 Battle", "Team Battle", "10 DP Team Battle", "15 DP Team Battle", "20 DP Team Battle"
 };
+static char *sTbRankFormats[2];
 static char *sTbWiiFriendAction[2] = {"Host Battle", "Join Battle"};
 static const char *const sTbWiiBattleHelpDefault[6] = {
     "Search for opponents nationwide and fight in a single battle. (Custom characters OK)",
@@ -262,8 +263,8 @@ static void Tb_LoadWiiText(void) {
         Port_WiiMenuText(47 + i, sTbWiiText[TB_WII_TX_BATTLE_HELP + i], TB_WII_TEXT_SIZE);
         sTbWiiBattleHelp[i] = sTbWiiText[TB_WII_TX_BATTLE_HELP + i];
     }
-    sTbWiiBattleHelp[3] = sTbWiiBattleHelp[1]; /* Ranking Battle currently uses normal characters only. */
     for (i = 0; i < TB_WII_CUSTOM_COUNT; i++) sTbWiiCustomName[i] = sTbWiiText[TB_WII_TX_CUSTOM_ROW + i];
+    sTbRankFormats[0] = sTbWiiCustomName[0]; sTbRankFormats[1] = sTbWiiCustomName[4];
     sTbWiiHomeName[3] = sTbWiiText[TB_WII_TX_HOME_DRAGON_NET];
     sTbWiiSettingsName[2] = sTbWiiText[TB_WII_TX_SETTINGS_NET];
     sTbWiiSettingsName[3] = sTbWiiText[TB_WII_TX_SETTINGS_PLAYER_NAME];
@@ -575,7 +576,8 @@ static void Tb_ShowLobbyError(void) {
 
 /* Both Wii format pages share the PC quick-match queues, in their original order. */
 static void Tb_WiiCustomSearchStart(void) {
-    s32 queue = sTb->wiiFriend ? sTb->wiiCustomCur :
+    s32 queue = sTb->wiiRanked ? (sTb->wiiCustomCur ? 4 : 0) :
+                sTb->wiiFriend ? sTb->wiiCustomCur :
                 sTb->wiiCustomCur + (sTb->wiiNormalBattle ? 2 : 0);
     char address[128];
     s32 lan = sTbLanChoice;
@@ -591,7 +593,7 @@ static void Tb_WiiCustomSearchStart(void) {
         state = Port_LobbyStartCode(1, "");
         sTb->host = 1;
     } else if (lan == 3 || sTb->wiiRanked) {
-        state = Port_LobbyStartQuick(sTb->wiiRanked ? 5 : queue);
+        state = Port_LobbyStartQuick(sTb->wiiRanked ? 5 + sTb->wiiCustomCur : queue);
         sTb->host = 2;
     } else {
         /* Direct LAN play is the default for this Wii page. The first local copy hosts; a second copy
@@ -790,7 +792,7 @@ static void Tb_WiiUpdate(s32 live) {
     s32 count = sTb->mode == TB_WII_HOME || sTb->mode == TB_WII_FRIENDS ? 3
               : sTb->mode == TB_WII_BATTLE ? 6
               : sTb->mode == TB_WII_FRIEND_FORMAT ? 5
-              : sTb->mode == TB_WII_CUSTOM ? (sTb->wiiRanked ? 1 : sTb->wiiNormalBattle ? 3 : 2) : 2;
+              : sTb->mode == TB_WII_CUSTOM ? (sTb->wiiRanked ? 2 : sTb->wiiNormalBattle ? 3 : 2) : 2;
 
     if (sTb->mode == TB_WII_REWARD) { Tb_WiiRewardUpdate(live); return; }
     if (sTb->accountWaiting) { Tb_AccountUpdate(); return; }
@@ -1524,7 +1526,7 @@ static void Tb_DrawWiiBattle(void) {
     s32 friendMenu = sTb->mode == TB_WII_FRIEND_MENU;
     s32 friendFormat = sTb->mode == TB_WII_FRIEND_FORMAT;
     s32 custom = sTb->mode == TB_WII_CUSTOM || friendFormat || friendMenu;
-    s32 rows = friendMenu ? 2 : friendFormat ? 5 : custom ? (sTb->wiiRanked ? 1 : sTb->wiiNormalBattle ? 3 : 2) : 6;
+    s32 rows = friendMenu ? 2 : friendFormat ? 5 : custom ? (sTb->wiiRanked ? 2 : sTb->wiiNormalBattle ? 3 : 2) : 6;
     f32 giruIn = (f32)sTb->wiiBattleT / 29.0f;
     f32 giruHover = Tb_WiiIdleBob(((sTb->frames * 3) + 500) % 2000, 4.5f);
     f32 giruX, giruY;
@@ -1590,7 +1592,8 @@ static void Tb_DrawWiiBattle(void) {
         } else if (custom) {
             /* The format names have no Wii lettering sheet. Use the same
                menu-label rasterizer with the first Menu font on Original. */
-            Tb_WiiLabelText(sTbWiiCustomName[i + (friendFormat ? 0 : sTb->wiiNormalBattle ? 2 : 0)],
+            Tb_WiiLabelText(sTb->wiiRanked && !friendFormat ? sTbRankFormats[i] :
+                            sTbWiiCustomName[i + (friendFormat ? 0 : sTb->wiiNormalBattle ? 2 : 0)],
                             x + 46.0f, y + 4.0f, focusAlpha, tint);
         } else {
             if (PortTbo_WiiUseFontForArtwork(sTbWiiTextEdited[TB_WII_TX_BATTLE_ROW + i]))
@@ -2051,13 +2054,13 @@ static void Tb_DrawWiiText(void) {
     s32 count = sTb->mode == TB_WII_HOME || sTb->mode == TB_WII_FRIENDS ? 3
               : sTb->mode == TB_WII_BATTLE ? 6
               : sTb->mode == TB_WII_FRIEND_FORMAT ? 5
-              : sTb->mode == TB_WII_CUSTOM ? (sTb->wiiRanked ? 1 : sTb->wiiNormalBattle ? 3 : 2) : 2;
+              : sTb->mode == TB_WII_CUSTOM ? (sTb->wiiRanked ? 2 : sTb->wiiNormalBattle ? 3 : 2) : 2;
     s32 cur = sTb->mode == TB_WII_HOME ? sTb->wiiCur
             : sTb->mode == TB_WII_BATTLE ? sTb->wiiBattleCur
             : (sTb->mode == TB_WII_CUSTOM || sTb->mode == TB_WII_FRIEND_FORMAT) ? sTb->wiiCustomCur : sTb->wiiSubCur;
     char **names = sTb->mode == TB_WII_HOME ? sTbWiiHomeName
                   : sTb->mode == TB_WII_BATTLE ? sTbWiiBattleName
-                  : sTb->mode == TB_WII_CUSTOM ? sTbWiiCustomName + (sTb->wiiNormalBattle ? 2 : 0)
+                  : sTb->mode == TB_WII_CUSTOM ? (sTb->wiiRanked ? sTbRankFormats : sTbWiiCustomName + (sTb->wiiNormalBattle ? 2 : 0))
                   : sTb->mode == TB_WII_FRIEND_FORMAT ? sTbWiiCustomName
                   : sTb->mode == TB_WII_FRIEND_MENU ? sTbWiiFriendAction
                   : sTb->mode == TB_WII_FRIENDS ? sTbWiiFriendsName
@@ -2357,7 +2360,8 @@ static void Tb_Speak(void) {
         Ps_Copy(focus, sTbWiiBattleName[sTb->wiiBattleCur], 160);
         break;
     case TB_WII_CUSTOM:
-        Ps_Copy(focus, sTbWiiCustomName[sTb->wiiCustomCur + (sTb->wiiNormalBattle ? 2 : 0)], 160);
+        Ps_Copy(focus, sTb->wiiRanked ? sTbRankFormats[sTb->wiiCustomCur] :
+                sTbWiiCustomName[sTb->wiiCustomCur + (sTb->wiiNormalBattle ? 2 : 0)], 160);
         break;
     case TB_WII_FRIEND_MENU:
         Ps_Copy(focus, sTbWiiFriendAction[sTb->wiiSubCur], 160);

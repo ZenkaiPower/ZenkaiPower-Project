@@ -1,6 +1,6 @@
 # Ranked points
 
-Ranked Single (`RS`) uses the original performance-based score from
+Ranked Single and 20 DP use the original performance-based score from
 `UbScore_OnlinePoints`: remaining health, hits, damage, and battle-event bonuses.
 The winner's base gain is their score; the loser's base change is their score
 minus the winner's score. The game converts these hundredths to displayed points
@@ -33,7 +33,7 @@ Build hashes and embedded HMAC keys do not establish honest execution; they are
 compatibility filters. Strong anti-cheat requires trusted simulation or replay
 validation, plus abuse controls for colluding accounts.
 
-Apply Cloudflare migration `0009_ranked_formats.sql` before deploying the
+Apply Cloudflare migrations `0009_ranked_formats.sql` and `0010_ranked_twenty_dp.sql` before deploying the
 updated ranked service. It tags historical ranked battles as `RS`, reserves
 additional format codes for future use, and preserves
 their existing point changes. Apply migration `0003_ranked_result_reports.sql` before deploying the

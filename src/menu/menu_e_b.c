@@ -63,6 +63,15 @@ static s32 sPortStageRows = TS_STAGE_COLS; /* rows of the stage reel: the game's
 
 TeamSel *gTeamSel = NULL;
 
+/* Ranked DP battles offer the same item-set plates as regular team battles. */
+static int TeamSel_CustomPlates(int rows) {
+#ifdef PORT
+    extern int Port_NetStatsRanked(void);
+    if (Port_NetSession() && Port_NetStatsRanked()) return rows;
+#endif
+    return gTeamSel->battleType == 2 ? 1 : rows;
+}
+
 #ifdef PORT
 /* Hide saved password characters in every online team/DP selection. */
 static void TeamSel_HideOnlinePasswordCharacters(s32 side) {
@@ -2022,7 +2031,7 @@ f32 TeamSel_Input(s32 *result) {
                         /* random: straight to the plates; the character is drawn when the costume is confirmed */
                         Flash_GotoLabel(&gTeamSel->flash[CUR_N + 5], "fl_custom_in", 1);
                         TeamSel_ClipGoto(CUR_N + 3, CUR_N, TEAMSEL_CLIP_CHIP, "fl_ok");
-                        gTeamSel->plateCount[CUR_N] = (gTeamSel->battleType == 2) ? 1 : 4;
+                        gTeamSel->plateCount[CUR_N] = TeamSel_CustomPlates(4);
                         if (!(CUR_MEMBER.plate < gTeamSel->plateCount[CUR_N])) {
                             CUR_MEMBER.plate = 0;
                         }
@@ -2069,7 +2078,7 @@ f32 TeamSel_Input(s32 *result) {
                         } else if (TeamSel_IsCharaFree(CUR_N, CUR_SIDE->chara)) {
                             Flash_GotoLabel(&gTeamSel->flash[CUR_N + 5], "fl_custom_in", 1);
                             TeamSel_ClipGoto(CUR_N + 3, CUR_N, TEAMSEL_CLIP_CHIP, "fl_ok");
-                            gTeamSel->plateCount[CUR_N] = (gTeamSel->battleType == 2) ? 1 : 4;
+                            gTeamSel->plateCount[CUR_N] = TeamSel_CustomPlates(4);
                             if (!(CUR_MEMBER.plate < gTeamSel->plateCount[CUR_N])) {
                                 CUR_MEMBER.plate = 0;
                             }
@@ -2148,12 +2157,12 @@ f32 TeamSel_Input(s32 *result) {
                         Flash_GotoLabel(&gTeamSel->flash[CUR_N + 5], "fl_custom_in", 1);
                         TeamSel_ClipGoto(CUR_N + 3, CUR_N, TEAMSEL_CLIP_FORM_CHIP, "fl_ok");
                         if (CUR_SIDE->flags & TEAMSEL_SIDE_CUSTOM) {
-                            gTeamSel->plateCount[CUR_N] = (gTeamSel->battleType == 2) ? 1 : 2;
+                            gTeamSel->plateCount[CUR_N] = TeamSel_CustomPlates(2);
                             if (!(CUR_MEMBER.plate < gTeamSel->plateCount[CUR_N])) {
                                 CUR_MEMBER.plate = 0;
                             }
                         } else {
-                            gTeamSel->plateCount[CUR_N] = (gTeamSel->battleType == 2) ? 1 : 4;
+                            gTeamSel->plateCount[CUR_N] = TeamSel_CustomPlates(4);
                             if (!(CUR_MEMBER.plate < gTeamSel->plateCount[CUR_N])) {
                                 CUR_MEMBER.plate = 0;
                             }
@@ -2533,7 +2542,7 @@ f32 TeamSel_Input(s32 *result) {
                     } else if (TeamSel_IsCharaFree(CUR_N, CUR_SIDE->chara)) {
                         Flash_GotoLabel(&gTeamSel->flash[CUR_N + 5], "fl_custom_in", 1);
                         TeamSel_ClipGoto(CUR_N + 3, CUR_N, TEAMSEL_CLIP_CUSTOM_CHIP, "fl_ok");
-                        gTeamSel->plateCount[CUR_N] = (gTeamSel->battleType == 2) ? 1 : 2;
+                        gTeamSel->plateCount[CUR_N] = TeamSel_CustomPlates(2);
                         if (!(CUR_MEMBER.plate < gTeamSel->plateCount[CUR_N])) {
                             CUR_MEMBER.plate = 0;
                         }
@@ -3008,6 +3017,10 @@ s32 TeamSel_Run(s32 section) {
         }
         for (i = 0; i < TEAMSEL_SIDES; i++) {
             for (j = 0; j < gTeamSel->side[i]->memberCount; j++) {
+#ifdef PORT
+                extern void Port_NetStatsSetPlate(int,int,int);
+                if (Port_NetSession()) Port_NetStatsSetPlate(i,j,gTeamSel->side[i]->member[j].plate);
+#endif
                 BattleSetup_SetMember(i, j, gTeamSel->side[i]->member[j].chara, gTeamSel->side[i]->member[j].color,
                                       0,
 #ifdef PORT

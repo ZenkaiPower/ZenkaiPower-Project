@@ -2506,6 +2506,7 @@ int Port_LobbyStartQuick(int queue) {
     /* Apply ranked rules here so the game menus, settings UI and bots all use the same limit.
        Time-list index 3 is 240 game seconds; unranked queues retain their selected rules. */
     if (queue == MATCH_RANKED_SINGLE) Port_NetRulesSet(0, 0, 3);
+    else if (queue == MATCH_RANKED_DP20) Port_NetRulesSet(2, 2, 3);
     sQuickQueue = queue;
     Port_LobbyStartCode(1, "");
     sQuickQueue = -1;

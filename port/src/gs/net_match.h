@@ -17,8 +17,9 @@ typedef struct MatchStatus {
     int relayGen;                   /* raised when this side has got a relay address after state 3 (permissions are due) */
 } MatchStatus;
 
-#define MATCH_QUEUES 6
+#define MATCH_QUEUES 7
 #define MATCH_RANKED_SINGLE 5
+#define MATCH_RANKED_DP20 6
 extern const char *const kMatchQueues[MATCH_QUEUES]; /* "S", "T", "D10", "D15", "D20" */
 
 /* role 1 makes a room, 2 joins room `code`, 3 is a quick match in the queue named by `code`. */

@@ -23,9 +23,9 @@ from rank_scoring import population_tolerance, adjusted_points
 from zoneinfo import ZoneInfo
 
 
-RANKED_FORMATS = {"RS": "S", "RSC": "S", "RD15": "D15", "RD15C": "D15"}
+RANKED_FORMATS = {"RS": "S", "RSC": "S", "RD15": "D15", "RD15C": "D15", "RD20": "D20", "RD20C": "D20"}
 # Other format codes remain valid in stored battle history.
-RANKED_QUEUES = ("RS",)
+RANKED_QUEUES = ("RS", "RD20")
 QUEUES = ("S", "T", "D10", "D15", "D20", *RANKED_QUEUES)
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CHARACTERS = tuple(f"p{p}c{c}" for p in (1, 2) for c in range(1, 6))
@@ -82,7 +82,8 @@ CREATE TABLE IF NOT EXISTS battles (
     player1 TEXT NOT NULL, player2 TEXT NOT NULL,
     player1_uid INTEGER REFERENCES accounts(uid), player2_uid INTEGER REFERENCES accounts(uid), battle_type INTEGER NOT NULL CHECK(battle_type IN (0,1,2,3,4,5)),
     ranked INTEGER NOT NULL DEFAULT 0 CHECK(ranked IN (0, 1)),
-    rank_format TEXT CHECK(rank_format IN ('RS','RSC','RD15','RD15C')),
+    rank_format TEXT CHECK(rank_format IN ('RS','RSC','RD15','RD15C','RD20','RD20C')),
+    rank_plates TEXT,
     interrupted INTEGER NOT NULL DEFAULT 0 CHECK(interrupted IN (0, 1)),
     winner INTEGER CHECK(winner IN (0,1,2)),
     finish_type INTEGER CHECK(finish_type IN (0,1,2,3)),
@@ -239,9 +240,17 @@ class Matchmaking:
                         db.execute(f"ALTER TABLE battles ADD COLUMN {field} INTEGER REFERENCES character_items(uid)")
                 battle_columns = {row["name"] for row in db.execute("PRAGMA table_info(battles)")}
                 if "rank_format" not in battle_columns:
-                    db.execute("ALTER TABLE battles ADD COLUMN rank_format TEXT CHECK(rank_format IN ('RS','RSC','RD15','RD15C'))")
+                    db.execute("ALTER TABLE battles ADD COLUMN rank_format TEXT CHECK(rank_format IN ('RS','RSC','RD15','RD15C','RD20','RD20C'))")
+                elif "'RD20C'" not in db.execute("SELECT sql FROM sqlite_master WHERE name='battles'").fetchone()[0]:
+                    db.execute("DROP INDEX IF EXISTS battles_rank_format")
+                    db.execute("ALTER TABLE battles ADD COLUMN rank_format_next TEXT CHECK(rank_format_next IN ('RS','RSC','RD15','RD15C','RD20','RD20C'))")
+                    db.execute("UPDATE battles SET rank_format_next=rank_format")
+                    db.execute("ALTER TABLE battles DROP COLUMN rank_format")
+                    db.execute("ALTER TABLE battles RENAME COLUMN rank_format_next TO rank_format")
                 db.execute("UPDATE battles SET rank_format='RS' WHERE ranked=1 AND rank_format IS NULL")
                 db.execute("CREATE INDEX IF NOT EXISTS battles_rank_format ON battles(rank_format,end_datetime)")
+                if "rank_plates" not in battle_columns:
+                    db.execute("ALTER TABLE battles ADD COLUMN rank_plates TEXT")
                 for field in ("p1_game_version", "p2_game_version"):
                     if field not in battle_columns:
                         db.execute(f"ALTER TABLE battles ADD COLUMN {field} INTEGER CHECK({field} BETWEEN 0 AND 2147483647)")
@@ -328,8 +337,11 @@ END;""")
                 loadout = db.execute("SELECT item1,item2,item3,item4,item5,item6,item7 FROM character_items WHERE uid=?",
                                      (item_uid,)).fetchone()
                 result["items"][slot] = list(loadout)
-        for field in ("p1_connection", "p2_connection"):
+        for field in ("p1_connection", "p2_connection", "rank_plates"):
             if result[field] is not None: result[field] = json.loads(result[field])
+        if result["rank_plates"] is not None:
+            result["p1_rank_custom"] = any(result["rank_plates"][:5])
+            result["p2_rank_custom"] = any(result["rank_plates"][5:])
         for field in ("start_datetime", "end_datetime"):
             if result[field] is not None:
                 result[field] = london_timestamp(result[field] / 1000)
@@ -908,6 +920,11 @@ END;""")
                 if value is not None and (not integer(value) or not 0 <= value <= 65535 or body.get(slot) is None):
                     raise ApiError("costumes must be integer IDs for occupied character slots")
             loadouts = self.character_loadouts(body)
+            plates = body.get("rank_plates")
+            if plates is not None and (not isinstance(plates, list) or len(plates) != len(CHARACTERS) or any(
+                    value is not None if body.get(slot) is None else not integer(value) or not 0 <= value <= 3
+                    for slot, value in zip(CHARACTERS, plates))):
+                raise ApiError("invalid ranked item-set selection")
             previous = self.battle_row(db, uid)
             if previous:
                 session = db.execute("SELECT * FROM battle_sessions WHERE wire_uid=?", (uid,)).fetchone()
@@ -916,7 +933,7 @@ END;""")
                 if session["request_id"] != "matched" or previous["end_datetime"]:
                     # Retrying a start is allowed; changing its metadata is not.
                     if previous["battle_type"] != body.get("battle_type") or any(
-                            previous[c] != body.get(c) for c in CHARACTERS) or previous["items"] != loadouts or any(
+                            previous[c] != body.get(c) for c in CHARACTERS) or previous["items"] != loadouts or previous["rank_plates"] != plates or any(
                                 previous[field] != body.get(field) for field in ("stage", "music", "stage_music_picker") + tuple(c + "_costume" for c in CHARACTERS)):
                         raise ApiError("battle already started with different data", 409)
                     return {"uid": uid, "start_datetime": previous["start_datetime"]}
@@ -947,8 +964,11 @@ END;""")
                 raise ApiError("battle_type must be S, T, D10, D15 or D20")
             if ranked and battle_type != RANKED_FORMATS[rank_format]:
                 raise ApiError("battle type does not match ranked format")
-            if ranked and rank_format in ("RS", "RD15") and any(any(items) for items in loadouts.values()):
-                raise ApiError("normal ranked battles do not allow custom items")
+            if ranked and plates is None and (rank_format == "RD20" or any(any(items) for items in loadouts.values())):
+                raise ApiError("ranked battles require item-set selections")
+            if ranked and plates is not None:
+                if any(plate == 0 and any(loadouts.get(slot, [])) for slot, plate in zip(CHARACTERS, plates)):
+                    raise ApiError("normal fighters cannot equip custom items")
             roster = [body.get(c) for c in CHARACTERS]
             if any(v is not None and (not integer(v) or not 0 <= v <= 65535) for v in roster):
                 raise ApiError("characters must be integer IDs or null")
@@ -983,7 +1003,8 @@ END;""")
                 item_uid = db.execute("INSERT INTO character_items(item1,item2,item3,item4,item5,item6,item7) "
                                       "VALUES (?,?,?,?,?,?,?)", items).lastrowid
                 db.execute(f"UPDATE battles SET {slot}_items_uid=? WHERE uid=?", (item_uid, numeric_uid))
-            db.execute("UPDATE battles SET ranked=?,rank_format=? WHERE uid=?", (ranked, rank_format, numeric_uid))
+            db.execute("UPDATE battles SET ranked=?,rank_format=?,rank_plates=? WHERE uid=?",
+                       (ranked, rank_format, json.dumps(plates) if plates is not None else None, numeric_uid))
             db.execute("INSERT INTO battle_sessions (uid,wire_uid,host_hash,join_hash,started,request_id) VALUES (?,?,?,?,?,?)",
                        (numeric_uid, uid, hashed, join_hash, now, uid))
             return {"uid": uid, "start_datetime": start}

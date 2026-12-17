@@ -873,7 +873,7 @@ static void stats_capture(const char *answer, const char *key, int host) {
         SDL_strlcpy(sStats.session, uid, sizeof(sStats.session));
         SDL_strlcpy(sStats.uid, uid, sizeof(sStats.uid));
         SDL_strlcpy(sStats.key, key, sizeof(sStats.key));
-        sStats.ranked = !SDL_strcmp(sM.queue, "RS");
+        sStats.ranked = sM.queue[0] == 'R';
         stats_number(answer, "stats_ranked", &sStats.ranked);
         sStats.host = host;
         account_token_copy(sStats.accountToken);
@@ -1201,6 +1201,11 @@ extern const char *Port_NetName(int);
 static BotBattleLog sBotBattle;
 static SDL_SpinLock sBotBattleLock;
 
+static int sRankPlates[10];
+void Port_NetStatsSetPlate(int side, int slot, int plate) {
+    if (side >= 0 && side < 2 && slot >= 0 && slot < 5) sRankPlates[side*5+slot] = plate;
+}
+
 void Port_NetStatsStartFull(const int *characters, const int *items, const int *costumes, int stage, int music, int picker) {
     char body[2048], roster[1536] = "";
     int type, dp, limit, i, used = 0;
@@ -1240,6 +1245,14 @@ void Port_NetStatsStartFull(const int *characters, const int *items, const int *
         if (stage >= 0) used += SDL_snprintf(roster + used, sizeof(roster) - used, ",\"stage\":%d", stage);
         if (music >= -1) used += SDL_snprintf(roster + used, sizeof(roster) - used, ",\"music\":%d", music);
         if (picker == 1 || picker == 2) used += SDL_snprintf(roster + used, sizeof(roster) - used, ",\"stage_music_picker\":%d", picker);
+        if (sStats.ranked) {
+            used += SDL_snprintf(roster + used, sizeof(roster) - used, ",\"rank_plates\":[");
+            for (i = 0; i < 10; i++) {
+                if (characters[i] >= 0) used += SDL_snprintf(roster + used, sizeof(roster) - used, "%s%d", i ? "," : "", sRankPlates[i]);
+                else used += SDL_snprintf(roster + used, sizeof(roster) - used, "%snull", i ? "," : "");
+            }
+            used += SDL_snprintf(roster + used, sizeof(roster) - used, "]");
+        }
         if (items) {
             int count = 0, slot;
             used += SDL_snprintf(roster + used, sizeof(roster) - used, ",\"items\":{");
@@ -1798,7 +1811,7 @@ void Match_Begin(int role, int sock, int localPort, const char *code, const char
 /* ---- how many wait in each quick-match queue (for the window): asked in a thread of its own, now and then ---- */
 static SDL_AtomicInt sQueueCount[MATCH_QUEUES], sQueueBusy;
 static int sQueueVersion;
-const char *const kMatchQueues[MATCH_QUEUES] = {"S", "T", "D10", "D15", "D20", "RS"};
+const char *const kMatchQueues[MATCH_QUEUES] = {"S", "T", "D10", "D15", "D20", "RS", "RD20"};
 
 static int SDLCALL queues_thread(void *arg) {
     char body[64], answer[512];

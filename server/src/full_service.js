@@ -8,9 +8,9 @@ export class ApiError extends Error {
 }
 const slots = [1, 2].flatMap(p => [1, 2, 3, 4, 5].map(c => `p${p}c${c}`));
 const types = {unknown: 0, S: 1, T: 2, D10: 3, D15: 4, D20: 5};
-export const rankedFormats = {RS: "S", RSC: "S", RD15: "D15", RD15C: "D15"};
+export const rankedFormats = {RS: "S", RSC: "S", RD15: "D15", RD15C: "D15", RD20: "D20", RD20C: "D20"};
 export const isRankedQueue = queue => Object.hasOwn(rankedFormats, queue);
-export const enabledRankedQueues = ["RS"];
+export const enabledRankedQueues = ["RS", "RD20"];
 const winners = {tie: 0, p1: 1, p2: 2};
 const finishes = {ok: 0, perfect: 1, timeout: 2, ringout: 3};
 const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -271,7 +271,11 @@ export class FullService {
             const items = await this.first('SELECT item1,item2,item3,item4,item5,item6,item7 FROM character_items WHERE uid=?', row[slot + '_items_uid']);
             row.items[slot] = Array.from({length: 7}, (_, i) => items['item' + (i + 1)]);
         }
-        for (const field of ['p1_connection', 'p2_connection']) if (row[field] !== null) row[field] = JSON.parse(row[field]);
+        for (const field of ['p1_connection', 'p2_connection', 'rank_plates']) if (row[field] !== null) row[field] = JSON.parse(row[field]);
+        if (row.rank_plates !== null) {
+            row.p1_rank_custom = row.rank_plates.slice(0, 5).some(Boolean);
+            row.p2_rank_custom = row.rank_plates.slice(5).some(Boolean);
+        }
         for (const field of ['start_datetime', 'end_datetime']) if (row[field] !== null) row[field] = londonTimestamp(row[field]);
         for (const [field, values] of [['battle_type', types], ['winner', winners], ['finish_type', finishes]])
             if (row[field] !== null) row[field] = Object.keys(values).find(k => values[k] === row[field]);
@@ -405,17 +409,21 @@ export class FullService {
         if (now / 1000 - origin.started > 30 * 86400) throw new ApiError('battle reporting expired', 403);
         if (!(await this.first('SELECT uid FROM accounts WHERE uid=? AND active=1', origin.player2_uid))) throw new ApiError('participant account is inactive', 403);
         const rankFormat = origin.ranked ? origin.rank_format ?? 'RS' : null;
-        if (rankFormat && body.battle_type !== rankedFormats[rankFormat]) throw new ApiError('battle type does not match ranked format');
-        if ((rankFormat === 'RS' || rankFormat === 'RD15') && Object.values(meta.items).some(items => items.some(Boolean))) throw new ApiError('normal ranked battles do not allow custom items');
+        const plates = meta.values.rank_plates === null ? null : JSON.parse(meta.values.rank_plates);
         if (previous) {
             if (!secretEqual(previous.host_hash, hashed) || previous.player1_uid !== user.uid) throw new ApiError('unauthorized account', 403);
             if (previous.request_id !== 'matched' || (await this.first('SELECT end_datetime FROM battles WHERE uid=?', previous.uid)).end_datetime !== null) {
                 const old = await this.row(body.uid);
-                if (old.battle_type !== body.battle_type || slots.some(s => old[s] !== (body[s] ?? null)) || Object.keys(meta.values).some(k => old[k] !== meta.values[k]) || JSON.stringify(old.items) !== JSON.stringify(meta.items)) throw new ApiError('battle already started with different data', 409);
+                if (old.battle_type !== body.battle_type || slots.some(s => old[s] !== (body[s] ?? null)) || Object.keys(meta.values).some(k => k === 'rank_plates' ? JSON.stringify(old[k]) !== JSON.stringify(plates) : old[k] !== meta.values[k]) || JSON.stringify(old.items) !== JSON.stringify(meta.items)) throw new ApiError('battle already started with different data', 409);
                 return {uid: body.uid, start_datetime: old.start_datetime, ...await this.totals(body.uid)};
             }
         }
         if (rankFormat && !enabledRankedQueues.includes(rankFormat)) throw new ApiError('ranked format is not available', 403);
+        if (rankFormat && body.battle_type !== rankedFormats[rankFormat]) throw new ApiError('battle type does not match ranked format');
+        if (rankFormat && !plates && (rankFormat === 'RD20' || Object.values(meta.items).some(items => items.some(Boolean)))) throw new ApiError('ranked battles require item-set selections');
+        if (rankFormat && plates) {
+            if (slots.some((slot, i) => plates[i] === 0 && meta.items[slot]?.some(Boolean))) throw new ApiError('normal fighters cannot equip custom items');
+        }
         const count = await this.first('SELECT COUNT(*) AS n FROM battle_sessions WHERE host_hash=?', hashed);
         if (count.n >= 1000 && !previous) throw new ApiError('session rematch limit reached', 429);
         const pending = await this.first("SELECT b.uid FROM battles b JOIN battle_sessions s USING(uid) WHERE s.host_hash=? AND s.request_id='matched' AND b.end_datetime IS NULL", hashed);
@@ -465,6 +473,11 @@ function validateStart(body) {
         items[slot] = list.map(v => v || null);
     }
     if (Object.keys(loadouts).some(s => !slots.includes(s))) throw new ApiError('invalid character slot');
+    const plates = body.rank_plates ?? null;
+    if (plates !== null && (!Array.isArray(plates) || plates.length !== slots.length ||
+        slots.some((slot, i) => body[slot] == null ? plates[i] !== null : !validInt(plates[i], 0, 3))))
+        throw new ApiError('invalid ranked item-set selection');
+    values.rank_plates = plates === null ? null : JSON.stringify(plates);
     return {values, items};
 }
 function validateConnection(v) {
